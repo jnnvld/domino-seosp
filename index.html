@@ -1674,36 +1674,35 @@ function rankLiga(w){
 function vazioL(id,Gd){return {id,nome:nomeJog(id),dias:[],nd:0,soma:0,simples:0,nota:null,Gd,q:false,mesas:0,vitorias:0,derrotas:0,bat:0,forma:[],b:{},bp:{},inf:{},espN:0,secN:0,infTot:0,pts:0};}
 function compLiga(off){
   const w=janelaMes(off);if(w.ini<LIGA_INI)return null;const k="c"+w.ini;if(_lm.has(k))return _lm.get(k);
-  let comp;const r=rankLiga(janelaMes(off-1));
-  if(w.ini===LIGA_INI){const ord=[...r.rows].sort(ordL).map(x=>x.id);comp={A:ord.slice(0,LIGA_A),B:ord.slice(LIGA_A,LIGA_A+LIGA_B),C:ord.slice(LIGA_A+LIGA_B)};}
-  else{const prev=compLiga(off-1);const q=id=>!!(r.byId[id]&&r.byId[id].q);
+  let comp;
+  if(w.ini===LIGA_INI){ // temporada de abertura: todos na Série A
+    const ids=new Set([...cache.jogadores.map(j=>j.id),...rankLiga(janelaMes(off-1)).rows.map(x=>x.id)]);comp={A:[...ids],B:[],C:[]};}
+  else{const prev=compLiga(off-1);const r=rankLiga(janelaMes(off-1));const q=id=>!!(r.byId[id]&&r.byId[id].q);
     const srt=ids=>ids.map(id=>r.byId[id]||vazioL(id,r.Gd)).sort(ordL).map(x=>x.id);
-    const conhecidos=new Set([...prev.A,...prev.B,...prev.C]);
-    const A=srt(prev.A),B=srt(prev.B),C=srt([...prev.C,...r.rows.map(x=>x.id).filter(id=>!conhecidos.has(id))]);
-    const Aq=A.filter(q),Bq=B.filter(q),Cq=C.filter(q);
-    const nA=[...Aq.slice(0,3),...Bq.slice(0,2)];const pool=[...Bq.slice(2),...Cq,...Aq.slice(3)];
+    const conhecidos=new Set([...prev.A,...prev.B]);
+    const A=srt(prev.A),B=srt([...prev.B,...r.rows.map(x=>x.id).filter(id=>!conhecidos.has(id))]);
+    const Aq=A.filter(q),Bq=B.filter(q);const abertura=janelaMes(off-1).ini===LIGA_INI;
+    const nA=abertura?Aq.slice(0,LIGA_A):[...Aq.slice(0,3),...Bq.slice(0,2)];
+    const pool=abertura?[]:[...Bq.slice(2),...Aq.slice(3)];
     while(nA.length<LIGA_A&&pool.length){const id=pool.shift();if(!nA.includes(id))nA.push(id);}
-    const nB=[...A,...B,...C].filter(id=>!nA.includes(id)&&(prev.A.includes(id)||q(id)));
-    const nC=[...A,...B,...C].filter(id=>!nA.includes(id)&&!nB.includes(id));
-    comp={A:nA,B:nB,C:nC};}
+    comp={A:nA,B:[...A,...B].filter(id=>!nA.includes(id)),C:[]};}
   _lm.set(k,comp);return comp;
 }
 const ZL={camp:["#C9A227","🏆 Campeão do Brasileirão"],fica:["#1F6F54","permanece na Série A"],cai:["#A84B2A","🔻 cai para a Série B"],caiMin:["#A84B2A","🔻 abaixo do mínimo · cai para a B"],
-  campB:["#C9A227","🏆 Campeão da Série B · sobe"],sobe:["#1F6F54","🔺 sobe para a Série A"],ficaB:["#CDBF9F","permanece na Série B"],caiC:["#A84B2A","🔻 abaixo do mínimo · cai para a C"],
-  sobeC:["#1F6F54","🔺 sobe para a Série B"],aq:["#CDBF9F","aquecimento"]};
+  campB:["#C9A227","🥈 Campeão da Série B · sobe"],sobe:["#1F6F54","🔺 sobe para a Série A"],ficaB:["#CDBF9F","permanece na Série B"],ficaBmin:["#CDBF9F","abaixo do mínimo · fica na B"]};
 function ligaMes(off){
   const w=janelaMes(off);const comp=compLiga(off);if(!comp)return null;const k="l"+w.ini;if(_lm.has(k))return _lm.get(k);
   const r=rankLiga(w);const fechado=Date.now()>=w.fim;
   const conhecidos=new Set([...comp.A,...comp.B,...comp.C]);const novos=r.rows.filter(x=>!conhecidos.has(x.id)).map(x=>x.id);
   const mk=ids=>ids.map(id=>({...(r.byId[id]||vazioL(id,r.Gd))})).sort(ordL);
-  const S={A:mk(comp.A),B:mk(comp.B),C:mk([...comp.C,...novos])};let pos=0;
-  for(const s of ["A","B","C"]){let qi=0;for(const x of S[s]){x.serie=s;x.pos=++pos;
-    if(s==="A")x.zona=!x.q?"caiMin":qi===0?"camp":qi<3?"fica":"cai";
-    else if(s==="B")x.zona=!x.q?(comp.A.includes(x.id)?"caiC":"caiC"):qi===0?"campB":qi===1?"sobe":"ficaB";
-    else x.zona=x.q?"sobeC":"aq";
+  const abertura=w.ini===LIGA_INI;
+  const S={A:mk(abertura?[...comp.A,...novos]:comp.A),B:mk(abertura?comp.B:[...comp.B,...novos]),C:[]};let pos=0;
+  for(const s of ["A","B"]){let qi=0;for(const x of S[s]){x.serie=s;x.pos=++pos;
+    if(s==="A")x.zona=!x.q?"caiMin":qi===0?"camp":qi<(abertura?LIGA_A:3)?"fica":"cai";
+    else x.zona=!x.q?"ficaBmin":qi===0?"campB":qi===1?"sobe":"ficaB";
     if(x.q)qi++;}}
   const campA=fechado&&S.A[0]&&S.A[0].q?S.A[0]:null,campB=fechado&&S.B[0]&&S.B[0].q?S.B[0]:null;
-  const out={w,off,S,Gd:r.Gd,fechado,campA,campB,todos:[...S.A,...S.B,...S.C]};_lm.set(k,out);return out;
+  const out={w,off,S,Gd:r.Gd,fechado,campA,campB,abertura,todos:[...S.A,...S.B]};_lm.set(k,out);return out;
 }
 const ligaAtiva=off=>janelaMes(off).ini>=LIGA_INI;
 /* Campeões desde o modelo atual (nov/2026) */
@@ -1735,8 +1734,8 @@ function shArt(i){const c=artilharia(sheet.off||0)[i];if(!c)return "";return `<h
   ${c.rk.length?`<ol style="padding-left:22px;font-size:15px;line-height:1.8">${c.rk.map(x=>`<li><b>${esc(x.nome)}</b> — ${x.v}</li>`).join("")}</ol>`:`<p>Ninguém pontuou nesta categoria ainda.</p>`}
   <p class="muted" style="font-size:13px">A artilharia é só honraria: não muda a classificação. Atualiza a cada mesa lançada e zera no dia 1º de cada mês.</p><button class="btn ghost" style="width:100%" data-act="fecharSheet">Fechar</button>`;}
 /* Tabela das séries */
-const SERIE={A:{nome:"SÉRIE A",cor:"#0E3B2E",sub:"elite · disputa o título"},B:{nome:"SÉRIE B",cor:"#2F5A6B",sub:"disputa o acesso"},C:{nome:"SÉRIE C",cor:"#6B5A3A",sub:"aquecimento · quem completar "+LIGA_DIAS+" dias sobe"}};
-function tabelaSerie(L,s){const lista=L.S[s];const cfg=SERIE[s];
+const SERIE={A:{nome:"SÉRIE A",cor:"#0E3B2E",sub:"elite · disputa o título"},B:{nome:"SÉRIE B",cor:"#2F5A6B",sub:"disputa o acesso"}};
+function tabelaSerie(L,s){const lista=L.S[s];const cfg=L.abertura&&s==="A"?{nome:"SÉRIE A · TEMPORADA DE ABERTURA",cor:"#0E3B2E",sub:"todos começam aqui · define as séries de janeiro"}:SERIE[s];
   let h=`<section class="lg-t"><div class="lg-h" style="background:${cfg.cor}"><b>${cfg.nome}</b><span>${cfg.sub}</span></div>`;
   if(!lista.length)return h+`<div class="empty" style="padding:12px">Ninguém nesta série.</div></section>`;
   h+=`<div class="lg-r lg-hd"><span>#</span><span>Jogador</span><span>Dias</span><span>M</span><span>Últ. 5</span><span>Média</span></div>`;
@@ -1748,9 +1747,9 @@ function tabelaSerie(L,s){const lista=L.S[s];const cfg=SERIE[s];
 function vLiga(L){
   const acoes=`<div class="acoes"><button class="btn sm" data-act="imgMensal">📸 Imagem</button><button class="btn sm" data-act="imgFinal" style="background:var(--go);color:#2a1e05">🏁 Fechamento</button><button class="btn ghost sm" data-act="txtMes" data-off="${mesOff}">📋 Texto</button></div>`;
   let h="";
-  if(!fechado1("howliga1"))h+=`<div class="howto aviso">${xBtn("howliga1")}🇧🇷 <b>Brasileirão em séries.</b> Cada <b>dia</b> que você joga vira uma <b>nota</b> (pontos do dia ÷ mesas do dia). Sua <b>média acumulada</b> junta essas notas e é atualizada a cada mesa; no último dia do mês, a média final define as posições. Precisa de <b>${LIGA_DIAS} dias</b> para ter posição.<br>👆 Toque no seu nome para ver a conta dia a dia.</div>`;
-  h+=tabelaSerie(L,"A")+tabelaSerie(L,"B")+(L.S.C.length?tabelaSerie(L,"C"):"");
-  h+=`<div class="lg-leg">${["camp","fica","cai","sobe","ficaB","aq"].map(k=>`<span><i style="background:${ZL[k][0]}"></i>${ZL[k][1].replace(/^[^A-Za-zÀ-ú]+/,"")}</span>`).join("")}</div>`;
+  if(!fechado1("howliga1"))h+=`<div class="howto aviso">${xBtn("howliga1")}🇧🇷 <b>Brasileirão em séries.</b> Cada <b>dia</b> que você joga vira uma <b>nota</b> (pontos do dia ÷ mesas do dia). Sua <b>média acumulada</b> junta essas notas e é atualizada a cada mesa; no último dia do mês, a média final define as posições. Precisa de <b>${LIGA_DIAS} dias</b> para ter posição.${L.abertura?` Em dezembro todos começam na <b>Série A</b>: do 6º em diante (e quem não completar ${LIGA_DIAS} dias) começa janeiro na <b>Série B</b>.`:""}<br>👆 Toque no seu nome para ver a conta dia a dia.</div>`;
+  h+=tabelaSerie(L,"A")+(L.S.B.length?tabelaSerie(L,"B"):"");
+  h+=`<div class="lg-leg">${(L.abertura?["camp","fica","cai"]:["camp","fica","cai","campB","sobe","ficaB"]).map(k=>`<span><i style="background:${ZL[k][0]}"></i>${ZL[k][1].replace(/^[^A-Za-zÀ-ú]+/,"")}</span>`).join("")}</div>`;
   h+=`<p class="muted" style="font-size:12.5px;margin:6px 4px 0">Média = (soma das notas diárias + ${LIGA_POND} × ${fmtMed(L.Gd)}) ÷ (dias + ${LIGA_POND}). ${fmtMed(L.Gd)} é a nota média de todo mundo no mês.</p>`;
   return h+acoes;}
 /* Conta do jogador (transparência total) */
@@ -1790,32 +1789,31 @@ function quadroCampeoes(){const T=titulosTodos();
 /* Regulamento — linguagem simples */
 function regLiga(){return `
 <p><b>Art. 1. O que é.</b> Todo mês tem um campeonato: o <b>Brasileirão</b>. Ele começa no dia 1º e termina no último dia do mês. No mês seguinte, começa outro, do zero.</p>
-<p><b>Art. 2. As séries.</b> Os jogadores ficam em três grupos:<br>• <b>Série A</b> — os 5 melhores. Quem ganha a Série A é o <b>Campeão do Brasileirão</b>.<br>• <b>Série B</b> — os seguintes (6º ao 10º). Quem ganha a Série B é o <b>Campeão da Série B</b>.<br>• <b>Série C</b> — aquecimento: quem não completou os dias mínimos e quem é novo.<br><i>Todo mundo continua jogando com todo mundo, em qualquer dupla.</i> A série só diz em qual tabela o seu nome aparece.</p>
+<p><b>Art. 2. As séries.</b> Os jogadores ficam em dois grupos:<br>• <b>Série A</b> — os 5 melhores. Quem ganha a Série A é o <b>Campeão do Brasileirão</b> 🏆.<br>• <b>Série B</b> — todos os demais. Quem ganha a Série B é o <b>Campeão da Série B</b> 🥈.<br><i>Todo mundo continua jogando com todo mundo, em qualquer dupla.</i> A série só diz em qual tabela o seu nome aparece.</p>
 <p><b>Art. 3. Os pontos de cada mesa</b> (iguais aos de sempre):<br>• Ganhou a mesa: <b>+3</b> para os dois da dupla.<br>• Batida simples (seca, forçado, folgando) que <b>não</b> fecha a mesa: <b>+1</b> para quem bateu. Se fechou a mesa, vale só a vitória.<br>• Batida especial (lasquinez, buchada, fechou com menor ponto): <b>+3</b>. Lasquinez preso e buchada dobrada: <b>+4</b>.<br>• Fechou–chorou: <b>−2</b>.<br>• Infrações: fraude −5; passar, gato e fingir −3; colagem, esqueceu e sinais −2; sorteio −1.<br>• Sem fila: cada peça conta como uma mesa.</p>
 <p><b>Art. 4. A nota do dia.</b> Em cada dia que você joga, o site faz uma conta: <b>seus pontos do dia ÷ suas mesas do dia</b>. Isso é a sua <b>nota do dia</b>.<br><i>Exemplo:</i> hoje você jogou 4 mesas e fez 10 pontos → nota do dia = 10 ÷ 4 = <b>2,50</b>.<br>O dia só conta se você jogar pelo menos <b>${LIGA_MD} mesas com peça</b> nele. Dia com 1 mesa só não entra na conta: nem ajuda, nem atrapalha. <b>Tanto faz o turno</b> (almoço ou depois das 16h): o dia vale igual, com 2 ou com 10 mesas.</p>
 <p><b>Art. 5. A média acumulada</b> (atualizada a cada mesa lançada; no último dia do mês vira a <b>média final</b>, que define campeão, quem sobe e quem cai), em 4 passos:<br><b>1)</b> Cada dia vira uma nota: pontos do dia ÷ mesas do dia.<br><b>2)</b> Some as notas de todos os dias que você jogou.<br><b>3)</b> Some mais ${LIGA_POND} dias “de bônus”, cada um com a nota média do grupo no mês.<br><b>4)</b> Divida pelo total de dias (dias jogados + ${LIGA_POND}). O resultado é a sua média acumulada.<br><i>Exemplo:</i> 5 dias com notas 3,00 · 2,50 · 2,00 · 3,50 · 2,00 → soma <b>13,00</b>. Média do grupo 2,20 → 13,00 + 2,20 + 2,20 = <b>17,40</b>. Total de dias 5 + 2 = 7 → 17,40 ÷ 7 = <b>2,49</b>.<br><i>Por que os dias de bônus?</i> Para ninguém ficar em 1º com poucos dias de sorte. Eles puxam todos um pouco para o meio; quem joga mais dias quase não sente.</p>
 <p><b>Art. 6. Mínimo para ter posição.</b> Precisa jogar pelo menos <b>${LIGA_DIAS} dias no mês</b>. Quem não chegar aparece com “faltam X dias” e fica abaixo de quem chegou.</p>
 <p><b>Art. 7. Ordem da tabela.</b> Dentro de cada série: primeiro quem completou ${LIGA_DIAS} dias; depois, a <b>maior média</b>. Empate: mais vitórias → mais batidas especiais → mais batidas simples → menos infrações → mais dias jogados.</p>
 <p><b>Art. 8. Fim do mês — Série A.</b> 1º lugar: <b>Campeão do Brasileirão</b> 🏆. 2º e 3º: continuam na A. 4º e 5º: <b>caem</b> para a B. Quem estiver na A e não completar ${LIGA_DIAS} dias também cai para a B.</p>
-<p><b>Art. 9. Fim do mês — Série B.</b> 1º da B (6º geral): <b>Campeão da Série B</b> 🥈 e <b>sobe</b>. 2º da B (7º geral): também sobe. Os demais continuam na B. Quem estiver na B e não completar ${LIGA_DIAS} dias cai para a C.</p>
-<p><b>Art. 10. Série C.</b> Quem estiver na C e completar ${LIGA_DIAS} dias sobe para a B no mês seguinte. Jogador novo começa na C. Se faltar gente na A (por exemplo, alguém deixou de jogar), a vaga vai para o próximo da B que completou os dias.</p>
-<p><b>Art. 11. Primeiro mês (dezembro/2026).</b> As séries de dezembro são montadas com novembro, pela mesma conta: os 5 melhores vão para a A, os 5 seguintes para a B, os demais para a C.</p>
-<p><b>Art. 12. Campeões e selo no nome.</b> Os campeões ficam no <b>Quadro de Campeões</b>. Quem ganha recebe um selo ao lado do nome em todo o site: 🏆 Brasileirão (Série A) e 🥈 Série B, somando os títulos (🏆×2). Os campeões de novembro/2026 (Brasileirão e Libertadores, modelo anterior) também ganham o 🏆.</p>
-<p><b>Art. 13. Artilharia do mês</b> (só honraria, não muda a tabela): Artilheiro (mais batidas), Matador (batida que fechou a mesa), Garçom (parceiro bateu e a dupla venceu), Rei da Buchada, Lasquinez, Rei da Seca, Estrategista (fechou com menor ponto) e Especialista (mais especiais).</p>
-<p><b>Art. 14. Selos do mês</b> continuam: Mão Limpa, Maior Sequência, Rendimento de Ouro, Carrasco, Freguesia e Gato do Mês.</p>
-<p><b>Art. 15. Transparência.</b> Tocando no nome de qualquer jogador, o site mostra a conta inteira: cada dia, cada nota, a fórmula com os números e de onde veio cada ponto.</p>
-<p><b>Art. 16. Casos omissos</b> são decididos pela maioria dos presentes, mínimo de 3 (Art. 26 da Lei nº 0608/2026).</p>`;}
+<p><b>Art. 9. Fim do mês — Série B.</b> 1º da B: <b>Campeão da Série B</b> 🥈 e <b>sobe</b>. 2º da B: também sobe. Os demais continuam na B. Quem estiver na B e não completar ${LIGA_DIAS} dias continua na B. Jogador novo começa na B. Se faltar gente na A, a vaga vai para o próximo da B que completou os dias.</p>
+<p><b>Art. 10. Temporada de abertura (dezembro/2026).</b> Em dezembro, <b>todos começam na Série A</b>, numa tabela única. No fim do mês: o 1º é o <b>Campeão do Brasileirão</b>; do 1º ao 5º começam janeiro na <b>Série A</b>; do 6º em diante, e quem não completar ${LIGA_DIAS} dias, começam janeiro na <b>Série B</b>. A partir de janeiro/2027 valem os Arts. 8 e 9.</p>
+<p><b>Art. 11. Campeões e selo no nome.</b> Os campeões ficam no <b>Quadro de Campeões</b>. Quem ganha recebe um selo ao lado do nome em todo o site: 🏆 Brasileirão (Série A) e 🥈 Série B, somando os títulos (🏆×2). Os campeões de novembro/2026 (Brasileirão e Libertadores, modelo anterior) também ganham o 🏆.</p>
+<p><b>Art. 12. Artilharia do mês</b> (só honraria, não muda a tabela): Artilheiro (mais batidas), Matador (batida que fechou a mesa), Garçom (parceiro bateu e a dupla venceu), Rei da Buchada, Lasquinez, Rei da Seca, Estrategista (fechou com menor ponto) e Especialista (mais especiais).</p>
+<p><b>Art. 13. Selos do mês</b> continuam: Mão Limpa, Maior Sequência, Rendimento de Ouro, Carrasco, Freguesia e Gato do Mês.</p>
+<p><b>Art. 14. Transparência.</b> Tocando no nome de qualquer jogador, o site mostra a conta inteira: cada dia, cada nota, a fórmula com os números e de onde veio cada ponto.</p>
+<p><b>Art. 15. Casos omissos</b> são decididos pela maioria dos presentes, mínimo de 3 (Art. 26 da Lei nº 0608/2026).</p>`;}
 
 function textoLiga(off){
   const L=ligaMes(off);const s0=`*DOMINÓ SEOSP · BRASILEIRÃO*\n*${L.w.nome}*${L.fechado?" · encerrado":" · parcial"}\n`;let s=s0;
   if(L.fechado)s+=`\n🏆 *Campeão do Brasileirão:* ${L.campA?L.campA.nome:"—"}\n🥈 *Campeão da Série B:* ${L.campB?L.campB.nome:"—"}\n`;
-  for(const k of ["A","B","C"]){const S=L.S[k];if(!S.length)continue;s+=`\n*${SERIE[k].nome}*\n`+S.map(x=>`${x.pos}. ${x.nome}: *${x.nota==null?"–":fmtMed(x.nota)}* (${x.nd} dias · ${x.mesas} mesas · V ${x.vitorias} D ${x.derrotas||0})${x.q?"":` · faltam ${LIGA_DIAS-x.nd} dia(s)`} — ${ZL[x.zona][1]}`).join("\n")+"\n";}
+  for(const k of ["A","B"]){const S=L.S[k];if(!S.length)continue;s+=`\n*${k==="A"&&L.abertura?"SÉRIE A · TEMPORADA DE ABERTURA":SERIE[k].nome}*\n`+S.map(x=>`${x.pos}. ${x.nome}: *${x.nota==null?"–":fmtMed(x.nota)}* (${x.nd} dias · ${x.mesas} mesas · V ${x.vitorias} D ${x.derrotas||0})${x.q?"":` · faltam ${LIGA_DIAS-x.nd} dia(s)`} — ${ZL[x.zona][1]}`).join("\n")+"\n";}
   const A=artilharia(off).filter(c=>c.top.length);if(A.length)s+=`\n*ARTILHARIA*\n${A.map(c=>`${c.ic} ${c.nome}: ${c.top.map(x=>x.nome).join(", ")} (${c.top[0].v})`).join("\n")}\n`;
   const SL=selosMes(off);if(SL.length)s+=`\n*SELOS DO MÊS*\n${SL.map(x=>`${x.ic} ${x.nome}: ${listaNomes(x.quem.map(q=>q.nome))}`).join("\n")}\n`;
   s+=`\nNota do dia = pontos ÷ mesas do dia. Média = (soma das notas + ${LIGA_POND} × média do grupo) ÷ (dias + ${LIGA_POND}). Mínimo ${LIGA_DIAS} dias.\n${location.origin+location.pathname}#mes`;return s;}
 async function imgLiga(final){
   const L=ligaMes(mesOff);const GR="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",CR="#F2E8D8",TX="#15291F",MU="#5F5646";
-  const W=1080,RH=96;const SER=["A","B","C"].filter(k=>L.S[k].length);const A=artilharia(mesOff).filter(c=>c.top.length);const SL=selosMes(mesOff);
+  const W=1080,RH=96;const SER=["A","B"].filter(k=>L.S[k].length);const A=artilharia(mesOff).filter(c=>c.top.length);const SL=selosMes(mesOff);
   const H=380+(final?200:0)+SER.reduce((a,k)=>a+100+L.S[k].length*RH+20,0)+60+(A.length?60+Math.ceil(A.length/2)*84:0)+(SL.length?60+Math.ceil(SL.length/2)*84:0)+200;
   const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
   g.fillStyle=CR;g.fillRect(0,0,W,H);g.fillStyle=GR;g.fillRect(0,0,W,320);g.fillStyle=GO;g.fillRect(0,320,W,8);
@@ -1823,14 +1821,14 @@ async function imgLiga(final){
   if(selo&&selo.complete){g.save();g.beginPath();g.arc(140,160,88,0,Math.PI*2);g.fillStyle=IV;g.fill();g.lineWidth=6;g.strokeStyle=GL;g.stroke();g.clip();g.drawImage(selo,56,76,168,168);g.restore();}
   g.fillStyle=GL;g.font="600 26px Montserrat, sans-serif";g.fillText("D O M I N Ó   S E O S P",262,110);
   g.fillStyle=IV;g.font="700 54px Cinzel, Georgia, serif";g.fillText(txtFit(g,final?"FECHAMENTO DO MÊS":"BRASILEIRÃO",W-300),258,180);
-  g.font="700 34px 'Source Sans 3', sans-serif";g.fillStyle="#EADFC8";g.fillText(L.w.nome+" · Série A, B e C",262,232);
+  g.font="700 34px 'Source Sans 3', sans-serif";g.fillStyle="#EADFC8";g.fillText(L.w.nome+(L.abertura?" · Temporada de abertura":" · Séries A e B"),262,232);
   g.font="400 24px 'Source Sans 3', sans-serif";g.fillText(L.fechado?"Mês encerrado · campeões definidos":"Em disputa · parcial de "+new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}),262,274);
   let y=370;
   if(final){rr(g,50,y,W-100,170,20);g.fillStyle=GR;g.fill();g.strokeStyle=GO;g.lineWidth=4;rr(g,50,y,W-100,170,20);g.stroke();
     g.fillStyle=GL;g.font="700 24px Montserrat, sans-serif";g.fillText(L.fechado?"🏆  CAMPEÕES":"🏆  LÍDERES (PARCIAL)",80,y+44);
     g.fillStyle=IV;g.font="700 32px 'Source Sans 3', sans-serif";const a=L.campA||L.S.A.find(x=>x.q),b=L.campB||L.S.B.find(x=>x.q);
     g.fillText(txtFit(g,"Brasileirão (Série A): "+(a?a.nome:"—"),W-160),80,y+96);g.fillText(txtFit(g,"Série B: "+(b?b.nome:"—"),W-160),80,y+142);y+=200;}
-  for(const k of SER){const cfg=SERIE[k];rr(g,50,y,W-100,80,18);g.fillStyle=cfg.cor;g.fill();g.fillStyle=IV;g.font="800 34px Montserrat, sans-serif";g.fillText(cfg.nome,80,y+52);
+  for(const k of SER){const cfg=k==="A"&&L.abertura?{nome:"SÉRIE A · ABERTURA",cor:"#0E3B2E",sub:"todos começam aqui"}:SERIE[k];rr(g,50,y,W-100,80,18);g.fillStyle=cfg.cor;g.fill();g.fillStyle=IV;g.font="800 34px Montserrat, sans-serif";g.fillText(cfg.nome,80,y+52);
     g.textAlign="right";g.font="600 22px 'Source Sans 3', sans-serif";g.fillStyle="#EADFC8";g.fillText(cfg.sub,W-80,y+50);g.textAlign="left";y+=96;
     for(const x of L.S[k]){const z=ZL[x.zona];g.fillStyle=x.zona==="camp"||x.zona==="campB"?"#F4E6BC":IV;rr(g,50,y,W-100,RH-10,14);g.fill();g.fillStyle=z[0];g.fillRect(50,y+6,8,RH-22);
       g.fillStyle=GR;g.font="800 30px Montserrat, sans-serif";g.textAlign="center";g.fillText(String(x.pos),104,y+54);g.textAlign="left";
@@ -1847,7 +1845,7 @@ async function imgLiga(final){
   if(SL.length)grade("SELOS DO MÊS",SL.map(x=>({ic:x.ic,t:x.nome,q:listaNomes(x.quem.map(q=>q.nome)),neg:x.neg})));
   y+=10;g.fillStyle=GO;g.fillRect(50,y,W-100,2);g.fillStyle=MU;g.font="400 20px 'Source Sans 3', sans-serif";
   g.fillText(`Nota do dia = pontos ÷ mesas do dia · Média = (soma + ${LIGA_POND} × ${fmtMed(L.Gd)}) ÷ (dias + ${LIGA_POND}) · mínimo ${LIGA_DIAS} dias`,60,y+40);
-  g.fillText("A: 1º campeão · 4º e 5º caem   B: 1º e 2º sobem   C: quem completar os dias sobe",60,y+72);
+  g.fillText(L.abertura?"Dezembro: 1º campeão · 2º ao 5º ficam na A · 6º em diante e quem não fez 5 dias vão para a B":"A: 1º campeão · 4º e 5º caem   B: 1º e 2º sobem   menos de 5 dias na A: cai",60,y+72);
   g.textAlign="right";g.fillStyle=GO;g.font="700 26px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-60,y+110);g.textAlign="left";
   const HF=Math.min(H,y+150);const out=document.createElement("canvas");out.width=W;out.height=HF;const o=out.getContext("2d");o.drawImage(c,0,0);o.strokeStyle=GO;o.lineWidth=3;o.strokeRect(22,22,W-44,HF-44);
   imgBlob=await new Promise(r=>out.toBlob(r,"image/png"));openSheet({t:"img",url:out.toDataURL("image/png"),titulo:final?"FECHAMENTO DO MÊS":"BRASILEIRÃO"});
@@ -2225,7 +2223,7 @@ function vRegras(){
   </div></details>
   <details class="card rg"><summary>⚠️ Infrações (Arts. 22 a 24-D)</summary><div class="rules"><p><b>Derrota imediata</b> (1 peça ao adversário; sem fila, passar com pedra vale 2 peças): passar com pedra na mão (22), gato (23), fingir que não tem e jogar (24), fraude (24-D).</p><p><b>3 pontos ao adversário</b> no placar da mesa, como uma vitória simples dele: colagem irregular (24-A, com advertência), esqueceu de jogar ou “passei” errado (24-B), sinais ao parceiro (24 §4).</p><p><b>Pedra marcada no sorteio</b> (24-C): o infrator perde o sorteio. Fica registrado, sem efeito no placar.</p><p><b>Registro oficial (Decreto nº 001/2026):</b> desde 18/11/2026 as infrações contam por jogador.</p></div></details>
   <details class="card rg"><summary>📊 Pontos do campeonato (PTS)</summary><div class="rules"><p><b>Vitória de mesa</b> (fechou a peça): <b>+${PONTO_VIT}</b> para os dois da dupla.</p><p><b>Batida simples</b> (seca, fechamento forçado, folgando bucha) que <b>não</b> fecha a mesa: <b>+1</b> para quem bateu, inclusive da dupla que perdeu. A que fecha a mesa vale só a vitória.</p><p><b>Batida especial</b>, bônus para quem bateu: lasquinez, buchada, fechou com menor ponto <b>+3</b>; lasquinez preso e buchada dobrada <b>+4</b>.</p><p>Na prática, por mesa vencida (quem fechou / parceiro): com secas 5 / 3 · com especial 6 / 3 · com preso ou dobrada 7 / 3.</p><p>Fechou–Chorou <b>−2</b>. Infrações: fraude <b>−5</b>; passar com pedra, gato, fingir <b>−3</b>; colagem, esqueceu de jogar, sinais <b>−2</b>; pedra marcada no sorteio <b>−1</b>.</p><p>Assistência: só fica registrada (coluna ASS), não pontua. Regra de 23/11/2026, com todo o histórico recalculado.</p></div></details>
-  <details class="card rg"><summary>🇧🇷 Brasileirão em séries (a partir de dezembro/2026)</summary><div class="rules">${regLiga()}</div></details>
+  <details class="card rg"><summary>🇧🇷 Brasileirão: Séries A e B (a partir de dezembro/2026)</summary><div class="rules">${regLiga()}</div></details>
   <details class="card rg"><summary>🏆 Campeonato do Mês até novembro/2026 (Brasileirão e Libertadores)</summary><div class="rules">${regMensal()}</div></details>
   <details class="card rg"><summary>📈 Ranking geral</summary><div class="rules"><p>Histórico geral, sem disputa de título, nos períodos Hoje, Desde 18/11 ou Tudo. Inclui lançamentos avulsos. Desempate: vitórias → especiais → secas → menos infrações → menos derrotas. Duplas: mesmos critérios e depois peças.</p></div></details>
   <details class="card rg"><summary>🎯 Lustrado (modo individual)</summary><div class="rules"><p>Cada um joga por si, normalmente em 3. Na sua vez, se a soma das pontas da mesa der <b>5 ou múltiplo de 5</b>, você marca esse valor (5, 10, 15…). Quem bate, ou vence o fechamento, soma os pontos que sobraram na mão dos adversários, <b>arredondados para baixo ao múltiplo de 5</b>. Vence quem atingir a meta primeiro ou, sem meta, quem tiver mais pontos ao encerrar. Regras do lustrado variam de mesa para mesa: combinem antes.</p></div></details>
