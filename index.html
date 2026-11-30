@@ -1060,6 +1060,9 @@ async function salvarNome(){
 const LIB_MIN=5,SUL_MIN=5,PESO_POND=5; // Libertadores única (desde 23/11/2026): média ponderada, mínimo 5 mesas para o título
 let campAba="mensal",mesOff=0;
 const MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+// Encerramento antecipado decidido pelo Presidente (início do mês → hora de encerramento)
+const ENCERRAMENTO={[new Date(2026,10,1).getTime()]:new Date(2026,10,30,18,45).getTime()};
+const mesEncerrado=w=>Date.now()>=w.fim||(ENCERRAMENTO[w.ini]!=null&&Date.now()>=ENCERRAMENTO[w.ini]);
 function janelaMes(off){const d=new Date();const a=new Date(d.getFullYear(),d.getMonth()+off,1);const b=new Date(a.getFullYear(),a.getMonth()+1,1);return {ini:a.getTime(),fim:b.getTime(),nome:MESES[a.getMonth()]+" "+a.getFullYear(),mes:a.getMonth(),ano:a.getFullYear()};}
 const DUP_ATIVA=false; // Copa das Duplas: desligada até autorização do Presidente
 const DUP_MIN=5,DUP_PRAZO=7,DUP_INICIO=new Date(2026,11,1).getTime();
@@ -1079,7 +1082,7 @@ function copaDuplas(off){
   const aq=L.filter(x=>x.mesas<DUP_MIN).sort((a,b)=>b.mesas-a.mesas);
   let fin=[];if(el.length){fin=[el[0]];const o=el.slice(1).find(x=>!x.ids.some(j=>el[0].ids.includes(j)));if(o)fin.push(o);}
   // final: mesas entre as duas finalistas do dia 1º ao dia DUP_PRAZO do mês seguinte
-  let serie=null;const fimMes=Date.now()>=w.fim;
+  let serie=null;const fimMes=mesEncerrado(w);
   if(fin.length===2&&fimMes){const fi=w.fim,ff=new Date(new Date(w.fim).getFullYear(),new Date(w.fim).getMonth(),DUP_PRAZO+1).getTime();const pl={[fin[0].k]:0,[fin[1].k]:0};const jogos=[];
     for(const p of cache.partidas.filter(p=>p.criadoEm>=fi&&p.criadoEm<ff).sort((a,b)=>a.criadoEm-b.criadoEm)){const kA=[p.duplaA.j1,p.duplaA.j2].sort().join("+"),kB=[p.duplaB.j1,p.duplaB.j2].sort().join("+");
       if(!(pl[kA]!=null&&pl[kB]!=null&&kA!==kB))continue;for(const z of pecasDe(p)){if(pl[fin[0].k]>=2||pl[fin[1].k]>=2)break;const kw=z.w==="A"?kA:kB;pl[kw]++;jogos.push(kw);}}
@@ -1236,7 +1239,7 @@ let compAba="br";
 function fechado1(k){try{return localStorage.getItem("seosp_x_"+k)==="1";}catch(e){return false;}}
 const xBtn=k=>`<button class="xbtn" data-fx="${k}" aria-label="Fechar aviso">✕</button>`;
 function vMensal(){
-  const t=tabelaMes(mesOff);const agora=Date.now();const fechado=agora>=t.w.fim;
+  const t=tabelaMes(mesOff);const agora=Date.now();const fechado=mesEncerrado(t.w);
   const dias=Math.ceil((t.w.fim-agora)/86400000);
   let h=`<h2>CAMPEONATO DO MÊS</h2>
   <div class="mesbar"><button class="btn ghost sm" data-mes="-1" aria-label="Mês anterior">‹</button><div class="nm">${t.w.nome}</div><button class="btn ghost sm" data-mes="1" ${mesOff>=0?"disabled":""} aria-label="Próximo mês">›</button></div>
@@ -1571,7 +1574,7 @@ function baixarBackup(){
 /* ===================== TEXTO DO MÊS P/ WHATSAPP ===================== */
 function textoMes(off){
   if(ligaAtiva(off))return textoLiga(off);
-  const t=tabelaMes(off);const fechado=Date.now()>=t.w.fim;
+  const t=tabelaMes(off);const fechado=mesEncerrado(t.w);
   const linM=(x)=>`${x.pos===1?(fechado?"🏆":"👑"):x.pos+"."} ${x.nome}: *${fmtMed(x.med)}* (${x.pts} pts ÷ ${x.mesas} mesas · V ${x.vitorias} D ${x.derrotas||0})`;
   const linB=(x)=>`${x.pos===1?(fechado?"🏆":"👑"):x.pos+"."} ${x.nome}: *${x.pts} pts* (${x.mesas} mesas · V ${x.vitorias} D ${x.derrotas||0})`;
   const camp=(l,br)=>l.length?l.map(x=>x.nome).join(" e ")+(br?` (${l[0].pts} pts)`:` (média ${fmtMed(l[0].med)})`):"—";
@@ -1692,7 +1695,7 @@ const ZL={camp:["#C9A227","🏆 Campeão do Brasileirão"],fica:["#1F6F54","perm
   campB:["#C9A227","🥈 Campeão da Série B · sobe"],sobe:["#1F6F54","🔺 sobe para a Série A"],ficaB:["#CDBF9F","permanece na Série B"],ficaBmin:["#CDBF9F","abaixo do mínimo · fica na B"]};
 function ligaMes(off){
   const w=janelaMes(off);const comp=compLiga(off);if(!comp)return null;const k="l"+w.ini;if(_lm.has(k))return _lm.get(k);
-  const r=rankLiga(w);const fechado=Date.now()>=w.fim;
+  const r=rankLiga(w);const fechado=mesEncerrado(w);
   const conhecidos=new Set([...comp.A,...comp.B,...comp.C]);const novos=r.rows.filter(x=>!conhecidos.has(x.id)).map(x=>x.id);
   const mk=ids=>ids.map(id=>({...(r.byId[id]||vazioL(id,r.Gd))})).sort(ordL);
   const abertura=w.ini===LIGA_INI;
@@ -1708,7 +1711,7 @@ const ligaAtiva=off=>janelaMes(off).ini>=LIGA_INI;
 /* Campeões desde o modelo atual (nov/2026) */
 function titulosTodos(){
   if(_lm.has("tit"))return _lm.get("tit");const T=[];
-  for(let o=-1;o>=-36;o--){const w=janelaMes(o);if(w.fim<=new Date(2026,10,1).getTime())break;
+  for(let o=0;o>=-36;o--){const w=janelaMes(o);if(w.fim<=new Date(2026,10,1).getTime())break;if(!mesEncerrado(w))continue;
     if(w.ini>=LIGA_INI){const L=ligaMes(o);if(L.campA)T.push({id:L.campA.id,ic:"🏆",tipo:"A",txt:"Campeão do Brasileirão (Série A)",w});if(L.campB)T.push({id:L.campB.id,ic:"🥈",tipo:"B",txt:"Campeão da Série B",w});}
     else{const t=tabelaMes(o);t.campBr.forEach(x=>T.push({id:x.id,ic:"🏆",tipo:"br",txt:"Campeão do Brasileirão",w}));t.campLib.forEach(x=>T.push({id:x.id,ic:"🏆",tipo:"lib",txt:"Campeão da Libertadores",w}));}}
   _lm.set("tit",T);return T;
@@ -1855,7 +1858,7 @@ async function imgLiga(final){
 async function imgMensal(final){
   try{await document.fonts.ready;}catch(e){}
   if(ligaAtiva(mesOff))return imgLiga(final);
-  const t=tabelaMes(mesOff);const agora=Date.now();const fechado=agora>=t.w.fim;const dias=Math.ceil((t.w.fim-agora)/86400000);
+  const t=tabelaMes(mesOff);const agora=Date.now();const fechado=mesEncerrado(t.w);const dias=Math.ceil((t.w.fim-agora)/86400000);
   const GR="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",CR="#F2E8D8",TX="#15291F",MU="#5F5646",TC="#A0522D",SU="#1F6F54";
   const W=1080,RH=104,lib=final?t.lib:t.lib.slice(0,20),sul=[],brl=final?t.br:t.br.slice(0,20),eBR=!final&&compAba==="br";
   const altDiv=n=>110+Math.max(n,1)*RH+10;
