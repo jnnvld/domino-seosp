@@ -281,14 +281,14 @@ details.dt summary::-webkit-details-marker{display:none}
 .dl b{text-align:right}
 
 .cr{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}.cr img{display:block;width:100%;height:auto;filter:drop-shadow(0 1px 1.5px rgba(14,59,46,.35))}
-.cr .estr{display:block;font-size:10px;line-height:1;letter-spacing:1px;margin:0 0 2px;white-space:nowrap}
-.cbf-r.mk{grid-template-columns:20px 50px minmax(0,1fr) auto;column-gap:10px;min-height:66px;padding:8px 12px 8px 8px;text-align:left}
-.cbf-r.mk.cbf-h{min-height:38px;padding:0 12px 0 8px}.cbf-r.mk.cbf-h>span:last-child{text-align:right}
-.cbf-r.mk .ps{text-align:center}.mk .cr{width:50px}
-.cbf-r.mk .n{flex-direction:column;align-items:flex-start;gap:3px;padding:0}.cbf-r.mk .n .nm{display:flex;align-items:center;max-width:100%}
-.cbf-r.mk .n b{white-space:normal;line-height:1.15}.cbf-r.mk .n .st{font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap}.cbf-r.mk .n .st b{font-size:12px;color:var(--gd);font-weight:700}
-.mk .rt,.lg-r .rt{display:flex;flex-direction:column;align-items:flex-end;gap:5px}.cbf-r.mk .pt{font-size:20px;line-height:1}.cbf-r.mk .pt small{font-size:10px;font-weight:600;color:var(--mu);margin-left:2px}
-.lg-r{grid-template-columns:24px 44px minmax(0,1fr) 34px auto!important}.lg-r .cr{width:44px}.lg-r .n b{white-space:normal}.lg-r .rt .md{font-size:17px}.lg-r .n small.lg-st{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.1px}
+.cr .estr{display:block;font-size:8.5px;line-height:1;letter-spacing:.5px;margin:0 0 1px;white-space:nowrap}
+.cbf-r.mk{grid-template-columns:18px 38px minmax(0,1fr) auto;column-gap:8px;min-height:50px;padding:4px 10px 4px 6px;text-align:left}
+.cbf-r.mk.cbf-h{min-height:30px;padding:0 10px 0 6px}.cbf-r.mk.cbf-h>span:last-child{text-align:right}
+.cbf-r.mk .ps{text-align:center;font-size:12.5px}.mk .cr{width:38px}
+.cbf-r.mk .n{flex-direction:column;align-items:flex-start;gap:1px;padding:0}.cbf-r.mk .n .nm{display:flex;align-items:center;max-width:100%}
+.cbf-r.mk .n b{white-space:normal;line-height:1.12;font-size:14px}.cbf-r.mk .n .st{font-size:11.5px;color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap}.cbf-r.mk .n .st b{font-size:11.5px;color:var(--gd);font-weight:700}
+.mk .rt,.lg-r .rt{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.mk .rt .fm i,.lg-r .rt .fm i{width:7px;height:7px}.cbf-r.mk .pt{font-size:17px;line-height:1}.cbf-r.mk .pt small{font-size:10px;font-weight:600;color:var(--mu);margin-left:2px}
+.lg-r{grid-template-columns:22px 38px minmax(0,1fr) 30px auto!important;padding:4px 10px 4px 6px!important;column-gap:6px}.lg-r .cr{width:38px}.lg-r .n{line-height:1.12!important}.lg-r .n b{white-space:normal;font-size:14px}.lg-r .n small{font-size:10.5px!important}.lg-r .rt .md{font-size:16px}.lg-r .n small.lg-st{font-size:10.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.1px}
 .fhd{display:flex;align-items:center;gap:14px;margin:0 0 12px}.fhd .cr{width:96px;flex:none}.fhd .cr .estr{font-size:15px;letter-spacing:3px;margin-bottom:4px}.fhd h3{margin:0!important}.fhd-s{font-size:13px;color:var(--mu);margin-top:4px}
 </style>
 </head>
@@ -1534,7 +1534,7 @@ function cardJog(x,i,lab,fn){
 /* ===================== RANKING EM IMAGEM ===================== */
 let downloadsOk=null,imgBlob=null;
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-async function imgRank(){
+async function imgRank(){await carregaEscudos();
   try{await document.fonts.ready;}catch(e){}
   let L=stats().map(x=>({...x,med:x.mesas?x.pts/x.mesas:0}));let [lab,fn]=ORDENS[rankOrdem];
   if(rankCrit==="med"&&rankOrdem==="pts"){lab="Média (pontos ÷ jogos, "+LIB_MIN+"+ jogos)";fn=x=>fmtMed(x.med);L=L.filter(x=>x.mesas>=LIB_MIN).sort((a,b)=>b.med-a.med||ordemCamp(a,b));}
@@ -1556,9 +1556,9 @@ async function imgRank(){
     g.fillStyle=i%2?"#F2E8D8":"#F8F1E4";rr(g,50,y,W-100,RH-14,18);g.fill();
     g.beginPath();g.arc(112,y+52,34,0,Math.PI*2);g.fillStyle=i<3?medal[i]:"#E2D5BC";g.fill();
     g.fillStyle=i<3?"#fff":"#0E3B2E";g.font="800 32px Montserrat, sans-serif";g.textAlign="center";g.fillText(String(i+1),112,y+64);g.textAlign="left";
-    g.fillStyle="#15291F";g.font="700 38px 'Source Sans 3', sans-serif";g.fillText(x.nome.length>22?x.nome.slice(0,21)+"…":x.nome,170,y+50);
-    g.fillStyle="#5F5646";g.font="400 25px 'Source Sans 3', sans-serif";
-    g.fillText(`Mesas ${x.mesas} · Vit. ${x.vitorias} · Der. ${x.derrotas||0} · Esp. ${x.espN} · Secas ${x.secN} · Infr. ${x.infTot}`,170,y+88);
+    drawEsc(g,x.id,202,y+(RH-14)/2,82);g.fillStyle="#15291F";g.font="700 38px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,560),256,y+50);
+    g.fillStyle="#5F5646";g.font="400 21px 'Source Sans 3', sans-serif";
+    g.fillText(txtFit(g,`Mesas ${x.mesas} · Vit. ${x.vitorias} · Der. ${x.derrotas||0} · Esp. ${x.espN} · Secas ${x.secN} · Infr. ${x.infTot}`,600),256,y+88);
     g.textAlign="right";g.fillStyle="#0E3B2E";g.font="800 56px Montserrat, sans-serif";g.fillText(String(fn(x)),W-80,y+70);g.textAlign="left";
   });
   if(!top.length){g.fillStyle="#5F5646";g.font="400 34px 'Source Sans 3', sans-serif";g.textAlign="center";g.fillText("Nenhum registro ainda.",W/2,450);g.textAlign="left";}
@@ -1736,6 +1736,9 @@ function patchBR(w,full){const m=MESES[w.mes];const H=full?44:22,W=Math.round(H*
 const ESCUDOS={mwl1exvf3lr7ak:"yago",mwl0h3q836bq76:"jonni",mwl1ey55ktd2mb:"jonh",mwl0h414dpyj1p:"allan",mwmhn7r0fk1tax:"alan",mwl0h4aupxwi69:"julio",mwnsq39paphyu5:"mateus",mwv2br5jqn1zz0:"erley",mwny2jsxt6vlg9:"deja",mwnzqt1aw90him:"bruno",mwnsq2yy65tisv:"tarcisio"};
 const escudoSrc=id=>`escudos/${ESCUDOS[id]||"liga"}.webp`;
 const escudo=(id,nome,cls="")=>`<span class="cr ${cls}" data-nm="${esc(nomeJog(id)||nome||"")}"><img src="${escudoSrc(id)}" alt="" loading="lazy" decoding="async"></span>`;
+const ESC_IMG={};
+function carregaEscudos(){const ks=[...new Set([...Object.values(ESCUDOS),"liga"])];return Promise.all(ks.map(k=>ESC_IMG[k]&&ESC_IMG[k].complete&&ESC_IMG[k].naturalWidth?null:new Promise(r=>{const im=new Image();im.onload=im.onerror=()=>r();im.src=`escudos/${k}.webp`;ESC_IMG[k]=im;})));}
+function drawEsc(g,id,cx,cy,h){const im=ESC_IMG[ESCUDOS[id]||"liga"];if(!im||!im.complete||!im.naturalWidth)return;const w=h*im.naturalWidth/im.naturalHeight;g.drawImage(im,cx-w/2,cy-h/2,w,h);}
 const cabJog=(id,nome,sub)=>`<div class="fhd">${escudo(id,nome,"big")}<div class="fhd-t"><h3>${esc(nome.toUpperCase())}</h3>${sub?`<div class="fhd-s">${sub}</div>`:""}</div></div>`;
 function marcaCampeoes(root,full){if(!root)return;const T=titulosTodos();if(!T.length)return;const P={};
   for(const t of T){const n=nomeJog(t.id);const p=P[n]||(P[n]={r:0,g:0,b:0,tt:[]});if(t.tipo==="br"||t.tipo==="lib")p.r++;else if(t.tipo==="A")p.g++;else p.b++;p.tt.push(t.txt+" · "+t.w.nome);}
@@ -1895,7 +1898,7 @@ function textoLiga(off){
   const A=artilharia(off).filter(c=>c.top.length);if(A.length)s+=`\n*ARTILHARIA*\n${A.map(c=>`${c.ic} ${c.nome}: ${c.top.map(x=>x.nome).join(", ")} (${c.top[0].v})`).join("\n")}\n`;
   const SL=selosMes(off);if(SL.length)s+=`\n*SELOS DO MÊS*\n${SL.map(x=>`${x.ic} ${x.nome}: ${listaNomes(x.quem.map(q=>q.nome))}`).join("\n")}\n`;
   s+=`\nNota do dia = pontos ÷ mesas do dia. Média = (soma das notas + ${LIGA_POND} × média do grupo) ÷ (dias + ${LIGA_POND}). Mínimo ${LIGA_DIAS} dias.\n${location.origin+location.pathname}#mes`;return s;}
-async function imgLiga(final){
+async function imgLiga(final){await carregaEscudos();
   const L=ligaMes(mesOff);const GR="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",CR="#F2E8D8",TX="#15291F",MU="#5F5646";
   const W=1080,RH=96;const SER=["A","B"].filter(k=>L.S[k].length);const A=artilharia(mesOff).filter(c=>c.top.length);const SL=selosMes(mesOff);
   const H=380+(final?200:0)+SER.reduce((a,k)=>a+100+L.S[k].length*RH+20,0)+60+(A.length?60+Math.ceil(A.length/2)*84:0)+(SL.length?60+Math.ceil(SL.length/2)*84:0)+200;
@@ -1916,8 +1919,8 @@ async function imgLiga(final){
     g.textAlign="right";g.font="600 22px 'Source Sans 3', sans-serif";g.fillStyle="#EADFC8";g.fillText(cfg.sub,W-80,y+50);g.textAlign="left";y+=96;
     for(const x of L.S[k]){const z=ZL[x.zona];g.fillStyle=x.zona==="camp"||x.zona==="campB"?"#F4E6BC":IV;rr(g,50,y,W-100,RH-10,14);g.fill();g.fillStyle=z[0];g.fillRect(50,y+6,8,RH-22);
       g.fillStyle=GR;g.font="800 30px Montserrat, sans-serif";g.textAlign="center";g.fillText(String(x.pos),104,y+54);g.textAlign="left";
-      g.fillStyle=TX;g.font="700 32px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,520),150,y+40);
-      g.fillStyle=MU;g.font="400 21px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,`${x.nd} dias${x.q?"":" (faltam "+(LIGA_DIAS-x.nd)+")"} · ${x.mesas} mesas · V ${x.vitorias} D ${x.derrotas||0} · ${x.bat} bat. · ${z[1].replace(/^[^A-Za-zÀ-ú]+/,"")}`,700),150,y+72);
+      drawEsc(g,x.id,184,y+(RH-10)/2,RH-30);g.fillStyle=TX;g.font="700 32px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,470),230,y+40);
+      g.fillStyle=MU;g.font="400 21px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,`${x.nd} dias${x.q?"":" (faltam "+(LIGA_DIAS-x.nd)+")"} · ${x.mesas} mesas · V ${x.vitorias} D ${x.derrotas||0} · ${x.bat} bat. · ${z[1].replace(/^[^A-Za-zÀ-ú]+/,"")}`,620),230,y+72);
       g.textAlign="right";g.fillStyle=GR;g.font="800 44px Montserrat, sans-serif";g.fillText(x.nota==null?"–":fmtMed(x.nota),W-80,y+56);g.textAlign="left";y+=RH;}
     y+=20;}
   const grade=(tit,itens)=>{g.fillStyle=GR;g.font="700 24px Montserrat, sans-serif";g.fillText(tit,60,y+36);y+=50;
@@ -1937,7 +1940,7 @@ async function imgLiga(final){
 
 /* ===================== CAMPEONATO DO MÊS EM IMAGEM ===================== */
 async function imgMensal(final){
-  try{await document.fonts.ready;}catch(e){}
+  try{await document.fonts.ready;}catch(e){}await carregaEscudos();
   if(ligaAtiva(mesOff))return imgLiga(final);
   const t=tabelaMes(mesOff);const agora=Date.now();const fechado=mesEncerrado(t.w);const dias=Math.ceil((t.w.fim-agora)/86400000);
   const GR="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",CR="#F2E8D8",TX="#15291F",MU="#5F5646",TC="#A0522D",SU="#1F6F54";
@@ -1973,9 +1976,9 @@ async function imgMensal(final){
       if(lid){g.strokeStyle=GO;g.lineWidth=3;rr(g,50,y,W-100,RH-12,16);g.stroke();}
       g.beginPath();g.arc(108,y+46,30,0,Math.PI*2);g.fillStyle=lid?GO:"#E2D5BC";g.fill();
       g.textAlign="center";g.fillStyle=lid?"#fff":GR;g.font="800 28px Montserrat, sans-serif";g.fillText(lid&&fechado?"🏆":String(x.pos),108,y+57);g.textAlign="left";
-      g.fillStyle=TX;g.font="700 34px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,560),160,y+42);
+      drawEsc(g,x.id,196,y+(RH-12)/2,RH-36);g.fillStyle=TX;g.font="700 34px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,500),242,y+42);
       g.fillStyle=MU;g.font="400 23px 'Source Sans 3', sans-serif";
-      g.fillText(txtFit(g,(tipo==="br"?`${x.mesas} mesas · V ${x.vitorias} · D ${x.derrotas||0}`:`${x.pts} pts ÷ ${x.mesas} mesas · V ${x.vitorias} · D ${x.derrotas||0}`)+(x.infTot?` · Inf ${x.infTot}`:"")+(x.empate&&x.cd!=null?` · C.D. ${x.cd}`:"")+(tipo==="sul"?` · faltam ${LIB_MIN-x.mesas} p/ Lib.`:""),640),160,y+76);
+      g.fillText(txtFit(g,(tipo==="br"?`${x.mesas} mesas · V ${x.vitorias} · D ${x.derrotas||0}`:`${x.pts} pts ÷ ${x.mesas} mesas · V ${x.vitorias} · D ${x.derrotas||0}`)+(x.infTot?` · Inf ${x.infTot}`:"")+(x.empate&&x.cd!=null?` · C.D. ${x.cd}`:"")+(tipo==="sul"?` · faltam ${LIB_MIN-x.mesas} p/ Lib.`:""),560),242,y+76);
       g.textAlign="right";g.fillStyle=GR;g.font="800 48px Montserrat, sans-serif";g.fillText(tipo==="br"?String(x.pts):fmtMed(x.med),W-80,y+56);
       g.fillStyle=MU;g.font="600 18px 'Source Sans 3', sans-serif";g.fillText(tipo==="br"?"PONTOS":"MÉDIA",W-80,y+80);g.textAlign="left";
       y+=RH;});
@@ -2162,7 +2165,7 @@ function telaCheia(){
 function nomeDuplaLonga(d){return /^dupla [ab]$/i.test(d.nome||"")&&(d.j1||d.j2)?nomesDupla(d):d.nome;}
 async function imgBalanco(dia){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(dia||"")){toast("Escolha um dia.");return;}
-  try{await document.fonts.ready;}catch(e){}
+  try{await document.fonts.ready;}catch(e){}await carregaEscudos();
   const ini=new Date(dia+"T00:00:00-03:00").getTime(),fimD=ini+86400000;
   const mesas=cache.partidas.filter(p=>p.criadoEm>=ini&&p.criadoEm<fimD&&(p.eventos||[]).length).sort((a,b)=>a.criadoEm-b.criadoEm);
   const lus=cache.lustrados.filter(l=>l.criadoEm>=ini&&l.criadoEm<fimD&&(l.eventos||[]).length);
@@ -2215,7 +2218,7 @@ async function imgBalanco(dia){
   // destaques
   titulo("DESTAQUES DO DIA",GD);
   const dest=[];
-  if(craque)dest.push(["🏆","CRAQUE DO DIA",craque.nome,`${craque.V} vitória(s) · ${craque.pec} peça(s)`,GO]);
+  if(craque)dest.push(["esc:"+craque.id,"CRAQUE DO DIA",craque.nome,`${craque.V} vitória(s) · ${craque.pec} peça(s)`,GO]);
   if(duplaOuro.length)dest.push(["selo3","SELO “DUPLA DE OURO”",duplaOuro.map(x=>x.nome).join(" · "),`${mD} peça(s) no dia${duplaOuro.length===1?" · "+duplaOuro[0].V+" vitória(s)":""}`,GO]);
   if(prof)dest.push(["selo","SELO “O PROFISSIONAL”",juntar(prof.quem),`${prof.m} batida(s) no dia, secas e especiais`,GD]);
   if(prob)dest.push(["selo2","SELO “O PROBLEMA SOU EU”",juntar(prob.quem),`${prob.m} derrota(s) no dia`,"#9C7D14"]);
@@ -2223,7 +2226,7 @@ async function imgBalanco(dia){
   dest.forEach(([ic,lab,n,sub,cor])=>{g.font="700 34px 'Source Sans 3', sans-serif";const hh=g.measureText(txtFit(g,n,W-250)).width<W-250-460?104:136;rr(g,50,y,W-100,hh,18);g.fillStyle=IV;g.fill();g.fillStyle=cor;g.fillRect(50,y,12,hh);
     if(ic==="selo"||ic==="selo2"||ic==="selo3"){const cx=104,cy=y+52;g.beginPath();g.arc(cx,cy,34,0,Math.PI*2);g.fillStyle=cor;g.fill();g.lineWidth=4;g.strokeStyle=GL;g.stroke();
       g.beginPath();g.arc(cx,cy,27,0,Math.PI*2);g.lineWidth=1.5;g.strokeStyle=IV;g.stroke();g.fillStyle=IV;g.textAlign="center";g.font="800 30px Montserrat, sans-serif";g.fillText(ic==="selo"?"P":ic==="selo3"?"2":"?",cx,cy+11);g.textAlign="left";}
-    else{g.font="40px sans-serif";g.fillText(ic,84,y+66);}g.fillStyle=cor;g.font="700 19px Montserrat, sans-serif";g.fillText(lab,150,y+38);
+    else if(ic.startsWith("esc:"))drawEsc(g,ic.slice(4),100,y+hh/2,60);else{g.font="40px sans-serif";g.fillText(ic,84,y+66);}g.fillStyle=cor;g.font="700 19px Montserrat, sans-serif";g.fillText(lab,150,y+38);
     g.fillStyle=TX;g.font="700 34px 'Source Sans 3', sans-serif";const nn=txtFit(g,n,W-250);g.fillText(nn,150,y+80);const wn=g.measureText(nn).width;
     g.textAlign="right";g.fillStyle=MU;g.font="400 23px 'Source Sans 3', sans-serif";if(wn<W-250-460)g.fillText(txtFit(g,sub,440),W-80,y+80);else{g.textAlign="left";g.fillText(txtFit(g,sub,W-250),150,y+114);}g.textAlign="left";y+=(wn<W-250-460?118:150);});
   y+=20;
@@ -2235,7 +2238,7 @@ async function imgBalanco(dia){
   R.forEach((x,i)=>{rr(g,50,y,W-100,76,14);g.fillStyle=i%2?PN:IV;g.fill();
     g.beginPath();g.arc(94,y+38,22,0,Math.PI*2);g.fillStyle=i<3?medal[i]:"#E2D5BC";g.fill();
     g.fillStyle=i<3?"#fff":GD;g.font="800 22px Montserrat, sans-serif";g.textAlign="center";g.fillText(String(i+1),94,y+46);
-    g.textAlign="left";g.fillStyle=TX;g.font="700 30px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,410),132,y+48);
+    g.textAlign="left";drawEsc(g,x.id,162,y+38,64);g.fillStyle=TX;g.font="700 30px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,340),204,y+48);
     g.textAlign="center";g.font="800 30px Montserrat, sans-serif";
     [[x.J,GD],[x.V,GD],[x.D,x.D?"#9C7D14":"#B9AB8F"],[x.bat,GD],[x.inf,x.inf?TC:"#B9AB8F"]].forEach(([v,cor],k)=>{g.fillStyle=cor;g.fillText(String(v),cols[k][1],y+48);});
     g.textAlign="left";y+=84;});
