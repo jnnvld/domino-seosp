@@ -66,7 +66,7 @@ header .t1{font-family:Cinzel,serif;font-size:20px;letter-spacing:2px;line-heigh
 
 .pres::after{content:"PRES";display:inline-block;margin-left:5px;font:700 9.5px/1 Inter,Montserrat,sans-serif;letter-spacing:.8px;padding:2px 5px;border-radius:4px;background:#0E3B2E;color:#E0C25A;border:1px solid #C9A227;vertical-align:2px;-webkit-text-fill-color:#E0C25A}
 .nmw{display:inline-flex;flex-direction:column;min-width:0;max-width:100%;vertical-align:bottom}.nmw>*:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.estr{display:flex;align-items:center;gap:1px;font-size:10.5px;line-height:1;letter-spacing:1.5px;margin-bottom:2px;white-space:nowrap}.estr .r{color:#B8322A}.estr .g{color:#C9A227}.estr .b{color:#2E6FB0}
-.bpatch{display:inline-block;margin-left:5px;flex:0 0 auto}
+.bpatch{display:inline-block;margin-left:5px;flex:0 0 auto}.nmln{display:inline-flex;align-items:center;min-width:0;max-width:100%}.nmln>*:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .foil{background:linear-gradient(105deg,#9C7D14 0%,#E8CF6E 28%,#C9A227 46%,#F6E7A8 60%,#B8921C 78%,#E0C25A 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
 @media (prefers-reduced-motion:no-preference){.foil{animation:brilho 6s ease-in-out infinite}@keyframes brilho{0%,100%{background-position:0% 0}50%{background-position:100% 0}}}
 header{background:radial-gradient(120% 140% at 10% 0%,#1F6F54 0%,#0E3B2E 55%,#0A2E24 100%)!important;border-bottom:0!important;box-shadow:inset 0 -2px 0 #C9A227,0 6px 18px rgba(14,59,46,.18)}
@@ -1720,15 +1720,15 @@ function titulosTodos(){
     else{const t=tabelaMes(o);t.campBr.forEach(x=>T.push({id:x.id,ic:"🏆",tipo:"br",txt:"Campeão do Brasileirão",w}));t.campLib.forEach(x=>T.push({id:x.id,ic:"🏆",tipo:"lib",txt:"Campeão da Libertadores",w}));}}
   _lm.set("tit",T);return T;
 }
-function patchBR(w,full){const m=MESES[w.mes];const t=full?`BR ${m.toUpperCase()} ${w.ano}`:`BR · ${m.slice(0,3).toUpperCase()}·${w.ano}`;const W=full?118:58;
-  return `<svg class="bpatch" width="${W}" height="18" viewBox="0 0 ${W} 18" role="img" aria-label="Atual campeão: ${esc(t)}"><title>Atual Campeão do Brasileirão · ${esc(w.nome)}</title><path d="M2 1h${W-4}v10c0 3-3 5-6 6H8c-3-1-6-3-6-6z" fill="#F4E6BC" stroke="#C9A227" stroke-width="1.2"/>${full?`<text x="${W/2}" y="12.5" text-anchor="middle" font-size="8" font-weight="700" fill="#0E3B2E" font-family="Inter,sans-serif">${esc(t)}</text>`:`<text x="${W/2}" y="9.5" text-anchor="middle" font-size="7.6" font-weight="800" fill="#0E3B2E" font-family="Inter,sans-serif">BR</text><text x="${W/2}" y="15.4" text-anchor="middle" font-size="6" font-weight="700" fill="#7A6111" font-family="Inter,sans-serif">${m.slice(0,3).toUpperCase()}·${w.ano}</text>`}</svg>`;}
+function patchBR(w,full){const m=MESES[w.mes];const H=full?44:22,W=Math.round(H*70/84);const lbl=`Atual Campeão do Brasileirão · ${w.nome}`;
+  return `<svg class="bpatch" width="${W}" height="${H}" viewBox="0 0 70 84" role="img" aria-label="${esc(lbl)}"><title>${esc(lbl)}</title><path d="M5 4h60v34c0 20-16 34-30 42C21 72 5 58 5 38z" fill="#0E3B2E" stroke="#C9A227" stroke-width="${full?3.5:6}"/>${full?`<path d="M26 16h18v6a9 9 0 0 1-18 0z" fill="#C9A227"/><rect x="33" y="31" width="4" height="5" fill="#C9A227"/><rect x="29" y="36" width="12" height="2.5" rx="1" fill="#C9A227"/><text x="35" y="58" text-anchor="middle" font-size="16" font-weight="800" fill="#F3DB8A" font-family="Inter,sans-serif">BR</text><text x="35" y="68" text-anchor="middle" font-size="6.5" font-weight="700" fill="#C9A227" font-family="Inter,sans-serif">${m.slice(0,3).toUpperCase()} ${w.ano}</text>`:`<path d="M26 18h18v7a9 9 0 0 1-18 0z" fill="#C9A227"/><rect x="33" y="33" width="4" height="5" fill="#C9A227"/><text x="35" y="64" text-anchor="middle" font-size="22" font-weight="800" fill="#F3DB8A" font-family="Inter,sans-serif">BR</text>`}</svg>`;}
 function marcaCampeoes(root,full){if(!root)return;const T=titulosTodos();if(!T.length)return;const P={};
   for(const t of T){const n=nomeJog(t.id);const p=P[n]||(P[n]={r:0,g:0,b:0,tt:[]});if(t.tipo==="br"||t.tipo==="lib")p.r++;else if(t.tipo==="A")p.g++;else p.b++;p.tt.push(t.txt+" · "+t.w.nome);}
   const atual=T.filter(t=>t.tipo==="A"||t.tipo==="br").sort((a,b)=>b.w.ini-a.w.ini)[0];const nAt=atual?nomeJog(atual.id):null;
   const st=(c,n)=>n>4?`<span class="${c}">★×${n}</span>`:n?`<span class="${c}">${"★".repeat(n)}</span>`:"";
   root.querySelectorAll("b,strong,span,td,div,small,li,h3").forEach(el=>{if(el.children.length||el.dataset.patch||el.closest(".estr,.bpatch,.nmw,canvas"))return;const n=el.textContent.trim();const p=P[n];if(!p)return;el.dataset.patch="1";
     const w=document.createElement("span");w.className="nmw";el.parentNode.insertBefore(w,el);
-    w.insertAdjacentHTML("beforeend",`<span class="estr" title="${esc(p.tt.join(" | "))}" aria-label="Títulos: ${esc(p.tt.join(", "))}">${st("g",p.g)}${st("b",p.b)}${st("r",p.r)}${n===nAt?patchBR(atual.w,full):""}</span>`);w.appendChild(el);});}
+    w.insertAdjacentHTML("beforeend",`<span class="estr" title="${esc(p.tt.join(" | "))}" aria-label="Títulos: ${esc(p.tt.join(", "))}">${st("g",p.g)}${st("b",p.b)}${st("r",p.r)}</span>`);if(n===nAt){const ln=document.createElement("span");ln.className="nmln";w.appendChild(ln);ln.appendChild(el);ln.insertAdjacentHTML("beforeend",patchBR(atual.w,full));}else w.appendChild(el);});}
 
 /* Artilharia do mês */
 function artilharia(off){
