@@ -46,6 +46,10 @@ header .t1{font-family:Cinzel,serif;font-size:20px;letter-spacing:2px;line-heigh
 .lg-r{display:grid;grid-template-columns:26px minmax(0,1fr) 34px 28px 62px 46px;gap:4px;align-items:center;width:100%;padding:8px 10px 8px 8px;border:0;border-top:1px solid #EEE4D2;background:transparent;text-align:center;font:inherit;font-size:14px;color:inherit;cursor:pointer}
 .lg-r.lg-hd{cursor:default;background:#E9DEC7;font-size:11px;font-weight:700;color:var(--mu);border-top:0}.lg-r .n{text-align:left;display:flex;flex-direction:column;line-height:1.2;min-width:0}.lg-r .n small{font-size:11.5px;color:var(--mu)}.lg-r .n b{display:inline}.lg-r .ps{font-weight:800}.lg-r .md{color:#7A6111;font-size:16px;text-align:right}
 .lg-r .lg-falta{color:#A84B2A;font-weight:700;display:flex;flex-direction:column;line-height:1.1}.lg-r .lg-falta small{font-size:9.5px;font-weight:600}.lg-r .fm{justify-content:center}
+.lg-r .ps{display:flex;flex-direction:column;align-items:center;line-height:1.05}.lg-r .mv{font-size:9.5px;font-weight:700}.mv.up{color:#1F6F54}.mv.dn{color:#A84B2A}.mv.eq{color:#9A9384}
+.hj{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2FA36B;margin-left:5px;vertical-align:1px}
+.lg-cut{display:flex;align-items:center;gap:8px;padding:4px 10px;background:#F4E6BC;font-size:10.5px;font-weight:700;color:#7A6111;border-top:1px dashed #C9A227;border-bottom:1px dashed #C9A227}.lg-cut i{flex:1;border-top:1px dashed #C9A227}
+.cen{background:#F4E6BC;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13.5px;line-height:1.5}
 .lg-leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:var(--mu);margin:0 4px 4px}.lg-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .art .md-r{grid-template-columns:30px minmax(0,1fr) auto 30px}.art .av{color:#7A6111;font-size:16px;text-align:right}
 .patch{display:inline-block;align-self:flex-start;flex:0 0 auto;width:auto;margin-left:4px;font-size:.78em;line-height:1;padding:1px 4px;border-radius:6px;background:#F4E6BC;border:1px solid #C9A227;vertical-align:1px;white-space:nowrap}
@@ -1664,7 +1668,7 @@ function formaMes(w){const F={};for(const p of cache.partidas.filter(p=>p.criado
   for(const L of ["A","B"])for(const j of [p["dupla"+L].j1,p["dupla"+L].j2])if(j)for(const v of R)(F[j]||(F[j]=[])).push(!v?"-":v===L?"V":"D");}return F;}
 const ordL=(a,b)=>(b.q?1:0)-(a.q?1:0)||(b.nota??-99)-(a.nota??-99)||(b.vitorias||0)-(a.vitorias||0)||(b.espN||0)-(a.espN||0)||(b.secN||0)-(a.secN||0)||(a.infTot||0)-(b.infTot||0)||(b.nd||0)-(a.nd||0)||String(a.nome).localeCompare(String(b.nome),"pt-BR");
 function rankLiga(w){
-  const k="r"+w.ini;if(_lm.has(k))return _lm.get(k);
+  const k="r"+w.ini+"-"+w.fim;if(_lm.has(k))return _lm.get(k);
   const D={};const notas=[];
   for(const [a,b] of diasDoMes(w)){if(!cache.partidas.some(p=>p.criadoEm>=a&&p.criadoEm<b))continue;
     for(const x of stats(a,b,"peca")){if(x.mesas<LIGA_MD)continue;const n=x.pts/x.mesas;(D[x.id]||(D[x.id]=[])).push({d:a,m:x.mesas,pts:x.pts,v:x.vitorias,dd:x.derrotas||0,n});notas.push(n);}}
@@ -1743,24 +1747,78 @@ function shArt(i){const c=artilharia(sheet.off||0)[i];if(!c)return "";return `<h
   <p class="muted" style="font-size:13px">A artilharia é só honraria: não muda a classificação. Atualiza a cada mesa lançada e zera no dia 1º de cada mês.</p><button class="btn ghost" style="width:100%" data-act="fecharSheet">Fechar</button>`;}
 /* Tabela das séries */
 const SERIE={A:{nome:"SÉRIE A",cor:"#0E3B2E",sub:"elite · disputa o título"},B:{nome:"SÉRIE B",cor:"#2F5A6B",sub:"disputa o acesso"}};
+const hoje0=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime();};
+function diasUteisRest(w){let n=0;let d=new Date(Math.max(Date.now(),w.ini));d.setHours(0,0,0,0);while(d.getTime()<w.fim){const k=d.getDay();if(k>0&&k<6)n++;d.setDate(d.getDate()+1);}return n;}
+// posição de ontem (fim do dia anterior) por série
+function posOntem(L){const k="po"+L.w.ini;if(_lm.has(k))return _lm.get(k);const h0=hoje0();const out={};
+  if(h0<=L.w.ini||h0>=L.w.fim){_lm.set(k,out);return out;}
+  const r=rankLiga({ini:L.w.ini,fim:h0});if(!r.rows.length){_lm.set(k,out);return out;}let pos=0;
+  for(const s of ["A","B"]){const ord=L.S[s].map(x=>r.byId[x.id]||vazioL(x.id,r.Gd)).sort(ordL);for(const y of ord)out[y.id]=++pos;}
+  _lm.set(k,out);return out;}
+const jogouHoje=x=>(x.dias||[]).some(d=>d.d===hoje0());
+// linha de corte: depois de qual posição (índice entre os qualificados)
+function corteSerie(L,s){if(s==="A")return L.abertura?{i:LIGA_A-1,t:"↑ Série A em janeiro",b:"↓ Série B"}:{i:2,t:"↑ fica na Série A",b:"↓ zona de rebaixamento"};return {i:1,t:"↑ zona de acesso",b:"↓ fica na Série B"};}
 function tabelaSerie(L,s){const lista=L.S[s];const cfg=L.abertura&&s==="A"?{nome:"SÉRIE A · ABERTURA",cor:"#0E3B2E",sub:"todos começam aqui · define janeiro"}:SERIE[s];
-  let h=`<section class="lg-t"><div class="lg-h" style="background:${cfg.cor}"><b>${cfg.nome}</b><span>${cfg.sub}</span></div>`;
+  const du=L.fechado?0:diasUteisRest(L.w);
+  let h=`<section class="lg-t"><div class="lg-h" style="background:${cfg.cor}"><b>${cfg.nome}</b><span>${L.fechado?"mês encerrado":`faltam ${du} dia${du===1?"":"s"} úte${du===1?"il":"is"}`}</span></div>`;
   if(!lista.length)return h+`<div class="empty" style="padding:12px">Ninguém nesta série.</div></section>`;
   h+=`<div class="lg-r lg-hd"><span>#</span><span>Jogador</span><span>Dias</span><span>M</span><span>Últ. 5</span><span>Média</span></div>`;
-  for(const x of lista){const z=ZL[x.zona];const ap=x.mesas?Math.round(100*x.vitorias/x.mesas):0;
-    h+=`<button class="lg-r" style="box-shadow:inset 5px 0 ${z[0]}" data-liga="${x.id}" aria-label="${esc(x.nome)}, ${x.pos}º, ${z[1]}. Ver a conta"><span class="ps">${x.zona==="camp"&&L.fechado?"🏆":x.pos}</span>
-    <span class="n"><span><b>${esc(x.nome)}</b></span><small>${x.vitorias}V ${x.derrotas||0}D · ${x.bat} bat. · ${ap}%</small><small style="color:${z[0]==="#CDBF9F"?"var(--mu)":z[0]};font-weight:700">${z[1]}</small></span>
-    <span class="${x.q?"":"lg-falta"}">${x.nd}${x.q?"":`<small>faltam ${LIGA_DIAS-x.nd}</small>`}</span><span>${x.mesas}</span><span>${bolinhas(x.forma||[])}</span><b class="md">${x.nota==null?"–":fmtMed(x.nota)}</b></button>`;}
+  const PO=L.fechado?{}:posOntem(L);const ct=corteSerie(L,s);const nq=lista.filter(y=>y.q).length;let qi=-1;
+  for(const x of lista){const z=ZL[x.zona];const ap=x.mesas?Math.round(100*x.vitorias/x.mesas):0;if(x.q)qi++;
+    const mv=PO[x.id]?PO[x.id]-x.pos:null;const mvh=mv==null?"":mv>0?`<span class="mv up">▲${mv}</span>`:mv<0?`<span class="mv dn">▼${-mv}</span>`:`<span class="mv eq">–</span>`;
+    h+=`<button class="lg-r" style="box-shadow:inset 5px 0 ${z[0]}" data-liga="${x.id}" aria-label="${esc(x.nome)}, ${x.pos}º, ${z[1]}. Ver a conta"><span class="ps">${x.zona==="camp"&&L.fechado?"🏆":x.pos}${mvh}</span>
+    <span class="n"><span><b>${esc(x.nome)}</b>${!L.fechado&&jogouHoje(x)?'<i class="hj" title="Jogou hoje: o dia já vale" aria-label="jogou hoje"></i>':""}</span><small>${x.vitorias}V ${x.derrotas||0}D · ${x.bat} bat. · ${ap}%</small><small style="color:${z[0]==="#CDBF9F"?"var(--mu)":z[0]};font-weight:700">${z[1]}</small></span>
+    <span class="${x.q?"":"lg-falta"}">${x.nd}${x.q?"":`<small>faltam ${LIGA_DIAS-x.nd}</small>`}</span><span>${x.mesas}</span><span>${bolinhas(x.forma||[])}</span><b class="md">${x.nota==null?"–":fmtMed(x.nota)}</b></button>`;
+    if(x.q&&qi===ct.i&&lista.indexOf(x)<lista.length-1)h+=`<div class="lg-cut"><span>${ct.t}</span><i></i><span>${ct.b}</span></div>`;}
   return h+`</section>`;}
 function vLiga(L){
   const acoes=`<div class="acoes"><button class="btn sm" data-act="imgMensal">📸 Imagem</button><button class="btn sm" data-act="imgFinal" style="background:var(--go);color:#2a1e05">🏁 Fechamento</button><button class="btn ghost sm" data-act="txtMes" data-off="${mesOff}">📋 Texto</button></div>`;
   let h="";
   if(!fechado1("howliga1"))h+=`<div class="howto aviso">${xBtn("howliga1")}🇧🇷 <b>Brasileirão em séries.</b> Cada <b>dia</b> que você joga vira uma <b>nota</b> (pontos do dia ÷ mesas do dia). Sua <b>média acumulada</b> junta essas notas e é atualizada a cada mesa; no último dia do mês, a média final define as posições. Precisa de <b>${LIGA_DIAS} dias</b> para ter posição.${L.abertura?` Em dezembro todos começam na <b>Série A</b>: do 6º em diante (e quem não completar ${LIGA_DIAS} dias) começa janeiro na <b>Série B</b>.`:""}<br>👆 Toque no seu nome para ver a conta dia a dia.</div>`;
   h+=tabelaSerie(L,"A")+(L.S.B.length?tabelaSerie(L,"B"):"");
-  h+=`<div class="lg-leg">${(L.abertura?["camp","fica","cai"]:["camp","fica","cai","campB","sobe","ficaB"]).map(k=>`<span><i style="background:${ZL[k][0]}"></i>${ZL[k][1].replace(/^[^A-Za-zÀ-ú]+/,"")}</span>`).join("")}</div>`;
+  h+=`<div class="lg-leg"><span><i style="background:#2FA36B;border-radius:50%"></i>jogou hoje</span><span>▲▼ posições desde ontem</span>${(L.abertura?["camp","fica","cai"]:["camp","fica","cai","campB","sobe","ficaB"]).map(k=>`<span><i style="background:${ZL[k][0]}"></i>${ZL[k][1].replace(/^[^A-Za-zÀ-ú]+/,"")}</span>`).join("")}</div>`;
   h+=`<p class="muted" style="font-size:12.5px;margin:6px 4px 0">Média = (soma das notas diárias + ${LIGA_POND} × ${fmtMed(L.Gd)}) ÷ (dias + ${LIGA_POND}). ${fmtMed(L.Gd)} é a nota média de todo mundo no mês.</p>`;
   return h+acoes;}
 /* Conta do jogador (transparência total) */
+
+/* "O que preciso" — cenários para o próximo dia de jogo */
+function mediaMesasDia(x){const d=x.dias||[];if(!d.length)return 3;return Math.max(LIGA_MD,Math.round(d.reduce((a,b)=>a+b.m,0)/d.length));}
+function novaMedia(x,G,nota,dias=1){return ((x.soma||0)+nota*dias+LIGA_POND*G)/((x.nd||0)+dias+LIGA_POND);}
+function notaPara(x,G,alvo){return alvo*((x.nd||0)+1+LIGA_POND)-(x.soma||0)-LIGA_POND*G;} // nota do dia que iguala o alvo
+function receita(nota,m){const P=Math.ceil(nota*m-1e-9);if(P<=0)return {ok:true,zero:true,txt:`jogar ${m} mesas, mesmo perdendo`};
+  if(P>5*m)return {ok:false,txt:`${P} pontos em ${m} mesas (nota ${fmtMed(P/m)}): não dá em 1 dia`};
+  let v=Math.floor(P/3),sec=P-3*v;if(sec===2&&v<m){v++;sec=0;}if(v>m){sec+=3*(v-m);v=m;}
+  return {ok:true,txt:`${v} vitória${v===1?"":"s"}${sec?` e ${sec} batida${sec===1?"":"s"} seca${sec===1?"":"s"}`:""} em ${m} mesas (${P} pts, nota ${fmtMed(P/m)})`};}
+function objetivoLiga(L,x){
+  const S=L.S[x.serie].filter(y=>y.q);const i=S.findIndex(y=>y.id===x.id);if(i<0)return null;
+  const ct=corteSerie(L,x.serie);const lider=S[0],acimaCorte=S[ct.i],abaixoCorte=S[ct.i+1];
+  const nomeObj=x.serie==="A"?"ser campeão":"ser campeão da Série B";
+  if(i===0)return S[1]?{tipo:"def",rival:S[1],rot:x.serie==="A"?"manter a liderança":"manter a liderança da Série B"}:null;
+  if(i<=ct.i){const gUp=lider.nota-x.nota,gDn=abaixoCorte?x.nota-abaixoCorte.nota:99;
+    if(gUp<=gDn)return {tipo:"pass",alvo:lider,rot:nomeObj};
+    const rotDef=x.serie==="A"?(L.abertura?"garantir a vaga na Série A de janeiro":"não ser rebaixado"):"não sair da zona de acesso";
+    return {tipo:"def",rival:abaixoCorte,rot:rotDef};}
+  const rot=x.serie==="A"?(L.abertura?"entrar no top 5 (Série A em janeiro)":"sair da zona de rebaixamento"):"entrar na zona de acesso";
+  return {tipo:"pass",alvo:acimaCorte,rot};
+}
+function blocoCenarios(L,x){
+  if(L.fechado)return "";
+  if(!x.q){const f=LIGA_DIAS-x.nd;return `<div class="ex"><div class="ex-t">🎯 O QUE VOCÊ PRECISA</div><div class="cen">Primeiro passo: <b>completar ${LIGA_DIAS} dias</b> no mês. Faltam <b>${f} dia${f===1?"":"s"}</b> com pelo menos ${LIGA_MD} mesas cada. Até lá, você fica abaixo de quem já completou.</div></div>`;}
+  const o=objetivoLiga(L,x);if(!o)return "";const G=L.Gd;const m=mediaMesasDia(x);
+  let h=`<div class="ex"><div class="ex-t">🎯 PARA ${o.rot.toUpperCase()}</div>`;
+  if(o.tipo==="pass"){const a=o.alvo;const n1=notaPara(x,G,a.nota)+0.005;const r1=receita(n1,m);
+    const ma=mediaMesasDia(a);const aPerde=novaMedia(a,G,0);const n2=notaPara(x,G,aPerde)+0.005;const r2=receita(n2,m);
+    h+=`<div class="muted" style="font-size:13px">Você: ${fmtMed(x.nota)} · ${esc(a.nome)}: ${fmtMed(a.nota)} (diferença ${fmtMed(a.nota-x.nota)}).</div>
+    <div class="cen"><b>Cenário 1 · só depende de você:</b> ${r1.ok?`no próximo dia, ${r1.txt}, se o ${esc(a.nome)} não jogar.`:`em 1 dia não dá (precisaria de ${r1.txt.replace(/: não dá em 1 dia/,"")}). Vai precisar de mais dias bons ou da ajuda do cenário 2.`}</div>
+    <div class="cen"><b>Cenário 2 · com ajuda:</b> se o ${esc(a.nome)} jogar ${ma} mesas e perder todas sem bater, ${r2.ok?`basta ${r2.txt}`:`ainda não dá em 1 dia (precisaria de ${r2.txt.replace(/: não dá em 1 dia/,"")})`}.</div>`;
+    h+=`<div class="muted" style="font-size:12px;margin-top:6px">Mais perto: ${r1.ok?"cenário 1":"cenário 2"}.</div>`;}
+  else{const rv=o.rival;const nr=notaPara(rv,G,x.nota)+0.005;const mr=mediaMesasDia(rv);const rr=receita(nr,mr);
+    const voceJoga=novaMedia(x,G,2);const nr2=notaPara(rv,G,voceJoga)+0.005;const rr2=receita(nr2,mr);
+    h+=`<div class="muted" style="font-size:13px">Você: ${fmtMed(x.nota)} · ${esc(rv.nome)} (logo atrás): ${fmtMed(rv.nota)}.</div>
+    <div class="cen"><b>Ameaça:</b> ${rr.ok?`o ${esc(rv.nome)} passa você se, no próximo dia, fizer ${rr.txt}, e você não jogar.`:`o ${esc(rv.nome)} não consegue passar você em 1 dia (precisaria de ${rr.txt.replace(/: não dá em 1 dia/,"")}).`}</div>
+    <div class="cen"><b>Proteção:</b> se você jogar e tirar nota 2,00 (ex.: 2 vitórias em 3 mesas), ${rr2.ok?`ele vai precisar de ${rr2.txt}`:`ele não consegue passar você em 1 dia`}.</div>`;}
+  return h+`<div class="muted" style="font-size:11.5px;margin-top:6px">Projeção para o próximo dia de jogo, considerando a sua média de mesas por dia. Os números mudam se outros jogadores também jogarem.</div></div>`;
+}
 function shLiga(){
   const L=ligaMes(sheet.off||0);if(!L)return "";const x=L.todos.find(y=>y.id===sheet.id);if(!x)return `<p>Jogador não encontrado.</p><button class="btn ghost" data-act="fecharSheet">Fechar</button>`;
   const z=ZL[x.zona];const d=decompor(x);const fd=t=>new Date(t).toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"});
@@ -1768,6 +1826,7 @@ function shLiga(){
   let h=`<h3>${esc(x.nome.toUpperCase())}</h3><p class="muted" style="margin:-6px 0 8px">🇧🇷 Brasileirão · ${L.w.nome} · ${SERIE[x.serie].nome} · ${x.pos}º lugar</p>
   <div class="ex" style="border-left:5px solid ${z[0]}"><div class="ex-t">${L.fechado?"RESULTADO DO MÊS":"SE O MÊS ACABASSE HOJE"}</div><div style="font-size:15px"><b>${z[1]}</b></div>
   <div class="muted" style="font-size:13px;margin-top:4px">Dias jogados: <b>${x.nd}</b> de ${LIGA_DIAS} necessários${x.q?" ✔":` · faltam <b>${LIGA_DIAS-x.nd}</b> dia(s)`}.</div></div>
+  ${blocoCenarios(L,x)}
   <div class="ex"><div class="ex-t">1. A NOTA DE CADA DIA</div><table class="tb ex-c"><thead><tr><th>Dia</th><th>Mesas</th><th>Pontos</th><th>Nota do dia</th></tr></thead><tbody>
   ${x.dias.map(dd=>`<tr><td class="n">${fd(dd.d)}</td><td>${dd.m}</td><td>${dd.pts}</td><td><b>${dd.pts} ÷ ${dd.m} = ${fmtMed(dd.n)}</b></td></tr>`).join("")||`<tr><td colspan="4">Nenhum dia ainda.</td></tr>`}</tbody></table>
   <p class="muted" style="font-size:12.5px;margin:6px 0 0">Cada dia vale igual, jogando 2 ou 10 mesas. Conta o dia com pelo menos ${LIGA_MD} mesas com peça.</p></div>
