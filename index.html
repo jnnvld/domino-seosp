@@ -64,7 +64,7 @@ header .t1{font-family:Cinzel,serif;font-size:20px;letter-spacing:2px;line-heigh
 .pn-lib .pn-r.lid{background:linear-gradient(90deg,rgba(224,194,90,.22),rgba(224,194,90,.04));border-radius:10px}.pn-sul .pn-r.lid{background:rgba(242,232,216,.12);border-radius:10px}
 .pn-v{padding:14px 6px;color:#D5E2D9}
 
-.pres::after{content:"PRES";display:inline-block;margin-left:5px;font:700 9.5px/1 Inter,Montserrat,sans-serif;letter-spacing:.8px;padding:2px 5px;border-radius:4px;background:#0E3B2E;color:#E0C25A;border:1px solid #C9A227;vertical-align:2px;-webkit-text-fill-color:#E0C25A}
+.pres::after{content:"PRES";display:inline-block;margin-left:5px;font:700 9.5px/1 Inter,Montserrat,sans-serif;letter-spacing:.8px;padding:2px 5px;border-radius:4px;background:#2F5A6B;color:#F8F1E4;border:1px solid #6E95A3;vertical-align:2px;-webkit-text-fill-color:#F8F1E4}
 .nmw{display:inline-flex;flex-direction:column;min-width:0;max-width:100%;vertical-align:bottom}.nmw>*:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.estr{display:flex;align-items:center;gap:1px;font-size:10.5px;line-height:1;letter-spacing:1.5px;margin-bottom:2px;white-space:nowrap}.estr .r{color:#B8322A}.estr .g{color:#C9A227}.estr .b{color:#2E6FB0}
 .bpatch{display:inline-block;margin-left:5px;flex:0 0 auto}.nmln{display:inline-flex;align-items:center;min-width:0;max-width:100%}.nmln>*:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .foil{background:linear-gradient(105deg,#9C7D14 0%,#E8CF6E 28%,#C9A227 46%,#F6E7A8 60%,#B8921C 78%,#E0C25A 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -279,6 +279,17 @@ details.dt summary::-webkit-details-marker{display:none}
 .dl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13.5px;padding:4px 2px}
 .dl .t{font-family:Montserrat,sans-serif;font-size:10.5px;letter-spacing:1.2px;font-weight:700;grid-column:1/-1;margin-top:8px}
 .dl b{text-align:right}
+
+.cr{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}.cr img{display:block;width:100%;height:auto;filter:drop-shadow(0 1px 1.5px rgba(14,59,46,.35))}
+.cr .estr{display:block;font-size:10px;line-height:1;letter-spacing:1px;margin:0 0 2px;white-space:nowrap}
+.cbf-r.mk{grid-template-columns:20px 50px minmax(0,1fr) auto;column-gap:10px;min-height:66px;padding:8px 12px 8px 8px;text-align:left}
+.cbf-r.mk.cbf-h{min-height:38px;padding:0 12px 0 8px}.cbf-r.mk.cbf-h>span:last-child{text-align:right}
+.cbf-r.mk .ps{text-align:center}.mk .cr{width:50px}
+.cbf-r.mk .n{flex-direction:column;align-items:flex-start;gap:3px;padding:0}.cbf-r.mk .n .nm{display:flex;align-items:center;max-width:100%}
+.cbf-r.mk .n b{white-space:normal;line-height:1.15}.cbf-r.mk .n .st{font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap}.cbf-r.mk .n .st b{font-size:12px;color:var(--gd);font-weight:700}
+.mk .rt,.lg-r .rt{display:flex;flex-direction:column;align-items:flex-end;gap:5px}.cbf-r.mk .pt{font-size:20px;line-height:1}.cbf-r.mk .pt small{font-size:10px;font-weight:600;color:var(--mu);margin-left:2px}
+.lg-r{grid-template-columns:24px 44px minmax(0,1fr) 34px auto!important}.lg-r .cr{width:44px}.lg-r .n b{white-space:normal}.lg-r .rt .md{font-size:17px}.lg-r .n small.lg-st{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.1px}
+.fhd{display:flex;align-items:center;gap:14px;margin:0 0 12px}.fhd .cr{width:96px;flex:none}.fhd .cr .estr{font-size:15px;letter-spacing:3px;margin-bottom:4px}.fhd h3{margin:0!important}.fhd-s{font-size:13px;color:var(--mu);margin-top:4px}
 </style>
 </head>
 <body>
@@ -1160,7 +1171,7 @@ function shExtrato(){
   const t=tabelaMes(sheet.off||0);const div=sheet.comp||(t.lib.some(y=>y.id===sheet.id)?"lib":"sul");const L=t[div];const i=L.findIndex(y=>y.id===sheet.id);const x=L[i];
   if(!x)return `<p>Jogador não encontrado.</p><button class="btn ghost" data-act="fecharSheet">Fechar</button>`;
   const br=div==="br";const d=decompor(x);const ln=(l,v,cls="")=>`<div class="ex-l ${cls}"><span>${l}</span><b>${v>0?"+":""}${v}</b></div>`;
-  let h=`<h3>${esc(x.nome.toUpperCase())}</h3><p class="muted" style="margin:-6px 0 10px">${COMP[div].ic} ${COMP[div].nome} · ${t.w.nome} · ${x.pos}º lugar</p>
+  let h=`${cabJog(x.id,x.nome,`${COMP[div].ic} ${COMP[div].nome} · ${t.w.nome} · ${x.pos}º lugar`)}
   <div class="ex"><div class="ex-t">DE ONDE VÊM OS PONTOS DO CAMPEONATO</div>
   ${ln(`Mesas vencidas: ${x.vitorias} × ${PONTO_VIT}`,d.vit)}
   ${d.bat.map(r=>ln(r.nome,r.pts)).join("")}
@@ -1195,10 +1206,10 @@ const bolinhas=f=>`<span class="fm" role="img" aria-label="Últimas mesas: ${f.m
 function tabelaBR(lista,fechado){
   if(!lista.length)return `<div class="empty" style="padding:14px">Nenhuma mesa no mês ainda.</div>`;
   const Z=zonasBR(lista.length);const ZC={g:"#C9A227",int:"#1F6F54",meio:"#CDBF9F",lan:"#A84B2A"};
-  let h=`<div class="cbf"><div class="cbf-tt"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E0C25A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 12v5M8 21h8M10 17h4"/></svg><div><div class="pn-t foil">BRASILEIRÃO</div><div class="pn-s">todos os jogadores · total de pontos</div></div></div><div class="cbf-r cbf-h"><span>#</span><span class="n">Jogador</span><span>PTS</span><span>M</span><span>V</span><span>D</span><span>%</span><span>Últimas</span></div>`;
+  let h=`<div class="cbf"><div class="cbf-tt"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E0C25A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 12v5M8 21h8M10 17h4"/></svg><div><div class="pn-t foil">BRASILEIRÃO</div><div class="pn-s">todos os jogadores · total de pontos</div></div></div><div class="cbf-r cbf-h mk"><span>#</span><span></span><span class="n">Jogador</span><span>Pontos</span></div>`;
   lista.forEach((x,i)=>{const z=Z?Z.de(i):"";const sep=i>0&&Z&&Z.de(i-1)!==z;
-    h+=`<button class="cbf-r ${x.pos===1?"lid":""} ${z==="lan"?"lan":""} ${sep?"sep":""}" style="box-shadow:inset 4px 0 ${ZC[z]||"transparent"}" data-extrato="${x.id}" data-comp="br" aria-label="${esc(x.nome)}, ${x.pos}º, ${x.pts} pontos. Ver a conta">
-    <span class="ps">${x.pos===1?(fechado?"🏆":x.pos):x.pos}</span><span class="n"><i class="av" style="background:${corJog(x.id)}" aria-hidden="true">${esc(iniciais(x.nome))}</i><b>${esc(x.nome)}</b></span><b class="pt">${x.pts}</b><span>${x.mesas}</span><span>${x.vitorias}</span><span>${x.derrotas||0}</span><span class="mu">${x.mesas?Math.round(100*x.vitorias/x.mesas):0}</span>${bolinhas(x.forma||[])}</button>`;});
+    h+=`<button class="cbf-r mk ${x.pos===1?"lid":""} ${z==="lan"?"lan":""} ${sep?"sep":""}" style="box-shadow:inset 4px 0 ${ZC[z]||"transparent"}" data-extrato="${x.id}" data-comp="br" aria-label="${esc(x.nome)}, ${x.pos}º, ${x.pts} pontos. Ver a conta">
+    <span class="ps">${x.pos===1?(fechado?"🏆":x.pos):x.pos}</span>${escudo(x.id,x.nome)}<span class="n"><span class="nm"><b>${esc(x.nome)}</b></span><span class="st"><b>${x.mesas}</b> mesas · <b>${x.vitorias}</b> V · <b>${x.derrotas||0}</b> D · <b>${x.mesas?Math.round(100*x.vitorias/x.mesas):0}%</b></span></span><span class="rt"><b class="pt">${x.pts}<small>pts</small></b>${bolinhas(x.forma||[])}</span></button>`;});
   h+=`</div><div class="cbf-leg">${Z?Z.faixas.filter(f=>f.n).map(f=>`<span><i style="background:${ZC[f.k]}"></i>${f.nome} <span class="mu">${f.ini===f.fim?f.ini+"º":f.ini+"º–"+f.fim+"º"}</span></span>`).join(""):""}<span>${bolinhas(["V"])} vitória ${bolinhas(["D"])} derrota</span></div>
   <p class="muted" style="margin:6px 4px 0;font-size:12.5px">PTS: pontos do campeonato (vitória +${PONTO_VIT}, batidas e bônus das especiais, infrações). Toque no jogador para ver a conta.</p>`;
   return h;
@@ -1615,7 +1626,7 @@ function fichaJog(id){
   const selos=[];selosMes(0).forEach((sl,i)=>{if(sl.quem.some(q=>q.id===id))selos.push({i,t:`${sl.ic} ${sl.nome} · ${janelaMes(0).nome} (parcial)`});});
   const chips=[];for(const [k,d] of Object.entries(BATIDAS))if(x.b[k])chips.push(`<span class="chip">${d.nome} ${x.b[k]}</span>`);
   for(const [k,d] of Object.entries(INFR))if(x.inf[k])chips.push(`<span class="chip" style="color:var(--tc)"><b>${d.nome} ${x.inf[k]}</b></span>`);
-  return `<h3>${esc(nome.toUpperCase())}</h3>
+  return `${cabJog(id,nome,"")}
   <div class="sg" style="margin-bottom:10px"><div><b>${x.mesas}</b><span>Mesas</span></div><div><b>${x.vitorias}</b><span>Vitórias</span></div><div><b>${x.derrotas||0}</b><span>Derrotas</span></div><div><b>${x.pts}</b><span>Pontos</span></div><div><b>${x.mesas?fmtMed(x.pts/x.mesas):"–"}</b><span>Média</span></div><div><b>${x.mesas?Math.round(100*x.vitorias/x.mesas)+"%":"–"}</b><span>Aproveit.</span></div><div><b>${x.espN}</b><span>Especiais</span></div><div class="${x.infTot?"bad":""}"><b>${x.infTot}</b><span>Infrações</span></div></div>
   <div class="grp" style="color:var(--gd)">TÍTULOS</div><div style="margin-bottom:10px">${titulos.length?titulos.map(t=>`<div><span style="color:${t.c}">★</span> ${esc(t.x)}</div>`).join(""):`<span class="muted">Nenhum título ainda.</span>`}</div>
   <div class="grp" style="color:var(--gd)">CAMPEONATO DO MÊS</div>${meses.length?`<table class="tb" style="margin-bottom:10px"><thead><tr><th>Mês</th><th>🇧🇷 Pos.</th><th>PTS</th><th>Divisão</th><th>Pos.</th><th>MÉD</th></tr></thead><tbody>${meses.map(m=>`<tr><td class="n">${esc(m.t.w.nome)}</td><td>${m.B?m.B.pos+"º":"–"}</td><td>${m.B?m.B.pts:"–"}</td><td>${m.div==="Libertadores"?"Liberta":m.div==="Sul-Americana"?"Sula":m.div}</td><td>${m.y&&m.y.pos?m.y.pos+"º":"–"}</td><td class="p">${m.y?fmtMed(m.y.med):"–"}</td></tr>`).join("")}</tbody></table>`:`<p class="muted">Sem mesas nos últimos meses.</p>`}
@@ -1722,13 +1733,19 @@ function titulosTodos(){
 }
 function patchBR(w,full){const m=MESES[w.mes];const H=full?44:22,W=Math.round(H*70/84);const lbl=`Atual Campeão do Brasileirão · ${w.nome}`;
   return `<svg class="bpatch" width="${W}" height="${H}" viewBox="0 0 70 84" role="img" aria-label="${esc(lbl)}"><title>${esc(lbl)}</title><path d="M5 4h60v34c0 20-16 34-30 42C21 72 5 58 5 38z" fill="#0E3B2E" stroke="#C9A227" stroke-width="${full?3.5:6}"/>${full?`<path d="M26 16h18v6a9 9 0 0 1-18 0z" fill="#C9A227"/><rect x="33" y="31" width="4" height="5" fill="#C9A227"/><rect x="29" y="36" width="12" height="2.5" rx="1" fill="#C9A227"/><text x="35" y="58" text-anchor="middle" font-size="16" font-weight="800" fill="#F3DB8A" font-family="Inter,sans-serif">BR</text><text x="35" y="68" text-anchor="middle" font-size="6.5" font-weight="700" fill="#C9A227" font-family="Inter,sans-serif">${m.slice(0,3).toUpperCase()} ${w.ano}</text>`:`<path d="M26 18h18v7a9 9 0 0 1-18 0z" fill="#C9A227"/><rect x="33" y="33" width="4" height="5" fill="#C9A227"/><text x="35" y="64" text-anchor="middle" font-size="22" font-weight="800" fill="#F3DB8A" font-family="Inter,sans-serif">BR</text>`}</svg>`;}
+const ESCUDOS={mwl1exvf3lr7ak:"yago",mwl0h3q836bq76:"jonni",mwl1ey55ktd2mb:"jonh",mwl0h414dpyj1p:"allan",mwmhn7r0fk1tax:"alan",mwl0h4aupxwi69:"julio",mwnsq39paphyu5:"mateus",mwv2br5jqn1zz0:"erley",mwny2jsxt6vlg9:"deja",mwnzqt1aw90him:"bruno",mwnsq2yy65tisv:"tarcisio"};
+const escudoSrc=id=>`escudos/${ESCUDOS[id]||"liga"}.webp`;
+const escudo=(id,nome,cls="")=>`<span class="cr ${cls}" data-nm="${esc(nomeJog(id)||nome||"")}"><img src="${escudoSrc(id)}" alt="" loading="lazy" decoding="async"></span>`;
+const cabJog=(id,nome,sub)=>`<div class="fhd">${escudo(id,nome,"big")}<div class="fhd-t"><h3>${esc(nome.toUpperCase())}</h3>${sub?`<div class="fhd-s">${sub}</div>`:""}</div></div>`;
 function marcaCampeoes(root,full){if(!root)return;const T=titulosTodos();if(!T.length)return;const P={};
   for(const t of T){const n=nomeJog(t.id);const p=P[n]||(P[n]={r:0,g:0,b:0,tt:[]});if(t.tipo==="br"||t.tipo==="lib")p.r++;else if(t.tipo==="A")p.g++;else p.b++;p.tt.push(t.txt+" · "+t.w.nome);}
   const atual=T.filter(t=>t.tipo==="A"||t.tipo==="br").sort((a,b)=>b.w.ini-a.w.ini)[0];const nAt=atual?nomeJog(atual.id):null;
   const st=(c,n)=>n>4?`<span class="${c}">★×${n}</span>`:n?`<span class="${c}">${"★".repeat(n)}</span>`:"";
-  root.querySelectorAll("b,strong,span,td,div,small,li,h3").forEach(el=>{if(el.children.length||el.dataset.patch||el.closest(".estr,.bpatch,.nmw,canvas"))return;const n=el.textContent.trim();const p=P[n];if(!p)return;el.dataset.patch="1";
+  const estrH=p=>`<span class="estr" title="${esc(p.tt.join(" | "))}" aria-label="Títulos: ${esc(p.tt.join(", "))}">${st("g",p.g)}${st("b",p.b)}${st("r",p.r)}</span>`;
+  root.querySelectorAll(".cr[data-nm]").forEach(c=>{if(c.dataset.st)return;c.dataset.st="1";const p=P[c.dataset.nm];if(p)c.insertAdjacentHTML("afterbegin",estrH(p));});
+  root.querySelectorAll("b,strong,span,td,div,small,li,h3").forEach(el=>{if(el.children.length||el.dataset.patch||el.closest(".estr,.bpatch,.nmw,.cr,canvas"))return;const n=el.textContent.trim();const p=P[n];if(!p)return;el.dataset.patch="1";
     const w=document.createElement("span");w.className="nmw";el.parentNode.insertBefore(w,el);
-    w.insertAdjacentHTML("beforeend",`<span class="estr" title="${esc(p.tt.join(" | "))}" aria-label="Títulos: ${esc(p.tt.join(", "))}">${st("g",p.g)}${st("b",p.b)}${st("r",p.r)}</span>`);if(n===nAt){const ln=document.createElement("span");ln.className="nmln";w.appendChild(ln);ln.appendChild(el);ln.insertAdjacentHTML("beforeend",patchBR(atual.w,full));}else w.appendChild(el);});}
+    if(!el.closest(".mk,.lg-r,.fhd"))w.insertAdjacentHTML("beforeend",estrH(p));if(n===nAt){const ln=document.createElement("span");ln.className="nmln";w.appendChild(ln);ln.appendChild(el);ln.insertAdjacentHTML("beforeend",patchBR(atual.w,full));}else w.appendChild(el);});}
 
 /* Artilharia do mês */
 function artilharia(off){
@@ -1762,13 +1779,13 @@ function tabelaSerie(L,s){const lista=L.S[s];const cfg=L.abertura&&s==="A"?{nome
   const du=L.fechado?0:diasUteisRest(L.w);
   let h=`<section class="lg-t"><div class="lg-h" style="background:${cfg.cor}"><b>${cfg.nome}</b><span>${L.fechado?"mês encerrado":`faltam ${du} dia${du===1?"":"s"} úte${du===1?"il":"is"}`}</span></div>`;
   if(!lista.length)return h+`<div class="empty" style="padding:12px">Ninguém nesta série.</div></section>`;
-  h+=`<div class="lg-r lg-hd"><span>#</span><span>Jogador</span><span>Dias</span><span>M</span><span>Últ. 5</span><span>Média</span></div>`;
+  h+=`<div class="lg-r lg-hd"><span>#</span><span></span><span>Jogador</span><span>Dias</span><span>Média</span></div>`;
   const PO=L.fechado?{}:posOntem(L);const ct=corteSerie(L,s);const nq=lista.filter(y=>y.q).length;let qi=-1;
   for(const x of lista){const z=ZL[x.zona];const ap=x.mesas?Math.round(100*x.vitorias/x.mesas):0;if(x.q)qi++;
     const mv=PO[x.id]?PO[x.id]-x.pos:null;const mvh=mv==null?"":mv>0?`<span class="mv up">▲${mv}</span>`:mv<0?`<span class="mv dn">▼${-mv}</span>`:`<span class="mv eq">–</span>`;
     h+=`<button class="lg-r" style="box-shadow:inset 5px 0 ${z[0]}" data-liga="${x.id}" aria-label="${esc(x.nome)}, ${x.pos}º, ${z[1]}. Ver a conta"><span class="ps">${x.zona==="camp"&&L.fechado?"🏆":x.pos}${mvh}</span>
-    <span class="n"><span><b>${esc(x.nome)}</b>${!L.fechado&&jogouHoje(x)?'<i class="hj" title="Jogou hoje: o dia já vale" aria-label="jogou hoje"></i>':""}</span><small>${x.vitorias}V ${x.derrotas||0}D · ${x.bat} bat. · ${ap}%</small><small style="color:${z[0]==="#CDBF9F"?"var(--mu)":z[0]};font-weight:700">${z[1]}</small></span>
-    <span class="${x.q?"":"lg-falta"}">${x.nd}${x.q?"":`<small>faltam ${LIGA_DIAS-x.nd}</small>`}</span><span>${x.mesas}</span><span>${bolinhas(x.forma||[])}</span><b class="md">${x.nota==null?"–":fmtMed(x.nota)}</b></button>`;
+    ${escudo(x.id,x.nome)}<span class="n"><span><b>${esc(x.nome)}</b>${!L.fechado&&jogouHoje(x)?'<i class="hj" title="Jogou hoje: o dia já vale" aria-label="jogou hoje"></i>':""}</span><small class="lg-st">${x.mesas} mesas · ${x.vitorias}V ${x.derrotas||0}D · ${x.bat} bat · ${ap}%</small><small style="color:${z[0]==="#CDBF9F"?"var(--mu)":z[0]};font-weight:700">${z[1]}</small></span>
+    <span class="${x.q?"":"lg-falta"}">${x.nd}${x.q?"":`<small>faltam ${LIGA_DIAS-x.nd}</small>`}</span><span class="rt"><b class="md">${x.nota==null?"–":fmtMed(x.nota)}</b>${bolinhas(x.forma||[])}</span></button>`;
     if(x.q&&qi===ct.i&&lista.indexOf(x)<lista.length-1)h+=`<div class="lg-cut"><span>${ct.t}</span><i></i><span>${ct.b}</span></div>`;}
   return h+`</section>`;}
 function vLiga(L){
@@ -1823,7 +1840,7 @@ function shLiga(){
   const L=ligaMes(sheet.off||0);if(!L)return "";const x=L.todos.find(y=>y.id===sheet.id);if(!x)return `<p>Jogador não encontrado.</p><button class="btn ghost" data-act="fecharSheet">Fechar</button>`;
   const z=ZL[x.zona];const d=decompor(x);const fd=t=>new Date(t).toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"});
   const ln=(l,v,cls="")=>`<div class="ex-l ${cls}"><span>${l}</span><b>${v>0?"+":""}${v}</b></div>`;
-  let h=`<h3>${esc(x.nome.toUpperCase())}</h3><p class="muted" style="margin:-6px 0 8px">🇧🇷 Brasileirão · ${L.w.nome} · ${SERIE[x.serie].nome} · ${x.pos}º lugar</p>
+  let h=`${cabJog(x.id,x.nome,`🇧🇷 Brasileirão · ${L.w.nome} · ${SERIE[x.serie].nome} · ${x.pos}º lugar`)}
   <div class="ex" style="border-left:5px solid ${z[0]}"><div class="ex-t">${L.fechado?"RESULTADO DO MÊS":"SE O MÊS ACABASSE HOJE"}</div><div style="font-size:15px"><b>${z[1]}</b></div>
   <div class="muted" style="font-size:13px;margin-top:4px">Dias jogados: <b>${x.nd}</b> de ${LIGA_DIAS} necessários${x.q?" ✔":` · faltam <b>${LIGA_DIAS-x.nd}</b> dia(s)`}.</div></div>
   ${blocoCenarios(L,x)}
