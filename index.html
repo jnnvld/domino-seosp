@@ -957,7 +957,7 @@ function stats(ini=iniPeriodo(),fim=Infinity,modo=false){const soMesas=!!modo;
   const S={};const em=t=>(t||0)>=ini&&(t||0)<fim;const NADA={b:{},inf:{}};const get=id=>!id?Object.assign(NADA,{mesas:0,vitorias:0,derrotas:0,esp:0,infTot:0,adv:0}):S[id]||(S[id]={id,nome:nomeJog(id),mesas:0,vitorias:0,derrotas:0,b:{},inf:{},esp:0,infTot:0,adv:0,ass:0});
   for(const p of cache.partidas){
     const st=computeState(p);
-    if(modo==="peca"&&(st.A.pecas+st.B.pecas)===0)continue;
+    if((modo==="peca"||modo==="liga")&&(st.A.pecas+st.B.pecas)===0)continue;
     if(modo==="jogada"&&!(p.eventos||[]).length)continue;
     const SF=p.modo==="semfila";const PZ=SF?pecasDe(p):null;const nM=SF?Math.max(PZ.length,1):1;
     for(const j of [p.duplaA.j1,p.duplaA.j2,p.duplaB.j1,p.duplaB.j2])if(em(p.criadoEm))get(j).mesas+=nM;
@@ -973,7 +973,8 @@ function stats(ini=iniPeriodo(),fim=Infinity,modo=false){const soMesas=!!modo;
     });
   }
   for(const a of cache.avulsos){
-    if(soMesas||!em(a.t)||!a.jog)continue;const x=get(a.jog);
+    // "liga" (Brasileirão em séries): só mesas com peça + infrações avulsas (decisão de 03/12/2026)
+    if(!em(a.t)||!a.jog||(soMesas&&!(modo==="liga"&&a.k==="infr")))continue;const x=get(a.jog);
     if(a.k==="vitoria")x.vitorias++;
     else if(a.k==="batida"){x.b[a.tipo]=(x.b[a.tipo]||0)+1;if(BATIDAS[a.tipo]&&BATIDAS[a.tipo].esp)x.esp++;x.bp=x.bp||{};x.bp[a.tipo]=(x.bp[a.tipo]||0)+valorBatida(a.tipo,false);}
     else if(a.k==="infr"){x.inf[a.tipo]=(x.inf[a.tipo]||0)+1;x.infTot++;if(INFR[a.tipo]&&INFR[a.tipo].adv)x.adv++;}
@@ -1243,7 +1244,7 @@ function regMensal(){return `
   <p><b>Art. 1º Temporada.</b> O Campeonato do Mês começa às 00h do dia 1º e termina às 23h59 do último dia do mês (horário da Bahia). Vale a data em que a mesa foi aberta. No dia 1º seguinte as tabelas recomeçam; as mesas continuam no histórico.</p>
   <p><b>Art. 2º Competições.</b> São disputadas duas competições no mês: I – <b>Brasileirão</b>, com todos os jogadores, pelo total de pontos; II – <b>Libertadores</b>, com todos os jogadores, pela média ponderada. A Sul-Americana foi extinta em 23/11/2026.</p>
   <p><b>Art. 3º Mesa que conta.</b> I – No Brasileirão: toda mesa com pelo menos uma jogada lançada, com ou sem peça. II – Na Libertadores: só a mesa em que <b>pelo menos uma peça</b> foi conquistada, mesmo que ninguém a encerre; a mesa que parou antes da primeira peça não conta, nem os pontos lançados nela.</p>
-  <p><b>Art. 4º Pontos do campeonato (PTS)</b> (não se confundem com os pontos 3 e 5 do placar da mesa): I – <b>vitória de mesa</b> (fechou a peça): +${PONTO_VIT} para os dois da dupla; II – <b>batida simples</b> (seca, fechamento forçado, folgando bucha) que <b>não</b> fecha a mesa: +1 para quem bateu, inclusive da dupla que perdeu; a que fecha a mesa vale só a vitória; III – <b>batida especial</b> (lasquinez, buchada, fechou com menor ponto): bônus +3 para quem bateu; lasquinez preso e buchada dobrada: +4; IV – Fechou–Chorou: −2; V – infrações: fraude −5; passar com pedra, gato e fingir −3; colagem, esqueceu de jogar e sinais −2; pedra marcada no sorteio e indução ao erro −1; VI – assistência: apenas registrada, sem pontos. Avulsos e o Lustrado não contam no Campeonato do Mês. Regra de 23/11/2026, com todo o histórico recalculado.</p>
+  <p><b>Art. 4º Pontos do campeonato (PTS)</b> (não se confundem com os pontos 3 e 5 do placar da mesa): I – <b>vitória de mesa</b> (fechou a peça): +${PONTO_VIT} para os dois da dupla; II – <b>batida simples</b> (seca, fechamento forçado, folgando bucha) que <b>não</b> fecha a mesa: +1 para quem bateu, inclusive da dupla que perdeu; a que fecha a mesa vale só a vitória; III – <b>batida especial</b> (lasquinez, buchada, fechou com menor ponto): bônus +3 para quem bateu; lasquinez preso e buchada dobrada: +4; IV – Fechou–Chorou: −2; V – infrações: fraude −5; passar com pedra, gato e fingir −3; colagem, esqueceu de jogar e sinais −2; pedra marcada no sorteio e indução ao erro −1; VI – assistência: apenas registrada, sem pontos. O Lustrado e os avulsos de batida/vitória não contam no Campeonato do Mês; desde 03/12/2026, infrações avulsas contam no Brasileirão, no dia em que foram lançadas (o dia precisa ter 2+ mesas do jogador). Regra de 23/11/2026, com todo o histórico recalculado.</p>
   <p><b>Art. 5º Média ponderada.</b> Na Libertadores: (pontos do jogador + ${PESO_POND} × média do grupo) ÷ (mesas do jogador + ${PESO_POND}), sendo a média do grupo a soma dos pontos de todos ÷ a soma das mesas de todos no mês.</p>
   <p><b>Art. 6º Mínimo.</b> Só disputa o título da Libertadores quem tiver ${LIB_MIN} mesas ou mais no mês; abaixo disso, o jogador aparece em aquecimento.</p>
   <p><b>Art. 7º Zonas do Brasileirão.</b> A tabela é dividida em proporção ao número de jogadores (a partir de 5): G (40% de cima), Intermediário (20% seguintes), Meio de tabela (o restante) e Lanterna (20% de baixo).</p>
@@ -1685,10 +1686,10 @@ function rankLiga(w){
   const k="r"+w.ini+"-"+w.fim;if(_lm.has(k))return _lm.get(k);
   const D={};const notas=[];
   for(const [a,b] of diasDoMes(w)){if(!cache.partidas.some(p=>p.criadoEm>=a&&p.criadoEm<b))continue;
-    for(const x of stats(a,b,"peca")){if(x.mesas<LIGA_MD)continue;const n=x.pts/x.mesas;(D[x.id]||(D[x.id]=[])).push({d:a,m:x.mesas,pts:x.pts,v:x.vitorias,dd:x.derrotas||0,n});notas.push(n);}}
+    for(const x of stats(a,b,"liga")){if(x.mesas<LIGA_MD)continue;const n=x.pts/x.mesas;(D[x.id]||(D[x.id]=[])).push({d:a,m:x.mesas,pts:x.pts,v:x.vitorias,dd:x.derrotas||0,n});notas.push(n);}}
   const Gd=notas.length?notas.reduce((s,v)=>s+v,0)/notas.length:0;
   const F=formaMes(w);
-  const rows=stats(w.ini,w.fim,"peca").filter(x=>D[x.id]).map(x=>{const dias=D[x.id];const soma=dias.reduce((s,d)=>s+d.n,0);const nd=dias.length;
+  const rows=stats(w.ini,w.fim,"liga").filter(x=>D[x.id]).map(x=>{const dias=D[x.id];const soma=dias.reduce((s,d)=>s+d.n,0);const nd=dias.length;
     return {...x,dias,nd,soma,simples:soma/nd,nota:(soma+LIGA_POND*Gd)/(nd+LIGA_POND),Gd,q:nd>=LIGA_DIAS,bat:Object.values(x.b||{}).reduce((s,v)=>s+v,0),forma:(F[x.id]||[]).slice(-5)};});
   const r={Gd,rows,byId:Object.fromEntries(rows.map(x=>[x.id,x]))};_lm.set(k,r);return r;
 }
@@ -1881,7 +1882,7 @@ function regLiga(){return `
 <p><b>Art. 1. O que é.</b> Todo mês tem um campeonato: o <b>Brasileirão</b>. Ele começa no dia 1º e termina no último dia do mês. No mês seguinte, começa outro, do zero.</p>
 <p><b>Art. 2. As séries.</b> Os jogadores ficam em dois grupos:<br>• <b>Série A</b> — os 5 melhores. Quem ganha a Série A é o <b>Campeão do Brasileirão</b> 🏆.<br>• <b>Série B</b> — todos os demais. Quem ganha a Série B é o <b>Campeão da Série B</b> 🥈.<br><i>Todo mundo continua jogando com todo mundo, em qualquer dupla.</i> A série só diz em qual tabela o seu nome aparece.</p>
 <p><b>Art. 3. Os pontos de cada mesa</b> (iguais aos de sempre):<br>• Ganhou a mesa: <b>+3</b> para os dois da dupla.<br>• Batida simples (seca, forçado, folgando) que <b>não</b> fecha a mesa: <b>+1</b> para quem bateu. Se fechou a mesa, vale só a vitória.<br>• Batida especial (lasquinez, buchada, fechou com menor ponto): <b>+3</b>. Lasquinez preso e buchada dobrada: <b>+4</b>.<br>• Fechou–chorou: <b>−2</b>.<br>• Infrações: fraude −5; passar, gato e fingir −3; colagem, esqueceu e sinais −2; sorteio e indução ao erro −1.<br>• Sem fila: cada peça conta como uma mesa.</p>
-<p><b>Art. 4. A nota do dia.</b> Em cada dia que você joga, o site faz uma conta: <b>seus pontos do dia ÷ suas mesas do dia</b>. Isso é a sua <b>nota do dia</b>.<br><i>Exemplo:</i> hoje você jogou 4 mesas e fez 10 pontos → nota do dia = 10 ÷ 4 = <b>2,50</b>.<br>O dia só conta se você jogar pelo menos <b>${LIGA_MD} mesas com peça</b> nele. Dia com 1 mesa só não entra na conta: nem ajuda, nem atrapalha. <b>Tanto faz o turno</b> (almoço ou depois das 16h): o dia vale igual, com 2 ou com 10 mesas.</p>
+<p><b>Art. 4. A nota do dia.</b> Em cada dia que você joga, o site faz uma conta: <b>seus pontos do dia ÷ suas mesas do dia</b>. Isso é a sua <b>nota do dia</b>.<br><i>Exemplo:</i> hoje você jogou 4 mesas e fez 10 pontos → nota do dia = 10 ÷ 4 = <b>2,50</b>.<br>O dia só conta se você jogar pelo menos <b>${LIGA_MD} mesas com peça</b> nele. Dia com 1 mesa só não entra na conta: nem ajuda, nem atrapalha. <b>Infração lançada como avulso</b> desconta nos pontos do dia em que foi lançada (decisão de 03/12/2026). <b>Tanto faz o turno</b> (almoço ou depois das 16h): o dia vale igual, com 2 ou com 10 mesas.</p>
 <p><b>Art. 5. A média acumulada</b> (atualizada a cada mesa lançada; no último dia do mês vira a <b>média final</b>, que define campeão, quem sobe e quem cai), em 4 passos:<br><b>1)</b> Cada dia vira uma nota: pontos do dia ÷ mesas do dia.<br><b>2)</b> Some as notas de todos os dias que você jogou.<br><b>3)</b> Some mais ${LIGA_POND} dias “de bônus”, cada um com a nota média do grupo no mês.<br><b>4)</b> Divida pelo total de dias (dias jogados + ${LIGA_POND}). O resultado é a sua média acumulada.<br><i>Exemplo:</i> 5 dias com notas 3,00 · 2,50 · 2,00 · 3,50 · 2,00 → soma <b>13,00</b>. Média do grupo 2,20 → 13,00 + 2,20 + 2,20 = <b>17,40</b>. Total de dias 5 + 2 = 7 → 17,40 ÷ 7 = <b>2,49</b>.<br><i>Por que os dias de bônus?</i> Para ninguém ficar em 1º com poucos dias de sorte. Eles puxam todos um pouco para o meio; quem joga mais dias quase não sente.</p>
 <p><b>Art. 6. Mínimo para ter posição.</b> Precisa jogar pelo menos <b>${LIGA_DIAS} dias no mês</b>. Quem não chegar aparece com “faltam X dias” e fica abaixo de quem chegou.</p>
 <p><b>Art. 7. Ordem da tabela.</b> Dentro de cada série: primeiro quem completou ${LIGA_DIAS} dias; depois, a <b>maior média</b>. Empate: mais vitórias → mais batidas especiais → mais batidas simples → menos infrações → mais dias jogados.</p>
@@ -2189,8 +2190,8 @@ async function imgBalanco(dia){
     return {p,st,win,an:analisarMesa(p,st,win)};});
   for(const a of av){if(!a.jog)continue;const x=get(a.jog);if(a.k==="vitoria")x.V++;else if(a.k==="batida"){x.bat++;const d=BATIDAS[a.tipo];if(d&&(d.esp||d.cat==="direta"))x.esp++;}else if(a.k==="infr"){x.inf++;tInf++;x.infT[a.tipo]=(x.infT[a.tipo]||0)+1;}}
   const ordV=(a,b)=>b.V-a.V||b.pec-a.pec||b.esp-a.esp||a.inf-b.inf||a.nome.localeCompare(b.nome,"pt-BR");
-  // nota do dia (Brasileirão): pontos do dia ÷ mesas do dia; só vale com ${LIGA_MD}+ mesas; avulsos não entram
-  const SD={};for(const z of stats(ini,fimD,"peca"))SD[z.id]=z;
+  // nota do dia (Brasileirão): pontos do dia ÷ mesas do dia; só vale com LIGA_MD+ mesas; infrações avulsas entram
+  const SD={};for(const z of stats(ini,fimD,"liga"))SD[z.id]=z;
   for(const x of Object.values(S)){const z=SD[x.id];x.ptsD=z?z.pts:0;x.mD=z?z.mesas:0;x.nota=x.mD>=LIGA_MD?x.ptsD/x.mD:null;}
   const R=Object.values(S).sort((a,b)=>(b.nota??-99)-(a.nota??-99)||ordV(a,b));
   const craque=[...R].sort(ordV)[0];const infTop=[...R].sort((a,b)=>b.inf-a.inf)[0];
@@ -2261,7 +2262,7 @@ async function imgBalanco(dia){
     if(x.nota!=null){rr(g,cols[6][1]-44,cy-17,88,34,9);g.fillStyle=i===0?GO:GD;g.fill();g.fillStyle=IV;g.font="800 23px Montserrat, sans-serif";g.fillText(fmtMed(x.nota),cols[6][1],cy+8);}
     else{g.fillStyle="#B9AB8F";g.font="800 23px Montserrat, sans-serif";g.fillText("–",cols[6][1],cy+8);}
     g.textAlign="left";y+=RHd;});
-  y+=8;g.fillStyle=MU;g.font="400 16px 'Source Sans 3', sans-serif";g.fillText(`PTS: pontos do campeonato no dia. NOTA = PTS ÷ mesas; só conta no Brasileirão com ${LIGA_MD}+ mesas no dia (avulsos ficam fora).`,46,y+10);
+  y+=8;g.fillStyle=MU;g.font="400 16px 'Source Sans 3', sans-serif";g.fillText(`PTS: pontos do campeonato no dia. NOTA = PTS ÷ mesas; só conta no Brasileirão com ${LIGA_MD}+ mesas no dia. Infrações avulsas entram.`,46,y+10);
   y+=26;
   // tabela do campeonato (parcial)
   {const nd=new Date(),dd=new Date(dia+"T12:00:00-03:00");const off=(dd.getFullYear()-nd.getFullYear())*12+dd.getMonth()-nd.getMonth();
@@ -2297,7 +2298,7 @@ async function imgBalanco(dia){
       g.fillStyle=TX;g.font="700 22px 'Source Sans 3', sans-serif";const qn=txtFit(g,f.nm||f.quem,330);g.fillText(qn,118,y+28);const wq=g.measureText(qn).width;
       g.fillStyle=TC;g.font="700 21px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,"· "+(d?d.nome:f.tipo),W-62-180-118-wq-10),118+wq+8,y+28);
       g.fillStyle=MU;g.font="400 17px 'Source Sans 3', sans-serif";
-      g.fillText(txtFit(g,f.obs?`“${f.obs}”${f.av?" · avulso, fora do Brasileirão":""}`:`${d?"Art. "+d.art+" · ":""}${efTxt(f)}${f.av?" · avulso, fora do Brasileirão":""}`,W-62-150-118),118,y+52);
+      g.fillText(txtFit(g,f.obs?`“${f.obs}”${f.av?" · avulso":""}`:`${d?"Art. "+d.art+" · ":""}${efTxt(f)}${f.av?" · avulso":""}`,W-62-150-118),118,y+52);
       y+=IH+6;});
     y+=10;}
   else if(INF.length){titulo("INFRAÇÕES DO DIA",TC,`${INF.length} no total`);
