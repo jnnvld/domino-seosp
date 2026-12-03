@@ -215,6 +215,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .tb th:nth-child(2){text-align:left}
 .tb td{padding:12px 2px;border-bottom:1px solid var(--ln);text-align:center;font-variant-numeric:tabular-nums}
 .tb td.n{text-align:left;font-weight:700;line-height:1.2}
+.cmp-esc .cr img{height:72px;width:auto}.cmp-esc .cr{display:inline-flex}
 @media (max-width:420px){.tb{font-size:12.5px}.tb th{font-size:10px;letter-spacing:0;padding:6px 1px}.tb td{padding:11px 1px}.tb td.n{word-break:break-word}}
 .tb td.p{font-family:Montserrat,sans-serif;font-weight:800;font-size:15px;color:var(--gd)}
 .tb td.neg{color:var(--tc);font-weight:700}
@@ -666,6 +667,7 @@ function renderSheet(){
   else if(sheet.t==="camp")h=shCamp();
   else if(sheet.t==="renomear")h=shRenomear();
   else if(sheet.t==="avulso")h=shAvulso();
+  else if(sheet.t==="comp")h=shComparar();
   else if(sheet.t==="ficha")h=fichaJog(sheet.id);
   else if(sheet.t==="autor")h=shAutor();
   else if(sheet.t==="motivo")h=shMotivo();
@@ -784,6 +786,7 @@ document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.fill&&sheet){const d=byId("duplas",t.value);const k=t.dataset.fill;if(d){sheet["n"+k]=d.nome;sheet[k+"1"]=nomeJog(d.j1);sheet[k+"2"]=nomeJog(d.j2);}renderSheet();}
   if(t.id==="rankOrdem"){rankOrdem=t.value;render();}
+  if(sheet&&sheet.t==="comp"&&(t.id==="cmpA"||t.id==="cmpB")){sheet[t.id==="cmpA"?"a":"b"]=t.value;keepScroll();}
 });
 document.addEventListener("click",async e=>{
   const el=e.target.closest("[data-liga],[data-art],[data-selo],[data-fx],[data-comp-aba],[data-autor],[data-extrato],[data-ficha],[data-rkc],[data-campaba],[data-mes],[data-lance],[data-lt],[data-slot],[data-cj],[data-cdp],[data-rmdp],[data-ndp],[data-rk],[data-delev],[data-merge],[data-mto],[data-lsel],[data-lmeta],[data-lpts],[data-lopen],[data-lmaoi],[data-lout],[data-avn],[data-avc],[data-avj],[data-rmav],[data-esc],[data-rmfila],[data-act],[data-go],[data-open],[data-ji],[data-tipo],[data-modo],[data-filtro],[data-camp],[data-cdupla],[data-fmt],[data-jogar],[data-ren]");
@@ -838,6 +841,9 @@ document.addEventListener("click",async e=>{
   if(el.dataset.jogar){jogarCamp(el.dataset.jogar);return;}
   if(el.dataset.ren){const [col,id]=el.dataset.ren.split(":");if(col==="jogadores"&&id===PRESIDENTE_ID&&!admin){toast("Só o Presidente pode alterar este nome (Modo presidente).");return;}const o=byId(col,id);openSheet({t:"renomear",col,id,nome:o?o.nome:""});return;}
   const a=el.dataset.act;
+  if(a==="comparar"){const top=stats().filter(x=>x.mesas).sort(ordemCamp).map(x=>x.id);const A=el.dataset.cid||top[0];return openSheet({t:"comp",a:A,b:top.find(i=>i!==A)||"",per:"mes"});}
+  if(a&&a.startsWith("cper_")&&sheet&&sheet.t==="comp"){sheet.per=a.slice(5);return keepScroll();}
+  if(a==="cmpTroca"&&sheet&&sheet.t==="comp"){[sheet.a,sheet.b]=[sheet.b,sheet.a];return keepScroll();}
   if(a==="fecharOv"){if(e.target===el)closeSheet();return;}
   if(a==="fecharSheet")return closeSheet();
   if(a==="novaMesa")return openSheet({t:"nova",modo:"fila"});
@@ -1041,7 +1047,7 @@ function vRank(){
   const Z=null;
   if(Z)h+=`<div class="dvleg">${Z.faixas.filter(f=>f.n).map(f=>`<span><i class="dv ${f.k}"></i><b>${f.nome}</b> <span class="muted">${f.ini===f.fim?f.ini+"º":f.ini+"º–"+f.fim+"º"}</span></span>`).join("")}</div>`;
   h+=L.length?`<div class="card" style="padding:4px 8px"><table class="tb"><thead><tr><th>#</th><th>Jogador</th><th>PTS</th><th>MÉD</th><th>M</th><th>V</th><th>D</th><th>ESP</th><th>SEC</th><th>ASS</th><th>INF</th></tr></thead><tbody>${L.map((x,i)=>`<tr class="${i===0?"g1":""} ${Z?"z"+Z.de(i):""}" data-ficha="${x.id}" style="cursor:pointer"><td>${i+1}</td><td class="n">${esc(x.nome)}</td><td class="p">${x.pts}</td><td>${fmtMed(x.med)}</td><td>${x.mesas}</td><td>${x.vitorias}</td><td>${x.derrotas||0}</td><td>${x.espN}</td><td>${x.secN}</td><td>${x.ass||0}</td><td class="${x.infTot?"neg":""}">${x.infTot}</td></tr>`).join("")}</tbody></table></div>`+notaMed(R.fora)+leg:`<div class="card empty">${porMed?`Ninguém com ${LIB_MIN} jogos ou mais nesse período.`:"Nenhum registro nesse período."}</div>`;
-  h+=`<div class="row" style="margin:12px 0 6px"><button class="btn tc sm grow" data-act="avulso">+ Lançamento avulso</button><button class="btn gold sm grow" data-act="imgRank">📷 Imagem</button><button class="btn ghost sm" data-act="copiarRank">Texto</button></div>`;
+  h+=`<div class="row" style="margin:12px 0 6px"><button class="btn tc sm grow" data-act="avulso">+ Lançamento avulso</button><button class="btn gold sm grow" data-act="imgRank">📷 Imagem</button><button class="btn ghost sm" data-act="copiarRank">Texto</button></div><button class="btn sm" style="width:100%;margin:0 0 8px;background:#2F5A6B" data-act="comparar">⚔️ Comparar dois jogadores</button>`;
   if(L.length)h+=`<details class="card" style="padding:10px 12px"><summary style="font-weight:700;color:var(--gd);cursor:pointer">📊 Estatísticas detalhadas por jogador</summary><div style="margin-top:10px">${L.map((x,i)=>cardJog(x,i,"Pontos",y=>y.pts)).join("")}</div></details>`;
   const av=cache.avulsos.slice(0,15);
   h+=`<h2>LANÇAMENTOS AVULSOS</h2><div class="card">${av.length?`<ul class="log">${av.map(a=>{const d=a.k==="batida"?BATIDAS[a.tipo]:a.k==="infr"?INFR[a.tipo]:{nome:"Vitória de mesa"};return `<li style="align-items:center"><span class="dot" style="background:${a.k==="infr"?"var(--tc)":"var(--gd)"};margin-top:0"></span><span class="grow"><b>${esc(nomeJog(a.jog))}</b> · ${esc(d?d.nome:a.tipo)}<br><span class="muted">${fmtData(a.t)}${a.obs?" · "+esc(a.obs):""}</span></span>${admin?`<button class="btn ghost sm" data-rmav="${a.id}">Apagar</button>`:""}</li>`;}).join("")}</ul>`:`<div class="empty" style="padding:12px">Nada lançado fora das mesas.</div>`}</div>`;
@@ -1639,7 +1645,54 @@ function fichaJog(id){
   ${tabPR(PA,"PARCERIAS","Parceiro")}${tabPR(RV,"RIVALIDADES (CONTRA)","Adversário")}
   <div class="grp" style="color:var(--gd)">BATIDAS E INFRAÇÕES (HISTÓRICO · todos os meses, não só o mês)</div><div class="chips" style="margin-bottom:10px">${chips.join("")||`<span class="muted">Nada registrado.</span>`}</div>
   <div class="grp" style="color:var(--gd)">ÚLTIMAS MESAS</div><div>${mesas.length?mesas.map(linhaM).join(""):`<p class="muted">Nenhuma mesa.</p>`}</div>
-  <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-act="fecharSheet">Fechar</button><button class="btn ghost grow" data-ren="jogadores:${id}">Renomear</button><button class="btn tc grow" data-avj="${esc(nome)}">+ Avulso</button></div>`;
+  <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-act="fecharSheet">Fechar</button><button class="btn ghost grow" data-ren="jogadores:${id}">Renomear</button><button class="btn tc grow" data-avj="${esc(nome)}">+ Avulso</button></div>
+  <button class="btn sm" style="width:100%;margin-top:8px;background:#2F5A6B" data-act="comparar" data-cid="${id}">⚔️ Comparar com outro jogador</button>`;
+}
+/* ===================== COMPARAR JOGADORES ===================== */
+function h2h(a,b,ini,fim){const r={contra:{J:0,Va:0,Vb:0,ult:[]},juntos:{J:0,V:0,D:0}};
+  for(const p of cache.partidas){if(p.criadoEm<ini||p.criadoEm>=fim||!(p.eventos||[]).length)continue;
+    const lado=id=>["A","B"].find(L=>[p["dupla"+L].j1,p["dupla"+L].j2].includes(id));const La=lado(a),Lb=lado(b);if(!La||!Lb)continue;
+    const st=computeState(p);const SF=p.modo==="semfila";const PZ=SF?pecasDe(p):[];const nJ=SF?Math.max(PZ.length,1):1;
+    const vL=L=>SF?PZ.filter(z=>z.w===L).length:(st.winner===L?1:0);
+    if(La===Lb){r.juntos.J+=nJ;r.juntos.V+=vL(La);r.juntos.D+=vL(other(La));}
+    else{r.contra.J+=nJ;r.contra.Va+=vL(La);r.contra.Vb+=vL(Lb);r.contra.ult.push({p,st,La,Lb});}}
+  r.contra.ult.sort((x,y)=>y.p.criadoEm-x.p.criadoEm);return r;}
+function shComparar(){
+  const s=sheet;const J=[...cache.jogadores].sort((x,y)=>x.nome.localeCompare(y.nome,"pt-BR"));
+  const w=janelaMes(0);const P={mes:[w.ini,w.fim,w.nome],decreto:[DECRETO,Infinity,"Desde 18/11"],tudo:[0,Infinity,"Tudo"]};const [ini,fim]=P[s.per]||P.mes;
+  const sel=(id,v)=>`<select id="${id}" aria-label="Escolher jogador" style="width:100%;min-height:44px;border:1.5px solid var(--ln);border-radius:10px;padding:6px 4px;background:#fff;font-weight:700;font-size:13px">${J.map(j=>`<option value="${j.id}"${j.id===v?" selected":""}>${esc(j.nome)}</option>`).join("")}</select>`;
+  const seg=`<div class="seg" style="margin:10px 0">${Object.entries(P).map(([k,v])=>`<button data-act="cper_${k}" class="${(s.per||"mes")===k?"on":""}">${esc(k==="mes"?janelaMes(0).nome.split(" ")[0]:v[2])}</button>`).join("")}</div>`;
+  const topo=`<h3>⚔️ COMPARAR JOGADORES</h3><div style="display:grid;grid-template-columns:1fr 36px 1fr;gap:6px;align-items:center;text-align:center">
+    <div class="cmp-esc">${s.a?escudo(s.a,nomeJog(s.a)):""}</div><button class="btn ghost sm" data-act="cmpTroca" aria-label="Trocar lados" style="padding:0;min-width:36px">⇄</button><div class="cmp-esc">${s.b?escudo(s.b,nomeJog(s.b)):""}</div>
+    <div>${sel("cmpA",s.a)}</div><div style="font:800 15px Montserrat,sans-serif;color:var(--mu)">×</div><div>${sel("cmpB",s.b)}</div></div>${seg}`;
+  if(!s.a||!s.b||s.a===s.b)return topo+`<p class="muted">Escolha dois jogadores diferentes.</p><div class="row" style="margin-top:12px"><button class="btn ghost grow" data-act="fecharSheet">Fechar</button></div>`;
+  const S=stats(ini,fim);const z={mesas:0,vitorias:0,derrotas:0,pts:0,espN:0,secN:0,ass:0,infTot:0};const A=S.find(x=>x.id===s.a)||z,B=S.find(x=>x.id===s.b)||z;
+  const ap=x=>x.mesas?Math.round(100*x.vitorias/x.mesas):null,md=x=>x.mesas?x.pts/x.mesas:null;
+  const rows=[["Mesas",A.mesas,B.mesas,0],["Vitórias",A.vitorias,B.vitorias,1],["Derrotas",A.derrotas||0,B.derrotas||0,-1],["Aproveitamento",ap(A),ap(B),1,v=>v+"%"],["Pontos",A.pts,B.pts,1],["Média (pts ÷ mesas)",md(A),md(B),1,fmtMed],["Batidas especiais",A.espN,B.espN,1],["Batidas simples",A.secN,B.secN,1],["Assistências",A.ass||0,B.ass||0,1],["Infrações",A.infTot,B.infTot,-1]];
+  if(s.per==="mes"&&ligaAtiva(0)){const L=ligaMes(0);const la=L&&L.todos.find(x=>x.id===s.a),lb=L&&L.todos.find(x=>x.id===s.b);
+    if(la||lb){rows.push(["Brasileirão · posição",la?la.pos:null,lb?lb.pos:null,-1,v=>v+"º"]);rows.push(["Brasileirão · média",la&&la.nota!=null?la.nota:null,lb&&lb.nota!=null?lb.nota:null,1,fmtMed]);rows.push(["Dias válidos",la?la.nd:0,lb?lb.nd:0,1]);}}
+  const T=titulosTodos();rows.push(["Títulos",T.filter(t=>t.id===s.a).length,T.filter(t=>t.id===s.b).length,1]);
+  let ga=0,gb=0;
+  const linha=([lab,va,vb,dir,f])=>{f=f||(v=>String(v));const ok=va!=null&&vb!=null&&dir&&va!==vb;const wa=ok&&(dir>0?va>vb:va<vb),wb=ok&&!wa;if(wa)ga++;if(wb)gb++;
+    const tot=(Math.abs(va||0)+Math.abs(vb||0))||1;const pa=dir<0?(vb||0)/tot:(va||0)/tot,pb=dir<0?(va||0)/tot:(vb||0)/tot;
+    const nv=(v,w,c)=>`<b style="font:800 16px Montserrat,sans-serif;color:${w?c:"var(--tx)"}">${v==null?"–":esc(f(v))}${w?" ◆":""}</b>`;
+    return `<div style="padding:7px 0;border-bottom:1px solid var(--ln)"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">${nv(va,wa,"var(--gd)")}<span class="muted" style="font-size:12.5px;text-align:center">${esc(lab)}</span>${nv(vb,wb,"var(--tc)")}</div>
+      ${dir&&(va||vb)?`<div style="display:flex;gap:3px;margin-top:4px;height:6px"><div style="flex:1;display:flex;justify-content:flex-end;background:#EFE6D3;border-radius:3px"><i style="width:${Math.round(100*pa)}%;background:#0E3B2E;border-radius:3px"></i></div><div style="flex:1;background:#EFE6D3;border-radius:3px"><i style="display:block;height:100%;width:${Math.round(100*pb)}%;background:#A84B2A;border-radius:3px"></i></div></div>`:""}</div>`;};
+  const corpo=rows.map(linha).join("");
+  const na=nomeJog(s.a),nb=nomeJog(s.b);
+  const ven=ga===gb?`Empate técnico: ${ga} × ${gb} nos critérios`:`<b data-patch="1">${esc(ga>gb?na:nb)}</b> leva ${Math.max(ga,gb)} de ${ga+gb} critérios`;
+  const H=h2h(s.a,s.b,ini,fim);const C=H.contra,Jt=H.juntos;
+  const ult=C.ult.slice(0,5).map(({p,st,La,Lb})=>{const da=p["dupla"+La],db=p["dupla"+Lb];const pa=[da.j1,da.j2].find(x=>x&&x!==s.a),pb=[db.j1,db.j2].find(x=>x&&x!==s.b);
+    const r=st.winner===La?`<span class="pill" style="background:#DCEBE2;color:var(--gd)">${esc(na.split(" ")[0])}</span>`:st.winner===Lb?`<span class="pill" style="background:#F2D9C9;color:var(--tc)">${esc(nb.split(" ")[0])}</span>`:`<span class="pill" style="background:#EEE">—</span>`;
+    return `<div class="match" data-open="${p.id}" style="cursor:pointer"><div class="grow"><b>${esc(na.split(" ")[0])}${pa?" & "+esc(nomeJog(pa).split(" ")[0]):""}</b> × <b>${esc(nb.split(" ")[0])}${pb?" & "+esc(nomeJog(pb).split(" ")[0]):""}</b><div class="muted">${fmtData(p.criadoEm)} · ${st[La].pecas}×${st[Lb].pecas} peças</div></div>${r}</div>`;}).join("");
+  return topo+`<div class="card" style="padding:10px 12px;margin-bottom:10px;background:#F2E8D8"><p style="margin:0;text-align:center">${ven}</p></div>
+  <div class="grp" style="color:var(--gd)">NÚMEROS</div><div style="margin-bottom:12px">${corpo}</div>
+  <div class="grp" style="color:var(--gd)">CONFRONTO DIRETO (um contra o outro)</div>
+  ${C.J?`<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;margin:6px 0 8px"><div><b style="font:800 30px Montserrat,sans-serif;color:var(--gd)">${C.Va}</b><div class="muted" data-patch="1">${esc(na)}</div></div><div class="muted" data-patch="1">${C.J} mesa(s)</div><div><b style="font:800 30px Montserrat,sans-serif;color:var(--tc)">${C.Vb}</b><div class="muted" data-patch="1">${esc(nb)}</div></div></div>${ult}`:`<p class="muted">Ainda não se enfrentaram neste período.</p>`}
+  <div class="grp" style="color:var(--gd);margin-top:10px">JOGANDO JUNTOS (mesma dupla)</div>
+  ${Jt.J?`<p style="margin:4px 0 10px"><b>${Jt.J}</b> mesa(s) · <b>${Jt.V}</b> V · <b>${Jt.D}</b> D · aproveitamento <b>${Math.round(100*Jt.V/Jt.J)}%</b></p>`:`<p class="muted">Ainda não jogaram juntos neste período.</p>`}
+  <p class="muted" style="font-size:12px">◆ melhor no critério. Mesas não são critério. Números do período escolhido; inclui avulsos, como no Ranking geral.</p>
+  <div class="row" style="margin-top:12px"><button class="btn ghost grow" data-act="fecharSheet">Fechar</button><button class="btn grow" data-ficha="${s.a}">Ficha de ${esc(na.split(" ")[0])}</button><button class="btn grow" style="background:var(--tc)" data-ficha="${s.b}">Ficha de ${esc(nb.split(" ")[0])}</button></div>`;
 }
 /* ===================== SELOS DO MÊS ===================== */
 const listaNomes=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" e "+a[a.length-1];
@@ -2271,6 +2324,7 @@ async function imgBalanco(dia){
    else{const t=tabelaMes(off);if(t&&t.br&&t.br.length){TL=t.br;tit=`BRASILEIRÃO · ${mesEncerrado(t.w)?"FINAL":"PARCIAL"}`;}}
    const MV={};
    if(liga&&hoje){const L=ligaMes(off);if(ini>L.w.ini){const r=rankLiga({ini:L.w.ini,fim:ini});if(r.rows.length){let pos=0;for(const s of ["A","B"])for(const z of L.S[s].map(x=>r.byId[x.id]||vazioL(x.id,r.Gd)).sort(ordL))MV[z.id]=++pos;}}}
+   let semJ=[];if(TL){semJ=TL.filter(x=>liga?!x.nd:!x.mesas);TL=TL.filter(x=>liga?x.nd:x.mesas);}
    if(TL&&TL.length){titulo(tit,GD,liga?"média · dias":"pontos");
      const n=TL.length,nr=Math.ceil(n/2),TW=(W-88-12)/2,TH=36;
      TL.forEach((x,k)=>{const col=Math.floor(k/nr),row=k%nr,xx=44+col*(TW+12),yy=y+row*(TH+5);
@@ -2286,6 +2340,7 @@ async function imgBalanco(dia){
        g.textAlign="left";});
      y+=nr*(TH+5)+4;
      if(liga){g.font="400 15px 'Source Sans 3', sans-serif";let lx=46;for(const [cor,tx] of [[GO,"campeão"],["#1F6F54","permanece/sobe"],[TC,"cai"],["#CDBF9F","Série B"],[null,"* abaixo do mínimo de dias"],...(Object.keys(MV).length?[[null,"▲▼ hoje"]]:[])]){if(cor){g.fillStyle=cor;g.fillRect(lx,y+4,12,12);lx+=17;}g.fillStyle=MU;g.fillText(tx,lx,y+15);lx+=g.measureText(tx).width+22;}y+=26;}
+     if(semJ.length){g.fillStyle=MU;g.font="400 17px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,`Sem jogos no mês: ${listaNomes(semJ.map(x=>nomeJog(x.id)))}.`,W-92),46,y+12);y+=28;}
      y+=16;}}
   // infrações (todas)
   const efTxt=f=>{const d=INFR[f.tipo];if(!d)return "";return d.ef==="derrota"?"1 peça ao adversário":d.ef==="simples"?"3 pontos ao adversário":f.tipo==="sorteio"?"perde o sorteio":"sem efeito no placar";};
