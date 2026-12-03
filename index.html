@@ -2200,66 +2200,87 @@ async function imgBalanco(dia){
   const juntar=q=>q.map(x=>x.nome).join(" e ");
   const DL=Object.values(DU);const mD=Math.max(0,...DL.map(x=>x.pec));
   const duplaOuro=mD?DL.filter(x=>x.pec===mD):[];
-  const W=1080,c=document.createElement("canvas");c.width=W;c.height=7000;const g=c.getContext("2d");
+  // nomes curtos: primeiro nome (+ inicial do último se houver primeiro nome repetido)
+  const prim=n=>(n||"").trim().split(/\s+/)[0]||"";const contPrim={};cache.jogadores.forEach(j=>{const k=low(prim(j.nome));contPrim[k]=(contPrim[k]||0)+1;});
+  const curto=id=>{const n=nomeJog(id)||"";const pp=n.trim().split(/\s+/);return contPrim[low(pp[0])]>1&&pp.length>1?pp[0]+" "+pp[pp.length-1][0].toUpperCase()+".":pp[0];};
+  const dCurta=d=>{const ids=[d.j1,d.j2].filter(Boolean);return ids.length?ids.map(curto).join(" & "):(d.nome||"—");};
+  // todas as infrações do dia
+  const INF=[];mesas.forEach((p,k)=>(p.eventos||[]).forEach(e=>{if(e.k==="batida")return;INF.push({t:e.t||p.criadoEm,quem:e.jog?curto(e.jog):dCurta(p["dupla"+e.lado]||{}),tipo:e.tipo,onde:`${k+1}ª mesa`});}));
+  av.filter(a=>a.k==="infr").forEach(a=>INF.push({t:a.t,quem:a.jog?curto(a.jog):"—",tipo:a.tipo,onde:"avulso"}));
+  lus.forEach(l=>(l.eventos||[]).forEach(e=>{if(e.k==="infr")INF.push({t:e.t||l.criadoEm,quem:e.jog?curto(e.jog):(l.nomes&&l.nomes[e.i]!=null?l.nomes[e.i]:"—"),tipo:e.tipo,onde:"lustrado"});}));
+  INF.sort((a,b)=>a.t-b.t);
+  const W=1080,c=document.createElement("canvas");c.width=W;c.height=6000;const g=c.getContext("2d");
   const GD="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",PN="#F2E8D8",TC="#A84B2A",TX="#15291F",MU="#5F5646";
-  g.fillStyle=PN;g.fillRect(0,0,W,7000);g.fillStyle=GD;g.fillRect(0,0,W,250);g.fillStyle=GO;g.fillRect(0,250,W,6);
+  g.fillStyle=PN;g.fillRect(0,0,W,6000);g.fillStyle=GD;g.fillRect(0,0,W,170);g.fillStyle=GO;g.fillRect(0,170,W,5);
   const selo=document.querySelector("header img");
-  if(selo&&selo.complete){g.save();g.beginPath();g.arc(128,128,74,0,Math.PI*2);g.fillStyle=IV;g.fill();g.lineWidth=5;g.strokeStyle=GL;g.stroke();g.clip();g.drawImage(selo,57,57,142,142);g.restore();}
+  if(selo&&selo.complete){g.save();g.beginPath();g.arc(96,86,56,0,Math.PI*2);g.fillStyle=IV;g.fill();g.lineWidth=4;g.strokeStyle=GL;g.stroke();g.clip();g.drawImage(selo,42,32,108,108);g.restore();}
   const dt=new Date(dia+"T12:00:00-03:00");const hoje=Date.now()<fimD;
-  g.fillStyle=GL;g.font="600 24px Montserrat, sans-serif";g.fillText("D O M I N Ó   S E O S P",232,92);
-  g.fillStyle=IV;g.font="700 58px Cinzel, Georgia, serif";g.fillText("BALANÇO DO DIA",228,158);
-  g.fillStyle="#EADFC8";g.font="400 26px 'Source Sans 3', sans-serif";
-  g.fillText(`${dt.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})}${hoje?" · até "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}`,232,202);
-  let y=290;
-  const tot=[[mesas.length,"MESAS"],[tJog,"JOGADAS"],[tDir,"DIRETAS"],[tInf,"INFRAÇÕES"]];
-  tot.forEach(([n,l],k)=>{const x=50+k*247;rr(g,x,y,233,120,18);g.fillStyle=k===3&&n?"#F5D9CC":IV;g.fill();g.textAlign="center";g.fillStyle=k===3&&n?TC:GD;g.font="800 54px Montserrat, sans-serif";g.fillText(String(n),x+116,y+66);g.fillStyle=MU;g.font="700 18px Montserrat, sans-serif";g.fillText(l,x+116,y+100);g.textAlign="left";});
-  y+=160;
-  const titulo=(t,cor)=>{g.fillStyle=cor;g.font="700 24px Montserrat, sans-serif";g.fillText(t.split("").join(" "),56,y);g.fillRect(56,y+14,W-112,2);y+=44;};
-  // destaques
+  g.fillStyle=GL;g.font="600 20px Montserrat, sans-serif";g.fillText("D O M I N Ó   S E O S P",178,58);
+  g.fillStyle=IV;g.font="700 48px Cinzel, Georgia, serif";g.fillText("BALANÇO DO DIA",174,110);
+  g.fillStyle="#EADFC8";g.font="400 23px 'Source Sans 3', sans-serif";
+  g.fillText(`${dt.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})}${hoje?" · até "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}`,178,146);
+  let y=196;
+  const tot=[[mesas.length,"MESAS"],[tJog,"JOGADAS"],[tDir,"DIRETAS"],[INF.length,"INFRAÇÕES"]];
+  tot.forEach(([n,l],k)=>{const x=40+k*252;rr(g,x,y,240,84,14);g.fillStyle=k===3&&n?"#F5D9CC":IV;g.fill();g.textAlign="center";g.fillStyle=k===3&&n?TC:GD;g.font="800 40px Montserrat, sans-serif";g.fillText(String(n),x+120,y+46);g.fillStyle=MU;g.font="700 15px Montserrat, sans-serif";g.fillText(l,x+120,y+72);g.textAlign="left";});
+  y+=110;
+  const titulo=(t,cor,dir)=>{g.fillStyle=cor;g.font="700 19px Montserrat, sans-serif";g.fillText(t.split("").join(" "),44,y);if(dir){g.textAlign="right";g.fillStyle=MU;g.font="600 16px Montserrat, sans-serif";g.fillText(dir,W-44,y);g.textAlign="left";}g.fillStyle=cor;g.fillRect(44,y+10,W-88,2);y+=30;};
+  // destaques em grade 2×2
   titulo("DESTAQUES DO DIA",GD);
   const dest=[];
-  if(craque)dest.push(["esc:"+craque.id,"CRAQUE DO DIA",craque.nome,`${craque.V} vitória(s) · ${craque.pec} peça(s)`,GO]);
-  if(duplaOuro.length)dest.push(["selo3","SELO “DUPLA DE OURO”",duplaOuro.map(x=>x.nome).join(" · "),`${mD} peça(s) no dia${duplaOuro.length===1?" · "+duplaOuro[0].V+" vitória(s)":""}`,GO]);
-  if(prof)dest.push(["selo","SELO “O PROFISSIONAL”",juntar(prof.quem),`${prof.m} batida(s) no dia, secas e especiais`,GD]);
-  if(prob)dest.push(["selo2","SELO “O PROBLEMA SOU EU”",juntar(prob.quem),`${prob.m} derrota(s) no dia`,"#9C7D14"]);
-  if(infTop&&infTop.inf)dest.push(["⚠","MAIS INFRAÇÕES",infTop.nome,Object.entries(infTop.infT).map(([k,v])=>(INFR[k]?INFR[k].nome:k)+(v>1?" ×"+v:"")).join(" · "),TC]);
-  dest.forEach(([ic,lab,n,sub,cor])=>{g.font="700 34px 'Source Sans 3', sans-serif";const hh=g.measureText(txtFit(g,n,W-250)).width<W-250-460?104:136;rr(g,50,y,W-100,hh,18);g.fillStyle=IV;g.fill();g.fillStyle=cor;g.fillRect(50,y,12,hh);
-    if(ic==="selo"||ic==="selo2"||ic==="selo3"){const cx=104,cy=y+52;g.beginPath();g.arc(cx,cy,34,0,Math.PI*2);g.fillStyle=cor;g.fill();g.lineWidth=4;g.strokeStyle=GL;g.stroke();
-      g.beginPath();g.arc(cx,cy,27,0,Math.PI*2);g.lineWidth=1.5;g.strokeStyle=IV;g.stroke();g.fillStyle=IV;g.textAlign="center";g.font="800 30px Montserrat, sans-serif";g.fillText(ic==="selo"?"P":ic==="selo3"?"2":"?",cx,cy+11);g.textAlign="left";}
-    else if(ic.startsWith("esc:"))drawEsc(g,ic.slice(4),100,y+hh/2,60);else{g.font="40px sans-serif";g.fillText(ic,84,y+66);}g.fillStyle=cor;g.font="700 19px Montserrat, sans-serif";g.fillText(lab,150,y+38);
-    g.fillStyle=TX;g.font="700 34px 'Source Sans 3', sans-serif";const nn=txtFit(g,n,W-250);g.fillText(nn,150,y+80);const wn=g.measureText(nn).width;
-    g.textAlign="right";g.fillStyle=MU;g.font="400 23px 'Source Sans 3', sans-serif";if(wn<W-250-460)g.fillText(txtFit(g,sub,440),W-80,y+80);else{g.textAlign="left";g.fillText(txtFit(g,sub,W-250),150,y+114);}g.textAlign="left";y+=(wn<W-250-460?118:150);});
-  y+=20;
+  if(craque)dest.push(["esc:"+craque.id,"CRAQUE DO DIA",curto(craque.id),`${craque.V} vit. · ${craque.pec} peça(s)`,GO]);
+  if(duplaOuro.length)dest.push(["selo3","DUPLA DE OURO",duplaOuro.map(x=>x.nome.split(" & ").map(n=>prim(n)).join(" & ")).join(" · "),`${mD} peça(s)${duplaOuro.length===1?" · "+duplaOuro[0].V+" vit.":""}`,GO]);
+  if(prof)dest.push(["selo","O PROFISSIONAL",prof.quem.map(x=>curto(x.id)).join(" e "),`${prof.m} batida(s) secas/especiais`,GD]);
+  if(prob)dest.push(["selo2","O PROBLEMA SOU EU",prob.quem.map(x=>curto(x.id)).join(" e "),`${prob.m} derrota(s)`,"#9C7D14"]);
+  const DW=(W-88-12)/2,DH=84;
+  dest.forEach(([ic,lab,n,sub,cor],k)=>{const x=44+(k%2)*(DW+12),yy=y+Math.floor(k/2)*(DH+10);rr(g,x,yy,DW,DH,14);g.fillStyle=IV;g.fill();g.fillStyle=cor;g.fillRect(x,yy,8,DH);
+    const cx=x+50,cy=yy+DH/2;
+    if(ic.startsWith("esc:"))drawEsc(g,ic.slice(4),cx-2,cy,60);
+    else{g.beginPath();g.arc(cx,cy,28,0,Math.PI*2);g.fillStyle=cor;g.fill();g.lineWidth=3;g.strokeStyle=GL;g.stroke();g.fillStyle=IV;g.textAlign="center";g.font="800 26px Montserrat, sans-serif";g.fillText(ic==="selo"?"P":ic==="selo3"?"2":"?",cx,cy+9);g.textAlign="left";}
+    g.fillStyle=cor;g.font="700 15px Montserrat, sans-serif";g.fillText(lab,x+92,yy+25);
+    g.fillStyle=TX;g.font="700 27px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,n,DW-104),x+92,yy+53);
+    g.fillStyle=MU;g.font="400 18px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,sub,DW-104),x+92,yy+75);});
+  y+=Math.ceil(dest.length/2)*(DH+10)+26;
   // ranking do dia
   titulo("RANKING DO DIA",GD);
-  g.fillStyle=MU;g.font="700 18px Montserrat, sans-serif";g.textAlign="center";
-  const cols=[["MESAS",600],["VIT.",688],["DERR.",776],["BAT.",864],["INFR.",960]];cols.forEach(([l,x])=>g.fillText(l,x,y));g.textAlign="left";y+=16;
-  const medal=["#C9A227","#9AA3A0","#A86B3C"];
-  R.forEach((x,i)=>{rr(g,50,y,W-100,76,14);g.fillStyle=i%2?PN:IV;g.fill();
-    g.beginPath();g.arc(94,y+38,22,0,Math.PI*2);g.fillStyle=i<3?medal[i]:"#E2D5BC";g.fill();
-    g.fillStyle=i<3?"#fff":GD;g.font="800 22px Montserrat, sans-serif";g.textAlign="center";g.fillText(String(i+1),94,y+46);
-    g.textAlign="left";drawEsc(g,x.id,162,y+38,64);g.fillStyle=TX;g.font="700 30px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,340),204,y+48);
-    g.textAlign="center";g.font="800 30px Montserrat, sans-serif";
-    [[x.J,GD],[x.V,GD],[x.D,x.D?"#9C7D14":"#B9AB8F"],[x.bat,GD],[x.inf,x.inf?TC:"#B9AB8F"]].forEach(([v,cor],k)=>{g.fillStyle=cor;g.fillText(String(v),cols[k][1],y+48);});
-    g.textAlign="left";y+=84;});
-  y+=26;
-  // mesas
-  titulo("MESAS DO DIA",GD);
-  linhas.forEach(({p,st,win,an},k)=>{const h=128;rr(g,50,y,W-100,h,16);g.fillStyle=IV;g.fill();g.strokeStyle="#E2D5BC";g.lineWidth=1.5;g.stroke();
-    g.fillStyle=MU;g.font="600 19px Montserrat, sans-serif";g.fillText(`${k+1}ª · ${new Date(p.criadoEm).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · ${p.modo==="semfila"?"SEM FILA":"COM FILA"}${p.status==="ativa"?" · EM ANDAMENTO":""}`,80,y+34);
-    g.textAlign="right";g.fillStyle=GO;g.font="700 22px Cinzel, Georgia, serif";g.fillText(txtFit(g,an.man,470),W-80,y+34);g.textAlign="left";
-    const nA=nomeDuplaLonga(p.duplaA),nB=nomeDuplaLonga(p.duplaB);
-    g.font=(win==="A"?"800":"600")+" 26px 'Source Sans 3', sans-serif";g.fillStyle=win==="A"?GD:TX;g.fillText((win==="A"?"🏆 ":"")+txtFit(g,nA,640),80,y+80);
-    g.font=(win==="B"?"800":"600")+" 26px 'Source Sans 3', sans-serif";g.fillStyle=win==="B"?TC:TX;g.fillText((win==="B"?"🏆 ":"")+txtFit(g,nB,640),80,y+112);
-    g.textAlign="right";g.fillStyle=GD;g.font="800 44px Montserrat, sans-serif";g.fillText(`${st.A.pecas} × ${st.B.pecas}`,W-80,y+104);
-    g.fillStyle=MU;g.font="400 18px 'Source Sans 3', sans-serif";g.fillText("peças",W-80,y+124);g.textAlign="left";
-    y+=h+12;});
-  if(lus.length){y+=14;titulo("LUSTRADO",GD);lus.forEach(l=>{const stl=lustState(l);rr(g,50,y,W-100,70,14);g.fillStyle=IV;g.fill();g.fillStyle=TX;g.font="600 26px 'Source Sans 3', sans-serif";
-    g.fillText(txtFit(g,l.nomes.map((n,i)=>`${n} ${stl.tot[i]}`).join(" · "),W-300),80,y+45);g.textAlign="right";g.fillStyle=GO;g.font="700 24px Montserrat, sans-serif";g.fillText(stl.lider!=null?"🏆 "+l.nomes[stl.lider]:"",W-80,y+45);g.textAlign="left";y+=82;});}
-  y+=24;g.fillStyle=GO;g.fillRect(50,y,W-100,2);
-  g.fillStyle=MU;g.font="400 22px 'Source Sans 3', sans-serif";g.fillText("Placar Oficial · Lei nº 0608/2026 · Decreto nº 001/2026",60,y+44);
-  g.textAlign="right";g.fillStyle=GO;g.font="700 26px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-60,y+44);g.textAlign="left";
-  const H=y+90;const out=document.createElement("canvas");out.width=W;out.height=H;const o=out.getContext("2d");o.drawImage(c,0,0);o.strokeStyle=GO;o.lineWidth=3;o.strokeRect(22,22,W-44,H-44);
+  const cols=[["MES.",640],["VIT.",730],["DER.",820],["BAT.",910],["INF.",996]];
+  g.fillStyle=MU;g.font="700 15px Montserrat, sans-serif";g.textAlign="center";cols.forEach(([l,x])=>g.fillText(l,x,y));g.textAlign="left";y+=10;
+  const medal=["#C9A227","#9AA3A0","#A86B3C"];const RHd=46;
+  R.forEach((x,i)=>{rr(g,40,y,W-80,RHd-6,10);g.fillStyle=i%2?PN:IV;g.fill();const cy=y+(RHd-6)/2;
+    g.beginPath();g.arc(74,cy,17,0,Math.PI*2);g.fillStyle=i<3?medal[i]:"#E2D5BC";g.fill();
+    g.fillStyle=i<3?"#fff":GD;g.font="800 17px Montserrat, sans-serif";g.textAlign="center";g.fillText(String(i+1),74,cy+6);
+    g.textAlign="left";drawEsc(g,x.id,124,cy,38);g.fillStyle=TX;g.font="700 24px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,420),158,cy+9);
+    g.textAlign="center";g.font="800 25px Montserrat, sans-serif";
+    [[x.J,GD],[x.V,GD],[x.D,x.D?"#9C7D14":"#B9AB8F"],[x.bat,GD],[x.inf,x.inf?TC:"#B9AB8F"]].forEach(([v,cor],k)=>{g.fillStyle=cor;g.fillText(String(v),cols[k][1],cy+9);});
+    g.textAlign="left";y+=RHd;});
+  y+=22;
+  // infrações (todas)
+  if(INF.length){titulo("INFRAÇÕES DO DIA",TC,`${INF.length} no total`);
+    const IW=(W-88-12)/2,IH=40;
+    INF.forEach((f,k)=>{const x=44+(k%2)*(IW+12),yy=y+Math.floor(k/2)*(IH+6);rr(g,x,yy,IW,IH,9);g.fillStyle="#F8E7DF";g.fill();g.fillStyle=TC;g.fillRect(x,yy,5,IH);
+      g.fillStyle=MU;g.font="600 15px Montserrat, sans-serif";const hh=new Date(f.t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});g.fillText(hh,x+14,yy+26);
+      g.fillStyle=TX;g.font="700 20px 'Source Sans 3', sans-serif";const qn=txtFit(g,f.quem,150);g.fillText(qn,x+66,yy+27);const wq=g.measureText(qn).width;
+      g.fillStyle=TC;g.font="600 19px 'Source Sans 3', sans-serif";const on=" · "+f.onde;g.font="400 16px 'Source Sans 3', sans-serif";const wo=g.measureText(on).width;
+      g.font="600 19px 'Source Sans 3', sans-serif";const nm=INFR[f.tipo]?INFR[f.tipo].nome:f.tipo;g.fillText(txtFit(g,nm,IW-80-wq-wo-16),x+74+wq,yy+27);const wn=g.measureText(txtFit(g,nm,IW-80-wq-wo-16)).width;
+      g.fillStyle=MU;g.font="400 16px 'Source Sans 3', sans-serif";g.fillText(on,x+74+wq+wn,yy+27);});
+    y+=Math.ceil(INF.length/2)*(IH+6)+20;}
+  else{titulo("INFRAÇÕES DO DIA",GD);g.fillStyle=MU;g.font="400 20px 'Source Sans 3', sans-serif";g.fillText("Nenhuma infração registrada.",48,y+12);y+=40;}
+  // mesas lado a lado
+  titulo("MESAS DO DIA",GD,`${mesas.length} mesa(s)`);
+  const nc=linhas.length>18?3:2,MW=(W-88-12*(nc-1))/nc,MH=nc===3?78:80;
+  linhas.forEach(({p,st,win},k)=>{const x=44+(k%nc)*(MW+12),yy=y+Math.floor(k/nc)*(MH+8);rr(g,x,yy,MW,MH,12);g.fillStyle=IV;g.fill();g.strokeStyle="#E2D5BC";g.lineWidth=1.5;g.stroke();
+    g.fillStyle=MU;g.font="600 14px Montserrat, sans-serif";g.fillText(`${k+1}ª · ${new Date(p.criadoEm).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}${p.modo==="semfila"?" · S/ FILA":""}${p.status==="ativa"?" · EM JOGO":""}`,x+14,yy+20);
+    const sc=`${st.A.pecas}×${st.B.pecas}`;g.font="800 30px Montserrat, sans-serif";const ws=g.measureText(sc).width;
+    const nw=MW-28-ws-14;const fs=nc===3?19:21;
+    g.font=(win==="A"?"800 ":"600 ")+fs+"px 'Source Sans 3', sans-serif";g.fillStyle=win==="A"?GD:TX;g.fillText(txtFit(g,(win==="A"?"🏆 ":"")+dCurta(p.duplaA),nw),x+14,yy+44);
+    g.font=(win==="B"?"800 ":"600 ")+fs+"px 'Source Sans 3', sans-serif";g.fillStyle=win==="B"?TC:TX;g.fillText(txtFit(g,(win==="B"?"🏆 ":"")+dCurta(p.duplaB),nw),x+14,yy+68);
+    g.textAlign="right";g.fillStyle=GD;g.font="800 30px Montserrat, sans-serif";g.fillText(sc,x+MW-14,yy+58);g.textAlign="left";});
+  y+=Math.ceil(linhas.length/nc)*(MH+8)+12;
+  if(lus.length){titulo("LUSTRADO",GD);lus.forEach(l=>{const stl=lustState(l);rr(g,40,y,W-80,54,12);g.fillStyle=IV;g.fill();g.fillStyle=TX;g.font="600 21px 'Source Sans 3', sans-serif";
+    g.fillText(txtFit(g,l.nomes.map((n,i)=>`${prim(n)} ${stl.tot[i]}`).join(" · "),W-330),62,y+35);g.textAlign="right";g.fillStyle=GO;g.font="700 20px Montserrat, sans-serif";g.fillText(stl.lider!=null?"🏆 "+prim(l.nomes[stl.lider]):"",W-62,y+35);g.textAlign="left";y+=62;});y+=6;}
+  y+=8;g.fillStyle=GO;g.fillRect(40,y,W-80,2);
+  g.fillStyle=MU;g.font="400 18px 'Source Sans 3', sans-serif";g.fillText("Placar Oficial · Lei nº 0608/2026 · Decreto nº 001/2026",50,y+34);
+  g.textAlign="right";g.fillStyle=GO;g.font="700 22px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-50,y+34);g.textAlign="left";
+  const H=Math.max(1920,y+64);const out=document.createElement("canvas");out.width=W;out.height=H;const o=out.getContext("2d");o.fillStyle=PN;o.fillRect(0,0,W,H);o.drawImage(c,0,0);o.strokeStyle=GO;o.lineWidth=3;o.strokeRect(16,16,W-32,H-32);
   imgBlob=await new Promise(r=>out.toBlob(r,"image/png"));
   openSheet({t:"img",url:out.toDataURL("image/png"),titulo:"BALANÇO DO DIA"});
 }
