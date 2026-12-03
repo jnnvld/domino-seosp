@@ -215,6 +215,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .tb th:nth-child(2){text-align:left}
 .tb td{padding:12px 2px;border-bottom:1px solid var(--ln);text-align:center;font-variant-numeric:tabular-nums}
 .tb td.n{text-align:left;font-weight:700;line-height:1.2}
+@media (max-width:420px){.tb{font-size:12.5px}.tb th{font-size:10px;letter-spacing:0;padding:6px 1px}.tb td{padding:11px 1px}.tb td.n{word-break:break-word}}
 .tb td.p{font-family:Montserrat,sans-serif;font-weight:800;font-size:15px;color:var(--gd)}
 .tb td.neg{color:var(--tc);font-weight:700}
 .tb tr.g1 td:first-child{color:#C9A227}.tb td:first-child{font-family:Montserrat,sans-serif;font-weight:800;color:var(--mu)}
@@ -323,7 +324,8 @@ const INFR={
   colagem:{nome:"Colagem irregular",ef:"simples",art:"24-A",extra:"+ advertência",adv:true},
   esqueceu:{nome:"Esqueceu de jogar / “passei” errado",ef:"simples",art:"24-B"},
   sinais:{nome:"Sinais ao parceiro",ef:"simples",art:"24 §4"},
-  sorteio:{nome:"Pedra marcada no sorteio",ef:"nenhum",art:"24-C",extra:"perde o sorteio"}
+  sorteio:{nome:"Pedra marcada no sorteio",ef:"nenhum",art:"24-C",extra:"perde o sorteio"},
+  inducao:{nome:"Indução ao erro",ef:"nenhum",art:"24-C (equiparada)",extra:"mesmo peso da pedra marcada no sorteio"}
 };
 const EF_TXT={derrota:"Derrota imediata: 1 peça ao adversário",simples:"3 pontos ao adversário (fim da rodada)",nenhum:"Sem efeito no placar"};
 const DECRETO=new Date("2026-11-18T00:00:00-03:00").getTime();
@@ -989,7 +991,7 @@ function stats(ini=iniPeriodo(),fim=Infinity,modo=false){const soMesas=!!modo;
 const PONTOS_BAT={lasquinez:3,lasq_preso:4,buchada:3,buch_dobrada:4,fechou_menor:3,folgando:1,forcado:1,seca:1,fechou_chorou:-2};
 const SIMPLES=new Set(["seca","forcado","folgando"]);
 const valorBatida=(t,fechou)=>SIMPLES.has(t)&&fechou?0:(PONTOS_BAT[t]||0);
-const PONTOS_INF={passar:-3,gato:-3,fingir:-3,fraude:-5,colagem:-2,esqueceu:-2,sinais:-2,sorteio:-1};
+const PONTOS_INF={passar:-3,gato:-3,fingir:-3,fraude:-5,colagem:-2,esqueceu:-2,sinais:-2,sorteio:-1,inducao:-1};
 const PONTO_VIT=3; // vitória de mesa, para os dois da dupla
 const PONTO_ASS=0; // assistência: só registro, não pontua
 // 25/11/2026: folgando bucha conta como batida simples também no desempate
@@ -1241,7 +1243,7 @@ function regMensal(){return `
   <p><b>Art. 1º Temporada.</b> O Campeonato do Mês começa às 00h do dia 1º e termina às 23h59 do último dia do mês (horário da Bahia). Vale a data em que a mesa foi aberta. No dia 1º seguinte as tabelas recomeçam; as mesas continuam no histórico.</p>
   <p><b>Art. 2º Competições.</b> São disputadas duas competições no mês: I – <b>Brasileirão</b>, com todos os jogadores, pelo total de pontos; II – <b>Libertadores</b>, com todos os jogadores, pela média ponderada. A Sul-Americana foi extinta em 23/11/2026.</p>
   <p><b>Art. 3º Mesa que conta.</b> I – No Brasileirão: toda mesa com pelo menos uma jogada lançada, com ou sem peça. II – Na Libertadores: só a mesa em que <b>pelo menos uma peça</b> foi conquistada, mesmo que ninguém a encerre; a mesa que parou antes da primeira peça não conta, nem os pontos lançados nela.</p>
-  <p><b>Art. 4º Pontos do campeonato (PTS)</b> (não se confundem com os pontos 3 e 5 do placar da mesa): I – <b>vitória de mesa</b> (fechou a peça): +${PONTO_VIT} para os dois da dupla; II – <b>batida simples</b> (seca, fechamento forçado, folgando bucha) que <b>não</b> fecha a mesa: +1 para quem bateu, inclusive da dupla que perdeu; a que fecha a mesa vale só a vitória; III – <b>batida especial</b> (lasquinez, buchada, fechou com menor ponto): bônus +3 para quem bateu; lasquinez preso e buchada dobrada: +4; IV – Fechou–Chorou: −2; V – infrações: fraude −5; passar com pedra, gato e fingir −3; colagem, esqueceu de jogar e sinais −2; pedra marcada no sorteio −1; VI – assistência: apenas registrada, sem pontos. Avulsos e o Lustrado não contam no Campeonato do Mês. Regra de 23/11/2026, com todo o histórico recalculado.</p>
+  <p><b>Art. 4º Pontos do campeonato (PTS)</b> (não se confundem com os pontos 3 e 5 do placar da mesa): I – <b>vitória de mesa</b> (fechou a peça): +${PONTO_VIT} para os dois da dupla; II – <b>batida simples</b> (seca, fechamento forçado, folgando bucha) que <b>não</b> fecha a mesa: +1 para quem bateu, inclusive da dupla que perdeu; a que fecha a mesa vale só a vitória; III – <b>batida especial</b> (lasquinez, buchada, fechou com menor ponto): bônus +3 para quem bateu; lasquinez preso e buchada dobrada: +4; IV – Fechou–Chorou: −2; V – infrações: fraude −5; passar com pedra, gato e fingir −3; colagem, esqueceu de jogar e sinais −2; pedra marcada no sorteio e indução ao erro −1; VI – assistência: apenas registrada, sem pontos. Avulsos e o Lustrado não contam no Campeonato do Mês. Regra de 23/11/2026, com todo o histórico recalculado.</p>
   <p><b>Art. 5º Média ponderada.</b> Na Libertadores: (pontos do jogador + ${PESO_POND} × média do grupo) ÷ (mesas do jogador + ${PESO_POND}), sendo a média do grupo a soma dos pontos de todos ÷ a soma das mesas de todos no mês.</p>
   <p><b>Art. 6º Mínimo.</b> Só disputa o título da Libertadores quem tiver ${LIB_MIN} mesas ou mais no mês; abaixo disso, o jogador aparece em aquecimento.</p>
   <p><b>Art. 7º Zonas do Brasileirão.</b> A tabela é dividida em proporção ao número de jogadores (a partir de 5): G (40% de cima), Intermediário (20% seguintes), Meio de tabela (o restante) e Lanterna (20% de baixo).</p>
@@ -1418,7 +1420,7 @@ function shAvulso(){
   return `<h3>LANÇAMENTO AVULSO</h3><p class="muted" style="margin:0 0 8px">Registra direto no jogador, sem mesa aberta. Conta no ranking, não mexe em placar.</p>
   <div class="grp" style="color:var(--gd)">1. JOGADOR</div>
   <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${chips}</div>
-  <label class="f" for="avOutro">Outro nome (cadastra na hora)</label><input type="text" id="avOutro" value="${esc(nomes.some(n=>n.toLowerCase()===sel)?"":s.nome||"")}" maxlength="30" placeholder="Digite se não estiver na lista">
+  <label class="f" for="avOutro">Outro nome (cadastra na hora)</label><input type="text" id="avOutro" value="${esc(nomes.some(n=>n.toLowerCase()===sel)?"":s.nome||"")}" maxlength="30" placeholder="Digite se não estiver na lista"><p class="muted" style="margin:4px 2px 0;font-size:12.5px;color:var(--tc)">Só para jogador novo. Detalhes vão em Observação.</p>
   <div class="grp" style="color:var(--gd)">2. O QUE ACONTECEU</div>
   <div class="seg" style="margin-top:8px"><button data-avc="infr" class="${s.cat==="infr"?"on":""}">Infração</button><button data-avc="batida" class="${s.cat==="batida"?"on":""}">Batida</button><button data-avc="vitoria" class="${s.cat==="vitoria"?"on":""}">Vitória</button></div>
   ${s.cat==="vitoria"?`<p class="muted">Soma 1 vitória de mesa ao jogador.</p>`:`<div class="opts">${lista.map(([k,n,sub])=>`<button class="opt ${s.tipo===k?"sel":""}" data-tipo="${k}"><b>${n}</b><span>${sub}</span></button>`).join("")}</div>`}
@@ -1430,6 +1432,7 @@ async function salvarAvulso(){
   const ob=document.getElementById("avObs");if(ob)s.obs=ob.value.trim();
   const nome=(s.nome||"").trim();if(!nome){toast("Escolha o jogador.");return;}
   if(s.cat!=="vitoria"&&!s.tipo){toast("Escolha o tipo.");return;}
+  if(!acharJogador(nome)&&!confirm(`“${nome}” não está cadastrado.\n\nCriar um jogador novo com esse nome?\n\nSe era o nome de uma infração ou um detalhe, toque em Cancelar, escolha o jogador na lista e escreva o detalhe em Observação.`))return;
   closeSheet();
   const jog=await garantirJogador(nome);
   const d={jog,k:s.cat,tipo:s.cat==="vitoria"?"vitoria":s.tipo,t:Date.now(),por:autor()||"?"};if(s.obs)d.obs=s.obs;
@@ -1877,7 +1880,7 @@ function quadroCampeoes(){const T=titulosTodos();
 function regLiga(){return `
 <p><b>Art. 1. O que é.</b> Todo mês tem um campeonato: o <b>Brasileirão</b>. Ele começa no dia 1º e termina no último dia do mês. No mês seguinte, começa outro, do zero.</p>
 <p><b>Art. 2. As séries.</b> Os jogadores ficam em dois grupos:<br>• <b>Série A</b> — os 5 melhores. Quem ganha a Série A é o <b>Campeão do Brasileirão</b> 🏆.<br>• <b>Série B</b> — todos os demais. Quem ganha a Série B é o <b>Campeão da Série B</b> 🥈.<br><i>Todo mundo continua jogando com todo mundo, em qualquer dupla.</i> A série só diz em qual tabela o seu nome aparece.</p>
-<p><b>Art. 3. Os pontos de cada mesa</b> (iguais aos de sempre):<br>• Ganhou a mesa: <b>+3</b> para os dois da dupla.<br>• Batida simples (seca, forçado, folgando) que <b>não</b> fecha a mesa: <b>+1</b> para quem bateu. Se fechou a mesa, vale só a vitória.<br>• Batida especial (lasquinez, buchada, fechou com menor ponto): <b>+3</b>. Lasquinez preso e buchada dobrada: <b>+4</b>.<br>• Fechou–chorou: <b>−2</b>.<br>• Infrações: fraude −5; passar, gato e fingir −3; colagem, esqueceu e sinais −2; sorteio −1.<br>• Sem fila: cada peça conta como uma mesa.</p>
+<p><b>Art. 3. Os pontos de cada mesa</b> (iguais aos de sempre):<br>• Ganhou a mesa: <b>+3</b> para os dois da dupla.<br>• Batida simples (seca, forçado, folgando) que <b>não</b> fecha a mesa: <b>+1</b> para quem bateu. Se fechou a mesa, vale só a vitória.<br>• Batida especial (lasquinez, buchada, fechou com menor ponto): <b>+3</b>. Lasquinez preso e buchada dobrada: <b>+4</b>.<br>• Fechou–chorou: <b>−2</b>.<br>• Infrações: fraude −5; passar, gato e fingir −3; colagem, esqueceu e sinais −2; sorteio e indução ao erro −1.<br>• Sem fila: cada peça conta como uma mesa.</p>
 <p><b>Art. 4. A nota do dia.</b> Em cada dia que você joga, o site faz uma conta: <b>seus pontos do dia ÷ suas mesas do dia</b>. Isso é a sua <b>nota do dia</b>.<br><i>Exemplo:</i> hoje você jogou 4 mesas e fez 10 pontos → nota do dia = 10 ÷ 4 = <b>2,50</b>.<br>O dia só conta se você jogar pelo menos <b>${LIGA_MD} mesas com peça</b> nele. Dia com 1 mesa só não entra na conta: nem ajuda, nem atrapalha. <b>Tanto faz o turno</b> (almoço ou depois das 16h): o dia vale igual, com 2 ou com 10 mesas.</p>
 <p><b>Art. 5. A média acumulada</b> (atualizada a cada mesa lançada; no último dia do mês vira a <b>média final</b>, que define campeão, quem sobe e quem cai), em 4 passos:<br><b>1)</b> Cada dia vira uma nota: pontos do dia ÷ mesas do dia.<br><b>2)</b> Some as notas de todos os dias que você jogou.<br><b>3)</b> Some mais ${LIGA_POND} dias “de bônus”, cada um com a nota média do grupo no mês.<br><b>4)</b> Divida pelo total de dias (dias jogados + ${LIGA_POND}). O resultado é a sua média acumulada.<br><i>Exemplo:</i> 5 dias com notas 3,00 · 2,50 · 2,00 · 3,50 · 2,00 → soma <b>13,00</b>. Média do grupo 2,20 → 13,00 + 2,20 + 2,20 = <b>17,40</b>. Total de dias 5 + 2 = 7 → 17,40 ÷ 7 = <b>2,49</b>.<br><i>Por que os dias de bônus?</i> Para ninguém ficar em 1º com poucos dias de sorte. Eles puxam todos um pouco para o meio; quem joga mais dias quase não sente.</p>
 <p><b>Art. 6. Mínimo para ter posição.</b> Precisa jogar pelo menos <b>${LIGA_DIAS} dias no mês</b>. Quem não chegar aparece com “faltam X dias” e fica abaixo de quem chegou.</p>
@@ -2008,7 +2011,7 @@ async function imgMensal(final){
 
 /* ===================== RESULTADO DA MESA EM IMAGEM ===================== */
 function txtFit(g,t,max){if(g.measureText(t).width<=max)return t;while(t.length>1&&g.measureText(t+"…").width>max)t=t.slice(0,-1);return t+"…";}
-const ABV={seca:"SECA",buchada:"BUCH",buch_dobrada:"BUCH 2",lasquinez:"LASQ",lasq_preso:"LASQ P",fechou_menor:"FECH",fechou_chorou:"F-CHOR",folgando:"FOLG",forcado:"FORÇ",passar:"PASSOU",gato:"GATO",fingir:"FINGIU",fraude:"FRAUDE",colagem:"COLAG",esqueceu:"ESQUEC",sinais:"SINAL",sorteio:"SORT"};
+const ABV={seca:"SECA",buchada:"BUCH",buch_dobrada:"BUCH 2",lasquinez:"LASQ",lasq_preso:"LASQ P",fechou_menor:"FECH",fechou_chorou:"F-CHOR",folgando:"FOLG",forcado:"FORÇ",passar:"PASSOU",gato:"GATO",fingir:"FINGIU",fraude:"FRAUDE",colagem:"COLAG",esqueceu:"ESQUEC",sinais:"SINAL",sorteio:"SORT",inducao:"INDUÇ"};
 function analisarMesa(p,st,win){
   const semFila=p.modo==="semfila";const lose=win?other(win):null;
   const dn=L=>p["dupla"+L].nome;const fr=[];let man="";
@@ -2130,7 +2133,7 @@ async function imgMesa(){
   if(!infs.length){rr(g,50,y,W-100,84,16);g.fillStyle="#DCEBE2";g.fill();g.fillStyle=GD;g.font="700 30px 'Source Sans 3', sans-serif";g.fillText("✔  Jogo limpo: nenhuma infração registrada.",80,y+52);y+=96;}
   infs.forEach(({e,d,n,i})=>{rr(g,50,y,W-100,84,16);g.fillStyle="#F5D9CC";g.fill();g.fillStyle=TC;g.fillRect(50,y,10,84);
     g.fillStyle="#6E2A14";g.font="700 30px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,`⚠  ${n} · ${d.nome}`,760),80,y+38);
-    const pen=d.ef==="derrota"?(semFila&&e.tipo==="passar"?"2 peças ao adversário":"1 peça ao adversário"):d.ef==="simples"?"3 pontos ao adversário":"perde o sorteio";
+    const pen=d.ef==="derrota"?(semFila&&e.tipo==="passar"?"2 peças ao adversário":"1 peça ao adversário"):d.ef==="simples"?"3 pontos ao adversário":e.tipo==="sorteio"?"perde o sorteio":"sem efeito no placar";
     g.font="400 22px 'Source Sans 3', sans-serif";g.fillText(`Jogada ${i+1} · Art. ${d.art} · ${pen}${d.adv?" · advertência":""}`,80,y+70);y+=96;});
   y+=20;g.fillStyle=GO;g.fillRect(50,y,W-100,2);
   g.fillStyle=MU;g.font="400 22px 'Source Sans 3', sans-serif";g.fillText("Placar Oficial · Lei nº 0608/2026",60,y+44);
@@ -2185,8 +2188,12 @@ async function imgBalanco(dia){
       prev=tr;});
     return {p,st,win,an:analisarMesa(p,st,win)};});
   for(const a of av){if(!a.jog)continue;const x=get(a.jog);if(a.k==="vitoria")x.V++;else if(a.k==="batida"){x.bat++;const d=BATIDAS[a.tipo];if(d&&(d.esp||d.cat==="direta"))x.esp++;}else if(a.k==="infr"){x.inf++;tInf++;x.infT[a.tipo]=(x.infT[a.tipo]||0)+1;}}
-  const R=Object.values(S).sort((a,b)=>b.V-a.V||b.pec-a.pec||b.esp-a.esp||a.inf-b.inf||a.nome.localeCompare(b.nome,"pt-BR"));
-  const craque=R[0];const infTop=[...R].sort((a,b)=>b.inf-a.inf)[0];
+  const ordV=(a,b)=>b.V-a.V||b.pec-a.pec||b.esp-a.esp||a.inf-b.inf||a.nome.localeCompare(b.nome,"pt-BR");
+  // nota do dia (Brasileirão): pontos do dia ÷ mesas do dia; só vale com ${LIGA_MD}+ mesas; avulsos não entram
+  const SD={};for(const z of stats(ini,fimD,"peca"))SD[z.id]=z;
+  for(const x of Object.values(S)){const z=SD[x.id];x.ptsD=z?z.pts:0;x.mD=z?z.mesas:0;x.nota=x.mD>=LIGA_MD?x.ptsD/x.mD:null;}
+  const R=Object.values(S).sort((a,b)=>(b.nota??-99)-(a.nota??-99)||ordV(a,b));
+  const craque=[...R].sort(ordV)[0];const infTop=[...R].sort((a,b)=>b.inf-a.inf)[0];
   const lideres=f=>{const m=Math.max(0,...R.map(f));return m?{m,quem:R.filter(x=>f(x)===m)}:null;};
   // Uma pessoa não leva os dois selos: fica com o que tiver mais (batidas × derrotas; empate = O Profissional).
   const lideresDe=(f,lista)=>{const m=Math.max(0,...lista.map(f));return m?{m,quem:lista.filter(x=>f(x)===m)}:null;};
@@ -2205,9 +2212,9 @@ async function imgBalanco(dia){
   const curto=id=>{const n=nomeJog(id)||"";const pp=n.trim().split(/\s+/);return contPrim[low(pp[0])]>1&&pp.length>1?pp[0]+" "+pp[pp.length-1][0].toUpperCase()+".":pp[0];};
   const dCurta=d=>{const ids=[d.j1,d.j2].filter(Boolean);return ids.length?ids.map(curto).join(" & "):(d.nome||"—");};
   // todas as infrações do dia
-  const INF=[];mesas.forEach((p,k)=>(p.eventos||[]).forEach(e=>{if(e.k==="batida")return;INF.push({t:e.t||p.criadoEm,quem:e.jog?curto(e.jog):dCurta(p["dupla"+e.lado]||{}),tipo:e.tipo,onde:`${k+1}ª mesa`});}));
-  av.filter(a=>a.k==="infr"||a.cat==="infr").forEach(a=>INF.push({t:a.t,quem:a.jog&&nomeJog(a.jog)?curto(a.jog):(a.nome||a.jogador||"—"),tipo:a.tipo,onde:"avulso"}));
-  lus.forEach(l=>(l.eventos||[]).forEach(e=>{if(e.k==="infr")INF.push({t:e.t||l.criadoEm,quem:e.jog?curto(e.jog):(l.nomes&&l.nomes[e.i]!=null?l.nomes[e.i]:"—"),tipo:e.tipo,onde:"lustrado"});}));
+  const INF=[];mesas.forEach((p,k)=>(p.eventos||[]).forEach(e=>{if(e.k==="batida")return;INF.push({t:e.t||p.criadoEm,quem:e.jog?curto(e.jog):dCurta(p["dupla"+e.lado]||{}),nm:e.jog?nomeJog(e.jog):nomeDuplaLonga(p["dupla"+e.lado]||{}),id:e.jog,tipo:e.tipo,onde:`${k+1}ª mesa`});}));
+  av.filter(a=>a.k==="infr"||a.cat==="infr").forEach(a=>INF.push({t:a.t,quem:a.jog&&nomeJog(a.jog)?curto(a.jog):(a.nome||a.jogador||"—"),nm:a.jog&&nomeJog(a.jog)||a.nome||a.jogador||"—",id:a.jog,tipo:a.tipo,onde:"avulso",obs:a.obs,av:true}));
+  lus.forEach(l=>(l.eventos||[]).forEach(e=>{if(e.k==="infr")INF.push({t:e.t||l.criadoEm,quem:e.jog?curto(e.jog):(l.nomes&&l.nomes[e.i]!=null?l.nomes[e.i]:"—"),nm:e.jog?nomeJog(e.jog):(l.nomes&&l.nomes[e.i]!=null?l.nomes[e.i]:"—"),id:e.jog,tipo:e.tipo,onde:"lustrado"});}));
   INF.sort((a,b)=>a.t-b.t);
   const W=1080,c=document.createElement("canvas");c.width=W;c.height=6000;const g=c.getContext("2d");
   const GD="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",PN="#F2E8D8",TC="#A84B2A",TX="#15291F",MU="#5F5646";
@@ -2222,8 +2229,8 @@ async function imgBalanco(dia){
   let y=196;
   const tot=[[mesas.length,"MESAS"],[tJog,"JOGADAS"],[tDir,"DIRETAS"],[INF.length,"INFRAÇÕES"]];
   tot.forEach(([n,l],k)=>{const x=40+k*252;rr(g,x,y,240,72,14);g.fillStyle=k===3&&n?"#F5D9CC":IV;g.fill();g.textAlign="center";g.fillStyle=k===3&&n?TC:GD;g.font="800 36px Montserrat, sans-serif";g.fillText(String(n),x+120,y+40);g.fillStyle=MU;g.font="700 14px Montserrat, sans-serif";g.fillText(l,x+120,y+62);g.textAlign="left";});
-  y+=96;
-  const titulo=(t,cor,dir)=>{g.fillStyle=cor;g.font="700 19px Montserrat, sans-serif";g.fillText(t.split("").join(" "),44,y);if(dir){g.textAlign="right";g.fillStyle=MU;g.font="600 16px Montserrat, sans-serif";g.fillText(dir,W-44,y);g.textAlign="left";}g.fillStyle=cor;g.fillRect(44,y+10,W-88,2);y+=30;};
+  y+=84;
+  const titulo=(t,cor,dir)=>{y+=14;g.fillStyle=cor;g.font="700 19px Montserrat, sans-serif";g.fillText(t.split("").join(" "),44,y);if(dir){g.textAlign="right";g.fillStyle=MU;g.font="600 16px Montserrat, sans-serif";g.fillText(dir,W-44,y);g.textAlign="left";}g.fillStyle=cor;g.fillRect(44,y+10,W-88,2);y+=30;};
   // destaques em grade 2×2
   titulo("DESTAQUES DO DIA",GD);
   const dest=[];
@@ -2242,22 +2249,27 @@ async function imgBalanco(dia){
   y+=Math.ceil(dest.length/2)*(DH+10)+18;
   // ranking do dia
   titulo("RANKING DO DIA",GD);
-  const cols=[["MES.",640],["VIT.",730],["DER.",820],["BAT.",910],["INF.",996]];
+  const cols=[["MES.",560],["VIT.",630],["DER.",700],["BAT.",770],["INF.",840],["PTS",912],["NOTA",998]];
   g.fillStyle=MU;g.font="700 15px Montserrat, sans-serif";g.textAlign="center";cols.forEach(([l,x])=>g.fillText(l,x,y));g.textAlign="left";y+=10;
   const medal=["#C9A227","#9AA3A0","#A86B3C"];const RHd=41;
   R.forEach((x,i)=>{rr(g,40,y,W-80,RHd-6,10);g.fillStyle=i%2?PN:IV;g.fill();const cy=y+(RHd-6)/2;
     g.beginPath();g.arc(74,cy,15,0,Math.PI*2);g.fillStyle=i<3?medal[i]:"#E2D5BC";g.fill();
     g.fillStyle=i<3?"#fff":GD;g.font="800 17px Montserrat, sans-serif";g.textAlign="center";g.fillText(String(i+1),74,cy+6);
-    g.textAlign="left";drawEsc(g,x.id,124,cy,34);g.fillStyle=TX;g.font="700 23px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,420),158,cy+9);
+    g.textAlign="left";drawEsc(g,x.id,124,cy,34);g.fillStyle=TX;g.font="700 23px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,360),158,cy+9);
     g.textAlign="center";g.font="800 25px Montserrat, sans-serif";
-    [[x.J,GD],[x.V,GD],[x.D,x.D?"#9C7D14":"#B9AB8F"],[x.bat,GD],[x.inf,x.inf?TC:"#B9AB8F"]].forEach(([v,cor],k)=>{g.fillStyle=cor;g.fillText(String(v),cols[k][1],cy+9);});
+    [[x.J,GD],[x.V,GD],[x.D,x.D?"#9C7D14":"#B9AB8F"],[x.bat,GD],[x.inf,x.inf?TC:"#B9AB8F"],[String(x.ptsD).replace("-","−"),x.ptsD<0?TC:GD]].forEach(([v,cor],k)=>{g.fillStyle=cor;g.fillText(String(v),cols[k][1],cy+9);});
+    if(x.nota!=null){rr(g,cols[6][1]-44,cy-17,88,34,9);g.fillStyle=i===0?GO:GD;g.fill();g.fillStyle=IV;g.font="800 23px Montserrat, sans-serif";g.fillText(fmtMed(x.nota),cols[6][1],cy+8);}
+    else{g.fillStyle="#B9AB8F";g.font="800 23px Montserrat, sans-serif";g.fillText("–",cols[6][1],cy+8);}
     g.textAlign="left";y+=RHd;});
-  y+=16;
+  y+=8;g.fillStyle=MU;g.font="400 16px 'Source Sans 3', sans-serif";g.fillText(`PTS: pontos do campeonato no dia. NOTA = PTS ÷ mesas; só conta no Brasileirão com ${LIGA_MD}+ mesas no dia (avulsos ficam fora).`,46,y+10);
+  y+=26;
   // tabela do campeonato (parcial)
   {const nd=new Date(),dd=new Date(dia+"T12:00:00-03:00");const off=(dd.getFullYear()-nd.getFullYear())*12+dd.getMonth()-nd.getMonth();
    let TL=null,tit="",liga=false;
    if(ligaAtiva(off)){const L=ligaMes(off);if(L){liga=true;TL=L.todos;tit=`BRASILEIRÃO ${L.abertura?"· ABERTURA ":""}· ${L.fechado?"FINAL":"PARCIAL"}`;}}
    else{const t=tabelaMes(off);if(t&&t.br&&t.br.length){TL=t.br;tit=`BRASILEIRÃO · ${mesEncerrado(t.w)?"FINAL":"PARCIAL"}`;}}
+   const MV={};
+   if(liga&&hoje){const L=ligaMes(off);if(ini>L.w.ini){const r=rankLiga({ini:L.w.ini,fim:ini});if(r.rows.length){let pos=0;for(const s of ["A","B"])for(const z of L.S[s].map(x=>r.byId[x.id]||vazioL(x.id,r.Gd)).sort(ordL))MV[z.id]=++pos;}}}
    if(TL&&TL.length){titulo(tit,GD,liga?"média · dias":"pontos");
      const n=TL.length,nr=Math.ceil(n/2),TW=(W-88-12)/2,TH=36;
      TL.forEach((x,k)=>{const col=Math.floor(k/nr),row=k%nr,xx=44+col*(TW+12),yy=y+row*(TH+5);
@@ -2267,14 +2279,28 @@ async function imgBalanco(dia){
        drawEsc(g,x.id,xx+64,cy,31);
        g.fillStyle=TX;g.font="700 21px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,curto(x.id),TW-230),xx+92,cy+7);
        g.textAlign="right";
+       const dv=MV[x.id]?MV[x.id]-x.pos:0;if(dv){g.fillStyle=dv>0?"#1F6F54":TC;g.font="800 15px Montserrat, sans-serif";g.fillText(`${dv>0?"▲":"▼"}${Math.abs(dv)}`,xx+TW-132,cy+6);}
        if(liga){g.fillStyle=MU;g.font="400 15px 'Source Sans 3', sans-serif";g.fillText(`${x.nd}d${x.q?"":"*"}`,xx+TW-86,cy+6);g.fillStyle=GD;g.font="800 22px Montserrat, sans-serif";g.fillText(x.nota==null?"–":fmtMed(x.nota),xx+TW-12,cy+8);}
        else{g.fillStyle=MU;g.font="400 15px 'Source Sans 3', sans-serif";g.fillText(`${x.mesas}m`,xx+TW-86,cy+6);g.fillStyle=GD;g.font="800 22px Montserrat, sans-serif";g.fillText(String(x.pts),xx+TW-12,cy+8);}
        g.textAlign="left";});
      y+=nr*(TH+5)+4;
-     if(liga){g.font="400 15px 'Source Sans 3', sans-serif";let lx=46;for(const [cor,tx] of [[GO,"campeão"],["#1F6F54","permanece/sobe"],[TC,"cai"],["#CDBF9F","Série B"],[null,"* abaixo do mínimo de dias"]]){if(cor){g.fillStyle=cor;g.fillRect(lx,y+4,12,12);lx+=17;}g.fillStyle=MU;g.fillText(tx,lx,y+15);lx+=g.measureText(tx).width+22;}y+=26;}
+     if(liga){g.font="400 15px 'Source Sans 3', sans-serif";let lx=46;for(const [cor,tx] of [[GO,"campeão"],["#1F6F54","permanece/sobe"],[TC,"cai"],["#CDBF9F","Série B"],[null,"* abaixo do mínimo de dias"],...(Object.keys(MV).length?[[null,"▲▼ hoje"]]:[])]){if(cor){g.fillStyle=cor;g.fillRect(lx,y+4,12,12);lx+=17;}g.fillStyle=MU;g.fillText(tx,lx,y+15);lx+=g.measureText(tx).width+22;}y+=26;}
      y+=16;}}
   // infrações (todas)
-  if(INF.length){titulo("INFRAÇÕES DO DIA",TC,`${INF.length} no total`);
+  const efTxt=f=>{const d=INFR[f.tipo];if(!d)return "";return d.ef==="derrota"?"1 peça ao adversário":d.ef==="simples"?"3 pontos ao adversário":f.tipo==="sorteio"?"perde o sorteio":"sem efeito no placar";};
+  if(INF.length&&INF.length<=8){const sp=INF.reduce((s,f)=>s+(PONTOS_INF[f.tipo]||0),0);titulo("INFRAÇÕES DO DIA",TC,`${INF.length} no total · ${String(sp).replace("-","−")} PTS`);
+    INF.forEach(f=>{const IH=64;rr(g,44,y,W-88,IH,11);g.fillStyle="#F8E7DF";g.fill();g.fillStyle=TC;g.fillRect(44,y,6,IH);
+      if(f.id)drawEsc(g,f.id,86,y+IH/2,44);
+      const hh=new Date(f.t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});const d=INFR[f.tipo];const pt=PONTOS_INF[f.tipo]||0;
+      g.textAlign="right";g.fillStyle=TC;g.font="800 24px Montserrat, sans-serif";g.fillText(pt?String(pt).replace("-","−")+" PTS":"",W-62,y+30);
+      g.fillStyle=MU;g.font="600 14px Montserrat, sans-serif";g.fillText(`${hh} · ${f.onde.toUpperCase()}`,W-62,y+52);g.textAlign="left";
+      g.fillStyle=TX;g.font="700 22px 'Source Sans 3', sans-serif";const qn=txtFit(g,f.nm||f.quem,330);g.fillText(qn,118,y+28);const wq=g.measureText(qn).width;
+      g.fillStyle=TC;g.font="700 21px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,"· "+(d?d.nome:f.tipo),W-62-180-118-wq-10),118+wq+8,y+28);
+      g.fillStyle=MU;g.font="400 17px 'Source Sans 3', sans-serif";
+      g.fillText(txtFit(g,f.obs?`“${f.obs}”${f.av?" · avulso, fora do Brasileirão":""}`:`${d?"Art. "+d.art+" · ":""}${efTxt(f)}${f.av?" · avulso, fora do Brasileirão":""}`,W-62-150-118),118,y+52);
+      y+=IH+6;});
+    y+=10;}
+  else if(INF.length){titulo("INFRAÇÕES DO DIA",TC,`${INF.length} no total`);
     const IW=(W-88-12)/2,IH=40;
     INF.forEach((f,k)=>{const x=44+(k%2)*(IW+12),yy=y+Math.floor(k/2)*(IH+6);rr(g,x,yy,IW,IH,9);g.fillStyle="#F8E7DF";g.fill();g.fillStyle=TC;g.fillRect(x,yy,5,IH);
       g.fillStyle=MU;g.font="600 15px Montserrat, sans-serif";const hh=new Date(f.t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});g.fillText(hh,x+14,yy+26);
@@ -2349,8 +2375,8 @@ function vRegras(){
   <p><b>4. Rodada decisiva (3×3):</b> quem vencer leva a peça. Se venceu com <b>batida seca</b>, o jogo <b>zera</b>. Se venceu com <b>vitória direta</b>, os pontos continuam.</p>
   <p><b>Resumo:</b> peça de vitória direta mantém os pontos na mesa; peça de batida seca zera.</p>
   </div></details>
-  <details class="card rg"><summary>⚠️ Infrações (Arts. 22 a 24-D)</summary><div class="rules"><p><b>Derrota imediata</b> (1 peça ao adversário; sem fila, passar com pedra vale 2 peças): passar com pedra na mão (22), gato (23), fingir que não tem e jogar (24), fraude (24-D).</p><p><b>3 pontos ao adversário</b> no placar da mesa, como uma vitória simples dele: colagem irregular (24-A, com advertência), esqueceu de jogar ou “passei” errado (24-B), sinais ao parceiro (24 §4).</p><p><b>Pedra marcada no sorteio</b> (24-C): o infrator perde o sorteio. Fica registrado, sem efeito no placar.</p><p><b>Registro oficial (Decreto nº 001/2026):</b> desde 18/11/2026 as infrações contam por jogador.</p></div></details>
-  <details class="card rg"><summary>📊 Pontos do campeonato (PTS)</summary><div class="rules"><p><b>Vitória de mesa</b> (fechou a peça): <b>+${PONTO_VIT}</b> para os dois da dupla.</p><p><b>Batida simples</b> (seca, fechamento forçado, folgando bucha) que <b>não</b> fecha a mesa: <b>+1</b> para quem bateu, inclusive da dupla que perdeu. A que fecha a mesa vale só a vitória.</p><p><b>Batida especial</b>, bônus para quem bateu: lasquinez, buchada, fechou com menor ponto <b>+3</b>; lasquinez preso e buchada dobrada <b>+4</b>.</p><p>Na prática, por mesa vencida (quem fechou / parceiro): com secas 5 / 3 · com especial 6 / 3 · com preso ou dobrada 7 / 3.</p><p>Fechou–Chorou <b>−2</b>. Infrações: fraude <b>−5</b>; passar com pedra, gato, fingir <b>−3</b>; colagem, esqueceu de jogar, sinais <b>−2</b>; pedra marcada no sorteio <b>−1</b>.</p><p>Assistência: só fica registrada (coluna ASS), não pontua. Regra de 23/11/2026, com todo o histórico recalculado.</p></div></details>
+  <details class="card rg"><summary>⚠️ Infrações (Arts. 22 a 24-D)</summary><div class="rules"><p><b>Derrota imediata</b> (1 peça ao adversário; sem fila, passar com pedra vale 2 peças): passar com pedra na mão (22), gato (23), fingir que não tem e jogar (24), fraude (24-D).</p><p><b>3 pontos ao adversário</b> no placar da mesa, como uma vitória simples dele: colagem irregular (24-A, com advertência), esqueceu de jogar ou “passei” errado (24-B), sinais ao parceiro (24 §4).</p><p><b>Pedra marcada no sorteio</b> (24-C): o infrator perde o sorteio. Fica registrado, sem efeito no placar.</p><p><b>Indução ao erro</b> (equiparada ao 24-C): mesmo peso da pedra marcada no sorteio, −1 PTS, sem efeito no placar.</p><p><b>Registro oficial (Decreto nº 001/2026):</b> desde 18/11/2026 as infrações contam por jogador.</p></div></details>
+  <details class="card rg"><summary>📊 Pontos do campeonato (PTS)</summary><div class="rules"><p><b>Vitória de mesa</b> (fechou a peça): <b>+${PONTO_VIT}</b> para os dois da dupla.</p><p><b>Batida simples</b> (seca, fechamento forçado, folgando bucha) que <b>não</b> fecha a mesa: <b>+1</b> para quem bateu, inclusive da dupla que perdeu. A que fecha a mesa vale só a vitória.</p><p><b>Batida especial</b>, bônus para quem bateu: lasquinez, buchada, fechou com menor ponto <b>+3</b>; lasquinez preso e buchada dobrada <b>+4</b>.</p><p>Na prática, por mesa vencida (quem fechou / parceiro): com secas 5 / 3 · com especial 6 / 3 · com preso ou dobrada 7 / 3.</p><p>Fechou–Chorou <b>−2</b>. Infrações: fraude <b>−5</b>; passar com pedra, gato, fingir <b>−3</b>; colagem, esqueceu de jogar, sinais <b>−2</b>; pedra marcada no sorteio e indução ao erro <b>−1</b>.</p><p>Assistência: só fica registrada (coluna ASS), não pontua. Regra de 23/11/2026, com todo o histórico recalculado.</p></div></details>
   <details class="card rg"><summary>🇧🇷 Brasileirão: Séries A e B (a partir de dezembro/2026)</summary><div class="rules">${regLiga()}</div></details>
   <details class="card rg"><summary>🏆 Campeonato do Mês até novembro/2026 (Brasileirão e Libertadores)</summary><div class="rules">${regMensal()}</div></details>
   <details class="card rg"><summary>📈 Ranking geral</summary><div class="rules"><p>Histórico geral, sem disputa de título, nos períodos Hoje, Desde 18/11 ou Tudo. Inclui lançamentos avulsos. Desempate: vitórias → especiais → secas → menos infrações → menos derrotas. Duplas: mesmos critérios e depois peças.</p></div></details>
