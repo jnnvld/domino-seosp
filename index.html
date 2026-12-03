@@ -675,7 +675,7 @@ function renderSheet(){
   else if(sheet.t==="extrato")h=shExtrato();
   else if(sheet.t==="liga")h=shLiga();
   else if(sheet.t==="art")h=shArt(sheet.i);
-  else if(sheet.t==="img")h=`<h3>${esc(sheet.titulo||"RANKING EM IMAGEM")}</h3><p class="muted" style="margin:0 0 8px">Use <b>Copiar imagem</b> e cole no WhatsApp, ou abra em <b>tela cheia</b> e tire um print.</p><img src="${sheet.url}" alt="${esc(sheet.titulo||"Ranking do Dominó SEOSP")}" style="width:100%;border-radius:10px;border:1px solid var(--ln)"><div class="row" style="margin-top:12px"><button class="btn gold grow" data-act="copiarImg">📋 Copiar imagem</button><button class="btn grow" data-act="telaCheia">🖼 Tela cheia p/ print</button></div><button class="btn ghost" style="width:100%;margin-top:8px" data-act="fecharSheet">Fechar</button>`;
+  else if(sheet.t==="img")h=`<h3>${esc(sheet.titulo||"RANKING EM IMAGEM")}</h3><p class="muted" style="margin:0 0 8px">Use <b>Copiar imagem</b> e cole no WhatsApp, ou abra em <b>tela cheia</b> e tire um print.</p><img src="${sheet.url}" alt="${esc(sheet.titulo||"Ranking do Dominó SEOSP")}" style="width:100%;border-radius:10px;border:1px solid var(--ln)"><div class="row" style="margin-top:12px"><button class="btn gold grow" data-act="copiarImg">📋 Copiar imagem</button><button class="btn grow" data-act="telaCheia">🖼 Tela cheia p/ print</button></div>${sheet.volta?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="voltaImg">‹ Voltar ao comparativo</button>`:""}<button class="btn ghost" style="width:100%;margin-top:8px" data-act="fecharSheet">Fechar</button>`;
   else if(sheet.t==="merge")h=shMerge();
   else if(sheet.t==="balanco")h=`<h3>BALANÇO DO DIA</h3><p class="muted" style="margin:0 0 8px">Gera uma imagem com o ranking do dia, os destaques e todas as mesas jogadas na data escolhida, até agora.</p><label class="f" for="balDia">Dia</label><input type="date" id="balDia" value="${esc(sheet.dia)}" style="width:100%;padding:11px 12px;border:1.5px solid var(--ln);border-radius:10px;min-height:46px"><div class="row" style="margin-top:14px"><button class="btn ghost grow" data-act="fecharSheet">Cancelar</button><button class="btn gold grow" data-act="gerarBalanco">GERAR</button></div>`;
   else if(sheet.t==="novoLust")h=shNovoLust();
@@ -844,6 +844,8 @@ document.addEventListener("click",async e=>{
   if(el.dataset.jogar){jogarCamp(el.dataset.jogar);return;}
   if(el.dataset.ren){const [col,id]=el.dataset.ren.split(":");if(col==="jogadores"&&id===PRESIDENTE_ID&&!admin){toast("Só o Presidente pode alterar este nome (Modo presidente).");return;}const o=byId(col,id);openSheet({t:"renomear",col,id,nome:o?o.nome:""});return;}
   const a=el.dataset.act;
+  if(a==="imgComp"&&sheet&&sheet.t==="comp"){imgComparativo(sheet.a,sheet.b);return;}
+  if(a==="voltaImg"&&sheet&&sheet.volta){openSheet(sheet.volta);return;}
   if(a==="ligaCmp"){ligaCmp=ligaCmp?null:[];render();return;}
   if(a==="comparar"){const top=stats().filter(x=>x.mesas).sort(ordemCamp).map(x=>x.id);const A=el.dataset.cid||top[0];return openSheet({t:"comp",a:A,b:top.find(i=>i!==A)||"",per:"mes"});}
   if(a&&a.startsWith("cper_")&&sheet&&sheet.t==="comp"){sheet.per=a.slice(5);return keepScroll();}
@@ -1662,30 +1664,122 @@ function h2h(a,b,ini,fim){const r={contra:{J:0,Va:0,Vb:0,ult:[]},juntos:{J:0,V:0
     else{r.contra.J+=nJ;r.contra.Va+=vL(La);r.contra.Vb+=vL(Lb);r.contra.ult.push({p,st,La,Lb});}}
   r.contra.ult.sort((x,y)=>y.p.criadoEm-x.p.criadoEm);return r;}
 // Explica, pela ordem oficial de classificação (ordL), por que um está acima do outro no Brasileirão
+function porqueDados(ia,ib){
+  const L=ligaMes(0);if(!L)return null;const xa=L.todos.find(x=>x.id===ia),xb=L.todos.find(x=>x.id===ib);if(!xa||!xb)return null;
+  const [c,d]=xa.pos<xb.pos?[xa,xb]:[xb,xa];const nc=nomeJog(c.id),nd=nomeJog(d.id);const G=L.Gd;const f=v=>v==null?"–":fmtMed(v);
+  let motivo="",prov=false,crit="";
+  if(c.serie!==d.serie){crit="série";motivo=`${nc} está na Série ${c.serie} e ${nd} na Série ${d.serie}. A Série A vem sempre antes, qualquer que seja a média.`;}
+  else if(c.q!==d.q){crit="mínimo de dias";motivo=`${nc} já tem os ${LIGA_DIAS} dias mínimos e ${nd} ainda não (${d.nd} de ${LIGA_DIAS}). Quem tem o mínimo fica à frente.`;}
+  else{const CR=[["média",x=>x.nota??-99,f],["vitórias no mês",x=>x.vitorias||0,String],["batidas especiais",x=>x.espN||0,String],["batidas simples",x=>x.secN||0,String],["menos infrações",x=>-(x.infTot||0),v=>String(-v)],["dias jogados",x=>x.nd||0,String]];
+    const k=CR.findIndex(([,g])=>g(c)!==g(d));
+    if(k===0){crit="média";motivo=`${nc} tem média maior: ${f(c.nota)} contra ${f(d.nota)} (diferença de ${f(c.nota-d.nota)}).`;}
+    else if(k>0){const [lab,g,fm]=CR[k];crit=lab;motivo=`As médias empatam em ${f(c.nota)}. Pelo desempate (vitórias → especiais → simples → menos infrações → dias), decidiu ${lab}: ${nc} ${fm(g(c))} × ${fm(g(d))} ${nd}.`;}
+    else{crit="ordem alfabética";motivo="Empate em todos os critérios; a ordem fica alfabética.";}
+    prov=!c.q&&!d.q;}
+  let passa="";
+  if(c.serie===d.serie&&c.q===d.q&&c.nota!=null){const nt=notaPara(d,G,c.nota+0.005);const r=receita(nt,mediaMesasDia(d));
+    passa=`Para ${nd} passar: se ${nc} não jogar, precisa de nota ${nt<=0?"qualquer":f(nt)} no próximo dia. ${r.ok?"Exemplo: "+r.txt+".":"Em 1 dia não dá: "+r.txt+"."}`;}
+  else if(c.q&&!d.q&&c.serie===d.serie)passa=`Para ${nd} passar: completar ${LIGA_DIAS} dias (faltam ${LIGA_DIAS-d.nd}) e ter média maior que ${f(c.nota)}.`;
+  // de onde vêm os pontos (por mesa no mês) — mostra o que mais pesa na diferença
+  const parte=x=>{const m=x.mesas||0;const bp=x.bp||{};let esp=0,sim=0,pen=0;for(const[k,v]of Object.entries(bp)){if(k==="fechou_chorou")pen+=v;else if(SIMPLES.has(k))sim+=v;else esp+=v;}
+    for(const[k,n]of Object.entries(x.inf||{}))pen+=(PONTOS_INF[k]||0)*n;const vit=(x.vitorias||0)*PONTO_VIT;
+    return {m,vit,esp,sim,pen,tot:vit+esp+sim+pen};};
+  const pc=parte(c),pd=parte(d);const pm=(v,m)=>m?v/m:0;
+  const comps=[["Vitórias (+3 cada)","vit"],["Batidas especiais (bônus)","esp"],["Batidas simples (+1)","sim"],["Infrações e fechou–chorou","pen"]].map(([lab,k])=>({lab,k,c:pm(pc[k],pc.m),d:pm(pd[k],pd.m),dif:pm(pc[k],pc.m)-pm(pd[k],pd.m)}));
+  const aFav=comps.filter(x=>x.dif>0.005).sort((a,b)=>b.dif-a.dif),contra=comps.filter(x=>x.dif<-0.005).sort((a,b)=>a.dif-b.dif);
+  const nm1=x=>x.split(" ")[0];
+  // o dia que mais pesou: na média oficial cada dia vale igual, tenha 2 ou 10 mesas
+  const dd=x=>new Date(x).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+  const ts=[...new Set([...(c.dias||[]),...(d.dias||[])].map(z=>z.d))];let dia=null;
+  for(const t of ts){const a=(c.dias||[]).find(z=>z.d===t),b=(d.dias||[]).find(z=>z.d===t);const v=a&&b?a.n-b.n:null;if(v!=null&&(!dia||Math.abs(v)>Math.abs(dia.v)))dia={t,v,a,b};}
+  let pesaDia=`Na média oficial, cada dia vale igual, tenha ${LIGA_MD} ou 10 mesas.`;
+  if(dia&&Math.abs(dia.v)>0.005)pesaDia+=` O dia que mais pesou foi ${dd(dia.t)}: ${nm1(nc)} ${f(dia.a.n)} × ${f(dia.b.n)} ${nm1(nd)} (${dia.a.pts}÷${dia.a.m} contra ${dia.b.pts}÷${dia.b.m}), a favor de ${dia.v>0?nm1(nc):nm1(nd)}.`;
+  const so=(x,y)=>(x.dias||[]).filter(z=>!(y.dias||[]).some(w=>w.d===z.d)).map(z=>`${dd(z.d)} (${f(z.n)})`);const sc=so(c,d),sd=so(d,c);
+  if(sc.length)pesaDia+=` Só ${nm1(nc)} teve dia válido em ${sc.join(", ")}.`;if(sd.length)pesaDia+=` Só ${nm1(nd)} teve dia válido em ${sd.join(", ")}.`;
+  let pesa=aFav.length?`O que mais pesa a favor de ${nm1(nc)}: ${aFav.map(x=>`${x.lab.split(" (")[0].toLowerCase()} (+${f(x.dif)} pt/mesa)`).join(", ")}.`:"";
+  if(contra.length)pesa+=` A favor de ${nm1(nd)}: ${contra.map(x=>`${x.lab.split(" (")[0].toLowerCase()} (+${f(-x.dif)})`).join(", ")}.`;
+  return {L,c,d,nc,nd,G,f,motivo,prov,crit,passa,comps,pc,pd,pesa,pesaDia};
+}
 function porqueLiga(ia,ib){
-  const L=ligaMes(0);if(!L)return "";const xa=L.todos.find(x=>x.id===ia),xb=L.todos.find(x=>x.id===ib);if(!xa||!xb)return "";
-  const [c,d]=xa.pos<xb.pos?[xa,xb]:[xb,xa];const nc=nomeJog(c.id),nd=nomeJog(d.id);const G=L.Gd;
-  const B=t=>`<b data-patch="1">${esc(t)}</b>`;const f=v=>v==null?"–":fmtMed(v);
-  let motivo="";
-  if(c.serie!==d.serie)motivo=`${B(nc)} está na <b>Série ${c.serie}</b> e ${B(nd)} na <b>Série ${d.serie}</b>. A Série A vem sempre antes, qualquer que seja a média.`;
-  else if(c.q!==d.q)motivo=`${B(nc)} já tem os <b>${LIGA_DIAS} dias</b> mínimos e ${B(nd)} ainda não (${d.nd} de ${LIGA_DIAS}). Quem tem o mínimo fica à frente de quem não tem.`;
-  else{const crit=[["média",x=>x.nota??-99,1,f],["vitórias no mês",x=>x.vitorias||0,1,String],["batidas especiais",x=>x.espN||0,1,String],["batidas simples",x=>x.secN||0,1,String],["infrações (menos é melhor)",x=>x.infTot||0,-1,String],["dias jogados",x=>x.nd||0,1,String]];
-    const k=crit.findIndex(([,g])=>g(c)!==g(d));
-    if(k===0)motivo=`${B(nc)} tem <b>média maior</b>: ${f(c.nota)} contra ${f(d.nota)} (diferença de ${f(c.nota-d.nota)}).`;
-    else if(k>0){const [lab,g,,fm]=crit[k];motivo=`As médias empatam em ${f(c.nota)}. O desempate segue a ordem: vitórias → especiais → simples → menos infrações → dias. Decidiu <b>${lab}</b>: ${B(nc)} ${fm(g(c))} × ${fm(g(d))} ${B(nd)}.`;}
-    else motivo=`Empate em todos os critérios; a ordem fica alfabética.`;
-    if(!c.q&&!d.q)motivo+=` <span class="muted">Nenhum dos dois tem ${LIGA_DIAS} dias ainda: a posição é provisória.</span>`;}
+  const D=porqueDados(ia,ib);if(!D)return "";const {c,d,nc,nd,G,f}=D;
   const conta=x=>{const ds=(x.dias||[]).slice().sort((a,b)=>a.d-b.d);if(!ds.length)return `<div class="muted">${esc(nomeJog(x.id))}: nenhum dia válido ainda (precisa de ${LIGA_MD}+ mesas no dia).</div>`;
     return `<div style="margin:4px 0"><b data-patch="1">${esc(nomeJog(x.id))}</b> · ${x.pos}º<div class="muted" style="font-size:12.5px">Notas: ${ds.map(z=>`${new Date(z.d).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} <b style="color:var(--tx)">${f(z.n)}</b> (${z.pts}÷${z.m})`).join(" · ")}<br>Média = (${f(x.soma)} + ${LIGA_POND}×${f(G)}) ÷ (${x.nd} + ${LIGA_POND}) = <b style="color:var(--tx)">${f(x.nota)}</b></div></div>`;};
-  // o que o de baixo precisa para passar (se o de cima não jogar)
-  let passa="";
-  if(c.serie===d.serie&&c.q===d.q&&c.nota!=null){const alvo=c.nota+0.005;const nt=notaPara(d,G,alvo);const m=mediaMesasDia(d);const r=receita(nt,m);
-    passa=`<p style="margin:8px 0 0">📈 <b>Para ${esc(nd)} passar:</b> se ${esc(nc)} não jogar, precisa de nota ${nt<=0?"qualquer":f(nt)} no próximo dia. ${r.ok?"Exemplo: "+esc(r.txt)+".":"Em 1 dia não dá: "+esc(r.txt)+"."}</p>`;}
-  else if(c.q&&!d.q&&c.serie===d.serie)passa=`<p style="margin:8px 0 0">📈 <b>Para ${esc(nd)} passar:</b> primeiro completar ${LIGA_DIAS} dias (faltam ${LIGA_DIAS-d.nd}) e então ter média maior que ${f(c.nota)}.</p>`;
+  const tab=`<table class="tb" style="margin:6px 0"><thead><tr><th style="text-align:left">Pontos por mesa</th><th>${esc(nc.split(" ")[0])}</th><th>${esc(nd.split(" ")[0])}</th></tr></thead><tbody>${D.comps.map(x=>`<tr><td class="n" style="font-weight:600">${esc(x.lab)}</td><td style="${x.dif>0.005?"color:var(--gd);font-weight:800":""}">${f(x.c)}</td><td style="${x.dif<-0.005?"color:var(--tc);font-weight:800":""}">${f(x.d)}</td></tr>`).join("")}<tr><td class="n">Total (pts ÷ mesas no mês)</td><td><b>${f(D.pc.m?D.pc.tot/D.pc.m:0)}</b></td><td><b>${f(D.pd.m?D.pd.tot/D.pd.m:0)}</b></td></tr></tbody></table>`;
   return `<div class="card" style="padding:10px 12px;margin-bottom:10px;border-left:5px solid #2F5A6B">
     <div class="grp" style="color:#2F5A6B;margin-top:0">🇧🇷 POR QUE ${esc(nc.split(" ")[0].toUpperCase())} ESTÁ ACIMA NO BRASILEIRÃO</div>
-    <p style="margin:6px 0">${motivo}</p>${conta(c)}${conta(d)}${passa}
+    <p style="margin:6px 0"><span data-patch="1">${esc(D.motivo)}</span>${D.prov?` <span class="muted">Nenhum dos dois tem ${LIGA_DIAS} dias ainda: a posição é provisória.</span>`:""}</p>
+    ${D.passa?`<p style="margin:6px 0">📈 <span data-patch="1">${esc(D.passa)}</span></p>`:""}
+    <div class="grp" style="color:#2F5A6B">O QUE MAIS PESA</div><p style="margin:4px 0" data-patch="1">📅 ${esc(D.pesaDia)}</p>${D.pesa?`<p style="margin:4px 0" data-patch="1">🎯 ${esc(D.pesa)}</p>`:""}${tab}
+    <p class="muted" style="font-size:12px;margin:0 0 6px">A média oficial é feita dia a dia (nota de cada dia) e soma o bônus do grupo; a tabela acima mostra de onde vêm os pontos.</p>
+    <details><summary style="cursor:pointer;color:#2F5A6B;font-weight:700">Ver a conta dia a dia</summary>${conta(c)}${conta(d)}</details>
+    <button class="btn sm" style="width:100%;margin-top:10px;background:#2F5A6B" data-act="imgComp">📷 Compartilhar em imagem (9:16)</button>
     <p class="muted" style="font-size:12px;margin:8px 0 0">Ordem oficial: série → mínimo de ${LIGA_DIAS} dias → média → vitórias → especiais → simples → menos infrações → dias. ${f(G)} é a nota média do grupo.</p></div>`;
+}
+function wrapTxt(g,t,max){const out=[];let ln="";for(const w of String(t).split(/\s+/)){const tt=ln?ln+" "+w:w;if(g.measureText(tt).width>max&&ln){out.push(ln);ln=w;}else ln=tt;}if(ln)out.push(ln);return out;}
+async function imgComparativo(ia,ib){
+  const D=porqueDados(ia,ib);if(!D){toast("Os dois precisam estar no Brasileirão deste mês.");return;}
+  try{await document.fonts.ready;}catch(e){}await carregaEscudos();
+  const {c,d,nc,nd,G,f,L}=D;const W=1080,c0=document.createElement("canvas");c0.width=W;c0.height=4000;const g=c0.getContext("2d");
+  const GD="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",PN="#F2E8D8",TC="#A84B2A",TX="#15291F",MU="#5F5646",PT="#2F5A6B";
+  g.fillStyle=PN;g.fillRect(0,0,W,4000);g.fillStyle=GD;g.fillRect(0,0,W,170);g.fillStyle=GO;g.fillRect(0,170,W,5);
+  const selo=document.querySelector("header img");
+  if(selo&&selo.complete){g.save();g.beginPath();g.arc(96,86,56,0,Math.PI*2);g.fillStyle=IV;g.fill();g.lineWidth=4;g.strokeStyle=GL;g.stroke();g.clip();g.drawImage(selo,42,32,108,108);g.restore();}
+  g.fillStyle=GL;g.font="600 20px Montserrat, sans-serif";g.fillText("D O M I N Ó   S E O S P",178,58);
+  g.fillStyle=IV;g.font="700 46px Cinzel, Georgia, serif";g.fillText("COMPARATIVO",174,108);
+  g.fillStyle="#EADFC8";g.font="400 23px 'Source Sans 3', sans-serif";g.fillText(`Brasileirão${L.abertura?" · Abertura":""} · ${L.w.nome} · ${new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}`,178,146);
+  let y=204;
+  const titulo=(t,cor)=>{y+=24;g.fillStyle=cor;g.font="700 19px Montserrat, sans-serif";g.fillText(t.split("").join(" "),44,y);g.fillRect(44,y+10,W-88,2);y+=34;};
+  // duelo
+  const CW=(W-88-80)/2;
+  [[c,nc,GD,44],[d,nd,TC,44+CW+80]].forEach(([x,n,cor,x0])=>{rr(g,x0,y,CW,330,18);g.fillStyle=IV;g.fill();g.fillStyle=cor;g.fillRect(x0,y,CW,8);
+    drawEsc(g,x.id,x0+CW/2,y+100,150);g.textAlign="center";g.fillStyle=TX;g.font="700 32px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,n,CW-30),x0+CW/2,y+214);
+    g.fillStyle=cor;g.font="800 52px Montserrat, sans-serif";g.fillText(f(x.nota),x0+CW/2,y+272);
+    g.fillStyle=MU;g.font="600 20px Montserrat, sans-serif";g.fillText(`${x.pos}º · SÉRIE ${x.serie} · ${x.nd} DIA(S)${x.q?"":"*"} · ${x.mesas} MESAS`,x0+CW/2,y+310);g.textAlign="left";});
+  g.beginPath();g.arc(W/2,y+165,34,0,Math.PI*2);g.fillStyle=GO;g.fill();g.fillStyle=IV;g.textAlign="center";g.font="800 30px Montserrat, sans-serif";g.fillText("×",W/2,y+176);g.textAlign="left";
+  y+=352;
+  // por quê
+  titulo(`POR QUE ${nc.split(" ")[0].toUpperCase()} ESTÁ ACIMA`,PT);
+  g.font="600 28px 'Source Sans 3', sans-serif";const l1=wrapTxt(g,D.motivo+(D.prov?" Posição provisória: ninguém tem "+LIGA_DIAS+" dias ainda.":""),W-140);
+  g.font="400 24px 'Source Sans 3', sans-serif";const l2=D.passa?wrapTxt(g,D.passa,W-140):[];
+  const hb=24+l1.length*36+(l2.length?14+l2.length*31:0)+18;rr(g,44,y,W-88,hb,14);g.fillStyle=IV;g.fill();g.fillStyle=PT;g.fillRect(44,y,8,hb);
+  let yy=y+44;g.fillStyle=TX;g.font="600 28px 'Source Sans 3', sans-serif";l1.forEach(t=>{g.fillText(t,74,yy);yy+=36;});
+  if(l2.length){yy+=10;g.fillStyle=PT;g.font="400 24px 'Source Sans 3', sans-serif";l2.forEach(t=>{g.fillText(t,74,yy);yy+=31;});}
+  y+=hb+12;
+  // o que mais pesa
+  titulo("O QUE MAIS PESA · PONTOS POR MESA NO MÊS",GD);
+  g.fillStyle=MU;g.font="700 16px Montserrat, sans-serif";g.textAlign="center";g.fillText(nc.split(" ")[0].toUpperCase(),590,y);g.fillText(nd.split(" ")[0].toUpperCase(),990,y);g.fillText("DIFERENÇA",800,y);g.textAlign="left";y+=12;
+  const mxD=Math.max(0.01,...D.comps.map(x=>Math.abs(x.c-x.d)));const fs=v=>f(v).replace("-","−");
+  const rows=[...D.comps,{lab:"Total (pts ÷ mesas)",c:D.pc.m?D.pc.tot/D.pc.m:0,d:D.pd.m?D.pd.tot/D.pd.m:0,tot:true}];
+  rows.forEach((x,k)=>{const dif=x.c-x.d;rr(g,44,y,W-88,52,10);g.fillStyle=x.tot?"#E9DEC7":k%2?PN:IV;g.fill();
+    g.fillStyle=TX;g.font=(x.tot?"800 ":"600 ")+"23px 'Source Sans 3', sans-serif";g.fillText(x.lab,66,y+34);
+    g.textAlign="center";g.font="800 25px Montserrat, sans-serif";g.fillStyle=dif>0.005?GD:TX;g.fillText(fs(x.c),590,y+35);g.fillStyle=dif<-0.005?TC:TX;g.fillText(fs(x.d),990,y+35);
+    if(!x.tot){g.fillStyle="#CDBF9F";g.fillRect(799,y+10,2,32);
+      if(Math.abs(dif)>0.005){const bw=Math.max(14,70*Math.abs(dif)/mxD);g.fillStyle=dif>0?GD:TC;rr(g,dif>0?800-bw:801,y+18,bw,16,8);g.fill();
+        g.font="700 15px Montserrat, sans-serif";g.textAlign=dif>0?"right":"left";g.fillText("+"+f(Math.abs(dif)),dif>0?800-bw-8:809+bw,y+32);}}
+    g.textAlign="left";y+=58;});
+  y+=6;g.fillStyle=TX;g.font="600 24px 'Source Sans 3', sans-serif";wrapTxt(g,D.pesaDia,W-100).forEach(t=>{g.fillText(t,48,y+20);y+=31;});
+  if(D.pesa){y+=4;g.font="400 22px 'Source Sans 3', sans-serif";wrapTxt(g,D.pesa,W-100).forEach(t=>{g.fillText(t,48,y+20);y+=29;});}
+  g.fillStyle=MU;g.font="400 18px 'Source Sans 3', sans-serif";g.fillText(`A média oficial é dia a dia: (soma das notas + ${LIGA_POND}×${f(G)}) ÷ (dias + ${LIGA_POND}). ${f(G)} = nota média do grupo.`,48,y+18);y+=36;
+  // notas dia a dia
+  const dts=[...new Set([...(c.dias||[]),...(d.dias||[])].map(z=>z.d))].sort((a,b)=>a-b);
+  if(dts.length){titulo("NOTAS DE CADA DIA",GD);const per=6,DW=(W-88-(per-1)*10)/per,DH=112;
+    dts.forEach((t,k)=>{const x0=44+(k%per)*(DW+10),y0=y+Math.floor(k/per)*(DH+10);rr(g,x0,y0,DW,DH,12);g.fillStyle=IV;g.fill();
+      const zc=(c.dias||[]).find(z=>z.d===t),zd=(d.dias||[]).find(z=>z.d===t);g.textAlign="center";g.fillStyle=MU;g.font="700 17px Montserrat, sans-serif";g.fillText(new Date(t).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}),x0+DW/2,y0+26);
+      const vc=zc?zc.n:null,vd=zd?zd.n:null;g.font="800 27px Montserrat, sans-serif";g.fillStyle=vc!=null&&(vd==null||vc>vd)?GD:"#9A8F7A";g.fillText(vc==null?"–":f(vc),x0+DW/2,y0+62);
+      g.fillStyle=vd!=null&&(vc==null||vd>vc)?TC:"#9A8F7A";g.fillText(vd==null?"–":f(vd),x0+DW/2,y0+97);g.textAlign="left";});
+    y+=Math.ceil(dts.length/per)*(DH+10)+4;g.fillStyle=MU;g.font="400 18px 'Source Sans 3', sans-serif";g.fillText(`Em cima: ${nc} · embaixo: ${nd}. “–”: não jogou ${LIGA_MD}+ mesas no dia.`,48,y+14);y+=30;}
+  // confronto direto
+  const H=h2h(c.id,d.id,L.w.ini,L.w.fim);titulo("CONFRONTO DIRETO NO MÊS",GD);
+  rr(g,44,y,W-88,92,14);g.fillStyle=IV;g.fill();g.textAlign="center";
+  if(H.contra.J){g.fillStyle=GD;g.font="800 50px Montserrat, sans-serif";g.fillText(String(H.contra.Va),300,y+62);g.fillStyle=TC;g.fillText(String(H.contra.Vb),780,y+62);
+    g.fillStyle=MU;g.font="600 22px 'Source Sans 3', sans-serif";g.fillText(`${H.contra.J} mesa(s) um contra o outro`,540,y+44);g.fillText(H.juntos.J?`juntos: ${H.juntos.J} mesa(s) · ${H.juntos.V}V ${H.juntos.D}D`:"ainda não jogaram juntos",540,y+74);}
+  else{g.fillStyle=MU;g.font="600 24px 'Source Sans 3', sans-serif";g.fillText("Ainda não se enfrentaram neste mês.",540,y+56);}
+  g.textAlign="left";y+=112;
+  y+=8;g.fillStyle=GO;g.fillRect(40,y,W-80,2);g.fillStyle=MU;g.font="400 18px 'Source Sans 3', sans-serif";g.fillText("Placar Oficial · Lei nº 0608/2026",50,y+34);
+  g.textAlign="right";g.fillStyle=GO;g.font="700 22px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-50,y+34);g.textAlign="left";
+  const Ht=Math.max(1920,y+64);const out=document.createElement("canvas");out.width=W;out.height=Ht;const o=out.getContext("2d");o.fillStyle=PN;o.fillRect(0,0,W,Ht);o.drawImage(c0,0,0);o.strokeStyle=GO;o.lineWidth=3;o.strokeRect(16,16,W-32,Ht-32);
+  imgBlob=await new Promise(r=>out.toBlob(r,"image/png"));
+  const volta={...sheet};openSheet({t:"img",url:out.toDataURL("image/png"),titulo:"COMPARATIVO",volta});
 }
 function shComparar(){
   const s=sheet;const J=[...cache.jogadores].sort((x,y)=>x.nome.localeCompare(y.nome,"pt-BR"));
