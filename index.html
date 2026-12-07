@@ -495,14 +495,28 @@ function nomesDupla(d){const n=[nomeJog(d.j1),nomeJog(d.j2)].filter(Boolean);ret
 function dnFix(d,def){if(!d)return d;const n=(d.j1||d.j2)?nomesDupla(d):(d.nome||def);return n===d.nome?d:{...d,nome:n};}
 // Correções oficiais da Presidência: lances que aconteceram e não foram lançados. Aplicadas na leitura (o banco não é alterado);
 // não duplicam se o lance já existir na mesa.
+// Mesas lançadas separadas que foram UM jogo contínuo sem fila: os lances de "de" passam para "para" (lados invertidos se preciso) e "de" sai das listas.
+const UNIOES=[
+  {de:"mxdfdoouilcxqg",para:"mxdftjb1wx7sab",inverter:true,nota:"07/12: as mesas das 12:28 e das 12:40 foram um jogo contínuo sem fila (mesmas duplas); os pontos 3/5 seguem de uma para a outra."}
+];
+// Jogadores excluídos por ordem do Presidente (cadastro indevido, sem nenhum lance válido)
+const JOG_EXCLUIDOS=["mx7r64wfj13wqc"]; // "Indução ao erro", 07/12/2026
 const CORRECOES=[
   {partida:"mxdftjb1wx7sab",ev:{k:"infr",tipo:"gato",lado:"B",jog:"mwnsq39paphyu5",t:1796658910400,por:"Presidente · correção oficial 07/12/2026",oficial:true},
    nota:"07/12: Mateus Soneca colou gato; a partida continuou e Yago do feche bateu de buchada. Contam as duas peças."}
 ];
-function aplicaCorrecoes(){if(!CORRECOES.length)return;
+function aplicaCorrecoes(){
+  if(JOG_EXCLUIDOS.length)cache.jogadores=cache.jogadores.filter(j=>!JOG_EXCLUIDOS.includes(j.id));
+  for(const u of UNIOES){const de=cache.partidas.find(p=>p.id===u.de),pa=cache.partidas.find(p=>p.id===u.para);if(!de||!pa)continue;
+    const k=e=>[e.t,e.k,e.tipo,e.jog].join("|");const tem=new Set((pa.eventos||[]).map(k));
+    const novos=(de.eventos||[]).map(e=>u.inverter?{...e,lado:e.lado==="A"?"B":"A"}:e).filter(e=>!tem.has(k(e)));
+    const ev=[...novos,...(pa.eventos||[])].sort((a,b)=>(a.t||0)-(b.t||0));
+    cache.partidas=cache.partidas.filter(p=>p.id!==u.de).map(p=>p.id!==u.para?p:{...p,criadoEm:Math.min(p.criadoEm,de.criadoEm),eventos:ev,uniao:u.nota});}
+  if(!CORRECOES.length)return;
   cache.partidas=cache.partidas.map(p=>{const cs=CORRECOES.filter(c=>c.partida===p.id);if(!cs.length)return p;let ev=[...(p.eventos||[])];
     for(const c of cs){if(ev.some(e=>e.k===c.ev.k&&e.tipo===c.ev.tipo&&e.jog===c.ev.jog))continue;ev.push(c.ev);}
-    ev.sort((a,b)=>(a.t||0)-(b.t||0));return ev.length===(p.eventos||[]).length?p:{...p,eventos:ev,correcao:cs.map(c=>c.nota).join(" ")};});}
+    ev.sort((a,b)=>(a.t||0)-(b.t||0));return ev.length===(p.eventos||[]).length?p:{...p,eventos:ev,correcao:cs.map(c=>c.nota).join(" ")};});
+  sortCache("partidas");}
 function normalizar(){
   aplicaCorrecoes();
   cache.partidas=cache.partidas.map(p=>{const a=dnFix(p.duplaA,"Dupla A"),b=dnFix(p.duplaB,"Dupla B");return a===p.duplaA&&b===p.duplaB?p:{...p,duplaA:a,duplaB:b};});
@@ -658,6 +672,7 @@ function vPartida(p){
   if(admin)h+=`<button class="btn tc sm" data-act="delMesa">🗑 Excluir mesa</button>`;
   if(admin&&!p.campId)h+=`<button class="btn ghost sm" data-act="trocaModo">🔁 Mudar para ${p.modo==="semfila"?"com fila":"sem fila"}</button>`;
   h+=`</div>`;
+  if(p.uniao)h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">🔗 Mesas unidas: ${esc(p.uniao)}</p>`;
   if(p.correcao)h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">📌 Correção oficial: ${esc(p.correcao)}</p>`;
   if((p.trocasModo||[]).length){const t=p.trocasModo[p.trocasModo.length-1];h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">🔁 Modo corrigido de ${t.de==="semfila"?"sem fila":"com fila"} para ${t.para==="semfila"?"sem fila":"com fila"} em ${fmtData(t.em)} · ${esc(t.por||"Presidente")}</p>`;}
   const evs=(p.eventos||[]);
@@ -2537,10 +2552,10 @@ async function imgBalanco(dia){
     g.fillText(txtFit(g,l.nomes.map((n,i)=>`${prim(n)} ${stl.tot[i]}`).join(" · "),W-330),62,y+35);g.textAlign="right";g.fillStyle=GO;g.font="700 20px Montserrat, sans-serif";g.fillText(stl.lider!=null?"🏆 "+prim(l.nomes[stl.lider]):"",W-62,y+35);g.textAlign="left";y+=62;});y+=6;}
   // aviso: lances que valem 2 peças no sem fila
   const DUAS=[];mesas.forEach((p,k)=>{if(p.modo!=="semfila")return;(p.eventos||[]).forEach(e=>{const d=e.k==="batida"?BATIDAS[e.tipo]:null;if((d&&d.pecasSF===2)||(e.k==="infr"&&e.tipo==="passar"))DUAS.push(`${e.jog?curto(e.jog):"—"} (${d?d.nome.toLowerCase():"passar com pedra"}, ${k+1}ª mesa)`);});});
-  const CORR=mesas.filter(p=>p.correcao);
+  const CORR=mesas.filter(p=>p.correcao||p.uniao);
   if(DUAS.length||CORR.length){y+=6;g.fillStyle=MU;g.font="400 17px 'Source Sans 3', sans-serif";
     const avisos=[];if(DUAS.length)avisos.push(`⚠ Sem fila: lances de 2 peças valem 2 peças só no placar da mesa e neste balanço (peças, placares e destaques): ${listaNomes(DUAS)}. No campeonato e no ranking, cada lance conta normalmente (1 vitória, pontos da tabela).`);
-    CORR.forEach(p=>avisos.push(`📌 Correção oficial: ${p.correcao}`));
+    CORR.forEach(p=>{if(p.uniao)avisos.push(`🔗 Mesas unidas: ${p.uniao}`);if(p.correcao)avisos.push(`📌 Correção oficial: ${p.correcao}`);});
     for(const a of avisos)for(const t of wrapTxt(g,a,W-100)){g.fillText(t,50,y+16);y+=24;}y+=10;}
   y+=8;g.fillStyle=GO;g.fillRect(40,y,W-80,2);
   g.fillStyle=MU;g.font="400 18px 'Source Sans 3', sans-serif";g.fillText("Placar Oficial · Lei nº 0608/2026 · Decreto nº 001/2026",50,y+34);
@@ -2586,7 +2601,7 @@ function vRegras(){
   <p><b>Pontos do campeonato (PTS)</b> — o que soma nas tabelas (mesa vencida +${PONTO_VIT}, batidas e bônus das especiais, infrações). Não se confunde com os pontos 3 e 5 da mesa.</p>
   <p><b>Média ponderada</b> — (pontos + ${PESO_POND} × média do grupo) ÷ (mesas + ${PESO_POND}), usada na Libertadores.</p></div>
   <details class="card rg"><summary>🁢 Como se ganha a mesa (Arts. 3º a 8º e 21)</summary><div class="rules"><p>1ª vitória simples = <b>3 pontos</b> · 2ª = <b>5 pontos</b> · 3ª = <b>1 peça</b>. Vitória direta = <b>1 peça na hora</b>. <b>Fechou–Chorou</b>: a peça vai para a dupla adversária.</p><p>Com 3×3, ou depois de um fechamento forçado, a próxima rodada é <b>decisiva</b>, com saída na bucha de ás.</p></div></details>
-  <details class="card rg"><summary>🔁 Sem fila (Art. 9º)</summary><div class="rules"><p>Sem ninguém esperando e sem “zerou”, conta-se em peças: Lasquinez 1, preso 2, Buchada 1, dobrada 2, Fechamento 1, Fechou–Chorou 2 (para o adversário), Folgando bucha 1. Vitórias simples seguem 3 → 5 → 1 peça. A mesa só termina quando alguém encerra; vence quem tiver mais peças.</p></div></details>
+  <details class="card rg"><summary>🔁 Sem fila (Art. 9º)</summary><div class="rules"><p>Sem ninguém esperando e sem “zerou”, conta-se em peças: Lasquinez 1, preso 2, Buchada 1, dobrada 2, Fechamento 1, Fechou–Chorou 2 (para o adversário), Folgando bucha 1. Vitórias simples seguem 3 → 5 → 1 peça. A mesa só termina quando alguém encerra; vence quem tiver mais peças. <b>Mesa encerrada empatada</b> fica sem vencedor de mesa; as peças contam normalmente no campeonato.</p><p><b>Lances de 2 peças</b> (lasquinez preso, buchada dobrada, Fechou–Chorou para o adversário e passar com pedra na mão): valem <b>2 peças no placar da mesa e no Balanço do Dia</b>, com aviso no rodapé do balanço. No <b>campeonato e no ranking</b> contam normalmente: <b>1 vitória</b>, com os pontos da tabela. (Regra de 07/12/2026.)</p></div></details>
   <details class="card rg"><summary>➕ Regras complementares (18/11/2026)</summary><div class="rules">
   <p><b>1. Vitória direta com pontos na mesa:</b> com o placar em 3×0, 3×3, 5×3, 3×5, 5×5 ou qualquer outro de batida seca, quem bater com vitória direta (Lasquinez, Lasquinez preso, Buchada, Buchada dobrada, Fechou com menor ponto, Fechou–Chorou) ganha a peça, e <b>os pontos das duas duplas continuam</b>.</p>
   <p><b>2. Passar com pedra na mão:</b> sem fila, vale <b>2 peças</b> para a dupla adversária. Com fila, continua valendo 1 peça e encerra a mesa.</p>
