@@ -645,7 +645,9 @@ function vPartida(p){
   if(ativa&&!st.winner)h+=`<button class="btn ghost sm" data-act="encerrar">Encerrar mesa</button>`;
   if((p.eventos||[]).length)h+=`<button class="btn gold sm" data-act="imgMesa">📷 Compartilhar resultado</button>`;
   if(admin)h+=`<button class="btn tc sm" data-act="delMesa">🗑 Excluir mesa</button>`;
+  if(admin&&!p.campId)h+=`<button class="btn ghost sm" data-act="trocaModo">🔁 Mudar para ${p.modo==="semfila"?"com fila":"sem fila"}</button>`;
   h+=`</div>`;
+  if((p.trocasModo||[]).length){const t=p.trocasModo[p.trocasModo.length-1];h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">🔁 Modo corrigido de ${t.de==="semfila"?"sem fila":"com fila"} para ${t.para==="semfila"?"sem fila":"com fila"} em ${fmtData(t.em)} · ${esc(t.por||"Presidente")}</p>`;}
   const evs=(p.eventos||[]);
   h+=`<h2>RODADAS</h2><div class="card">`;
   h+=evs.length?`<ul class="log">${evs.map((e,i)=>{const d=e.k==="batida"?BATIDAS[e.tipo]:INFR[e.tipo];const tr=st.trace[i];const pl=tr?`<br><span class="pill" style="background:#EFE4CC;color:var(--tx);margin-top:4px">${PTS[tr.A.s]}×${PTS[tr.B.s]} pts · ${tr.A.pecas}×${tr.B.pecas} peças${tr.decisiva?" · decisiva":""}${tr.nota==="zera"?" · zerou":""}</span>`:"";const cor=e.k==="infr"?"var(--tc)":e.lado==="A"?"var(--gd)":"var(--tc)";
@@ -751,6 +753,11 @@ async function salvarEvento(){
   toast(`${d.nome} registrado.`);
 }
 const canon=o=>JSON.stringify(o,Object.keys(o||{}).sort());
+// Presidente: corrigir o modo de uma mesa lançada errado (com fila ⇄ sem fila). Os lances ficam iguais; o placar é recalculado.
+async function trocarModo(p,para){const de=p.modo==="semfila"?"semfila":"fila";if(de===para||p.campId)return false;
+  const trocasModo=[...(p.trocasModo||[]),{de,para,em:Date.now(),por:"Presidente"+(autor()?" ("+autor()+")":"")}];
+  await salvarPartida({...p,modo:para,trocasModo});return true;}
+const mesasDoDia=dia=>{const ini=new Date(dia+"T00:00:00-03:00").getTime();return cache.partidas.filter(p=>p.criadoEm>=ini&&p.criadoEm<ini+86400000&&!p.campId).sort((a,b)=>a.criadoEm-b.criadoEm);};
 async function salvarPartida(p){
   const st=computeState(p);
   const out={...p};delete out.id;
@@ -844,6 +851,15 @@ document.addEventListener("click",async e=>{
   if(el.dataset.jogar){jogarCamp(el.dataset.jogar);return;}
   if(el.dataset.ren){const [col,id]=el.dataset.ren.split(":");if(col==="jogadores"&&id===PRESIDENTE_ID&&!admin){toast("Só o Presidente pode alterar este nome (Modo presidente).");return;}const o=byId(col,id);openSheet({t:"renomear",col,id,nome:o?o.nome:""});return;}
   const a=el.dataset.act;
+  if(a==="trocaModo"){if(!admin)return;const p=byId("partidas",curPartida);if(!p)return;const para=p.modo==="semfila"?"fila":"semfila";
+    if(!confirm(`Mudar esta mesa para ${para==="semfila"?"SEM FILA":"COM FILA"}?\n\nOs lances continuam iguais; placar, peças e pontos são recalculados pela regra ${para==="semfila"?"sem fila (Art. 9)":"com fila"}.`))return;
+    trocarModo(p,para).then(ok=>ok&&toast(`Mesa agora ${para==="semfila"?"sem fila":"com fila"}. Placar recalculado.`));return;}
+  if(a==="trocaDia"||a==="trocaDiaVolta"){if(!admin)return;const i=document.getElementById("tmDia");const dia=i&&i.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(dia||"")){toast("Escolha o dia.");return;}
+    const para=a==="trocaDia"?"semfila":"fila";const L=mesasDoDia(dia).filter(p=>(p.modo==="semfila"?"semfila":"fila")!==para);
+    if(!L.length){toast(`Nenhuma mesa ${para==="semfila"?"com fila":"sem fila"} nesse dia.`);return;}
+    const lista=L.map(p=>`${new Date(p.criadoEm).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · ${nomeDuplaLonga(p.duplaA)} × ${nomeDuplaLonga(p.duplaB)}`).join("\n");
+    if(!confirm(`Mudar ${L.length} mesa(s) de ${dia.split("-").reverse().join("/")} para ${para==="semfila"?"SEM FILA":"COM FILA"}?\n\n${lista}\n\nOs lances continuam iguais; placar, peças e pontos são recalculados.`))return;
+    (async()=>{let n=0;for(const p of L)if(await trocarModo(p,para))n++;toast(`${n} mesa(s) agora ${para==="semfila"?"sem fila":"com fila"}.`);})();return;}
   if(a==="imgComp"&&sheet&&sheet.t==="comp"){imgComparativo(sheet.a,sheet.b);return;}
   if(a==="voltaImg"&&sheet&&sheet.volta){openSheet(sheet.volta);return;}
   if(a==="ligaCmp"){ligaCmp=ligaCmp?null:[];render();return;}
@@ -2578,6 +2594,9 @@ function vRegras(){
   <div style="margin-top:8px">${(()=>{const H=historicoExclusoes().slice(0,60);return H.length?H.map(x=>`<div class="hx"><div><b>${esc(x.o)}</b></div>${x.ctx?`<div class="muted">${esc(x.ctx)}</div>`:""}<div class="muted" style="font-size:12px">${x.em?fmtData(x.em):""}${x.por?" · por "+esc(x.por):""}${x.lancou?" · lançado por "+esc(x.lancou):""}</div>${x.mot?`<div style="font-size:13px">Motivo: ${esc(x.mot)}</div>`:""}</div>`).join(""):`<p class="muted">Nada foi excluído ou desfeito.</p>`;})()}</div></details></div>
   <h2>INSTALAR NO CELULAR</h2><div class="card"><p style="margin:0 0 8px">${instalado()?"✔ O placar já está instalado neste celular.":"Instale o placar na tela inicial: abre como aplicativo e <b>funciona sem internet</b> (os lances ficam salvos e sobem quando a conexão voltar)."}</p>${instalado()?"":`<button class="btn gold sm" data-act="instalar">📲 Instalar app</button>`}</div>
   <h2>MODO PRESIDENTE</h2><div class="card">${admin?`<p style="margin:0 0 10px"><b>🔓 Ativo neste aparelho.</b> Aparecem os botões de excluir mesas, jogadas, lustrados, avulsos e torneios, e de juntar jogadores.</p><button class="btn ghost" data-act="adminSair">Sair do modo presidente</button><button class="btn gold sm" style="width:100%;margin-top:10px" data-act="backup">💾 Baixar backup completo (faça todo dia 1º)</button>
+  <div class="gprot"><div class="ex-t">🔁 CORRIGIR MODO DAS MESAS DE UM DIA</div><p class="muted" style="margin:4px 0 8px">Para mesas lançadas no modo errado. Os lances não mudam; placar, peças e pontos são recalculados. Fica registrado em cada mesa. Mesas de torneio não mudam.</p>
+  <label class="f" for="tmDia">Dia</label><input type="date" id="tmDia" value="${new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}" style="width:100%;padding:11px 12px;border:1.5px solid var(--ln);border-radius:10px;min-height:46px">
+  <div class="row" style="margin-top:8px"><button class="btn sm grow" data-act="trocaDia">Todas → Sem fila</button><button class="btn ghost sm grow" data-act="trocaDiaVolta">Todas → Com fila</button></div></div>
   <div class="gprot"><div class="ex-t">🔐 PROTEÇÃO COM GOOGLE</div>${gUser?`<p style="margin:4px 0">Conectado como <b>${esc(gUser.email)}</b>. ${presEmail()===gUser.email?"Este é o e-mail do Presidente.":""}</p><button class="btn ghost sm" data-act="sairGoogle">Desconectar Google</button>
   <details style="margin-top:8px"><summary style="font-weight:700;color:var(--gd);cursor:pointer">Passo a passo para ativar a proteção (uma vez)</summary><div class="rules" style="margin-top:6px">
   <p><b>1.</b> No Firebase (console.firebase.google.com) › projeto <b>domino-seosp</b> › <b>Authentication</b> › <b>Sign-in method</b> › ative <b>Google</b>.</p>
