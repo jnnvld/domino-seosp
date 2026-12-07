@@ -2645,7 +2645,7 @@ function vRegras(){
 {const h=location.hash.slice(1);if(VIEWS.some(x=>x[0]===h))view=h;}
 /* ===================== MANUTENÇÃO ===================== */
 // Para tirar do ar a manutenção: MANUTENCAO=false. O Presidente entra durante a manutenção pelo endereço com ?presidente
-const MANUTENCAO=true;
+const MANUTENCAO=false;
 function presManut(){try{if(/[?&]presidente\b/.test(location.search))sessionStorage.setItem("seospPresManut","1");return sessionStorage.getItem("seospPresManut")==="1";}catch(e){return false;}}
 if(MANUTENCAO&&!presManut()){
   const selo=(document.querySelector("header img")||{}).src||"";
