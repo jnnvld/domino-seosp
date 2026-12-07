@@ -493,7 +493,18 @@ function acharJogador(nome){const n=low(nome);return cache.jogadores.find(j=>low
 function rosterNomes(){const out=[];const add=n=>{if(n&&!out.some(x=>low(x)===low(n)))out.push(n);};for(const r of ROSTER){const j=acharJogador(r);add(j?j.nome:r);}for(const j of cache.jogadores)add(j.nome);return out;}
 function nomesDupla(d){const n=[nomeJog(d.j1),nomeJog(d.j2)].filter(Boolean);return n.length?n.join(" & "):"sem jogadores";}
 function dnFix(d,def){if(!d)return d;const n=(d.j1||d.j2)?nomesDupla(d):(d.nome||def);return n===d.nome?d:{...d,nome:n};}
+// Correções oficiais da Presidência: lances que aconteceram e não foram lançados. Aplicadas na leitura (o banco não é alterado);
+// não duplicam se o lance já existir na mesa.
+const CORRECOES=[
+  {partida:"mxdftjb1wx7sab",ev:{k:"infr",tipo:"gato",lado:"B",jog:"mwnsq39paphyu5",t:1796658910400,por:"Presidente · correção oficial 07/12/2026",oficial:true},
+   nota:"07/12: Mateus Soneca colou gato; a partida continuou e Yago do feche bateu de buchada. Contam as duas peças."}
+];
+function aplicaCorrecoes(){if(!CORRECOES.length)return;
+  cache.partidas=cache.partidas.map(p=>{const cs=CORRECOES.filter(c=>c.partida===p.id);if(!cs.length)return p;let ev=[...(p.eventos||[])];
+    for(const c of cs){if(ev.some(e=>e.k===c.ev.k&&e.tipo===c.ev.tipo&&e.jog===c.ev.jog))continue;ev.push(c.ev);}
+    ev.sort((a,b)=>(a.t||0)-(b.t||0));return ev.length===(p.eventos||[]).length?p:{...p,eventos:ev,correcao:cs.map(c=>c.nota).join(" ")};});}
 function normalizar(){
+  aplicaCorrecoes();
   cache.partidas=cache.partidas.map(p=>{const a=dnFix(p.duplaA,"Dupla A"),b=dnFix(p.duplaB,"Dupla B");return a===p.duplaA&&b===p.duplaB?p:{...p,duplaA:a,duplaB:b};});
   cache.duplas=cache.duplas.map(d=>dnFix(d,d.nome));
   cache.campeonatos=cache.campeonatos.map(c=>{const ds=c.duplas.map(d=>dnFix(d,d.nome));return ds.every((d,i)=>d===c.duplas[i])?c:{...c,duplas:ds};});
@@ -647,6 +658,7 @@ function vPartida(p){
   if(admin)h+=`<button class="btn tc sm" data-act="delMesa">🗑 Excluir mesa</button>`;
   if(admin&&!p.campId)h+=`<button class="btn ghost sm" data-act="trocaModo">🔁 Mudar para ${p.modo==="semfila"?"com fila":"sem fila"}</button>`;
   h+=`</div>`;
+  if(p.correcao)h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">📌 Correção oficial: ${esc(p.correcao)}</p>`;
   if((p.trocasModo||[]).length){const t=p.trocasModo[p.trocasModo.length-1];h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">🔁 Modo corrigido de ${t.de==="semfila"?"sem fila":"com fila"} para ${t.para==="semfila"?"sem fila":"com fila"} em ${fmtData(t.em)} · ${esc(t.por||"Presidente")}</p>`;}
   const evs=(p.eventos||[]);
   h+=`<h2>RODADAS</h2><div class="card">`;
@@ -2523,6 +2535,13 @@ async function imgBalanco(dia){
   y+=Math.ceil(linhas.length/nc)*(MH+8)+12;
   if(lus.length){titulo("LUSTRADO",GD);lus.forEach(l=>{const stl=lustState(l);rr(g,40,y,W-80,54,12);g.fillStyle=IV;g.fill();g.fillStyle=TX;g.font="600 21px 'Source Sans 3', sans-serif";
     g.fillText(txtFit(g,l.nomes.map((n,i)=>`${prim(n)} ${stl.tot[i]}`).join(" · "),W-330),62,y+35);g.textAlign="right";g.fillStyle=GO;g.font="700 20px Montserrat, sans-serif";g.fillText(stl.lider!=null?"🏆 "+prim(l.nomes[stl.lider]):"",W-62,y+35);g.textAlign="left";y+=62;});y+=6;}
+  // aviso: lances que valem 2 peças no sem fila
+  const DUAS=[];mesas.forEach((p,k)=>{if(p.modo!=="semfila")return;(p.eventos||[]).forEach(e=>{const d=e.k==="batida"?BATIDAS[e.tipo]:null;if((d&&d.pecasSF===2)||(e.k==="infr"&&e.tipo==="passar"))DUAS.push(`${e.jog?curto(e.jog):"—"} (${d?d.nome.toLowerCase():"passar com pedra"}, ${k+1}ª mesa)`);});});
+  const CORR=mesas.filter(p=>p.correcao);
+  if(DUAS.length||CORR.length){y+=6;g.fillStyle=MU;g.font="400 17px 'Source Sans 3', sans-serif";
+    const avisos=[];if(DUAS.length)avisos.push(`⚠ Sem fila: lances de 2 peças valem 2 peças só no placar da mesa e neste balanço (peças, placares e destaques): ${listaNomes(DUAS)}. No campeonato e no ranking, cada lance conta normalmente (1 vitória, pontos da tabela).`);
+    CORR.forEach(p=>avisos.push(`📌 Correção oficial: ${p.correcao}`));
+    for(const a of avisos)for(const t of wrapTxt(g,a,W-100)){g.fillText(t,50,y+16);y+=24;}y+=10;}
   y+=8;g.fillStyle=GO;g.fillRect(40,y,W-80,2);
   g.fillStyle=MU;g.font="400 18px 'Source Sans 3', sans-serif";g.fillText("Placar Oficial · Lei nº 0608/2026 · Decreto nº 001/2026",50,y+34);
   g.textAlign="right";g.fillStyle=GO;g.font="700 22px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-50,y+34);g.textAlign="left";
