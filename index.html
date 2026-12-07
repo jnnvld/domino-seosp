@@ -2609,7 +2609,27 @@ function vRegras(){
 
 /* ===================== INÍCIO ===================== */
 {const h=location.hash.slice(1);if(VIEWS.some(x=>x[0]===h))view=h;}
-render();connect();
+/* ===================== MANUTENÇÃO ===================== */
+// Para tirar do ar a manutenção: MANUTENCAO=false. O Presidente entra durante a manutenção pelo endereço com ?presidente
+const MANUTENCAO=true;
+function presManut(){try{if(/[?&]presidente\b/.test(location.search))sessionStorage.setItem("seospPresManut","1");return sessionStorage.getItem("seospPresManut")==="1";}catch(e){return false;}}
+if(MANUTENCAO&&!presManut()){
+  const selo=(document.querySelector("header img")||{}).src||"";
+  document.title="Dominó SEOSP — Em manutenção";
+  document.body.innerHTML=`<div style="min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(130% 100% at 50% 0%,#1F6F54 0%,#0E3B2E 55%,#0A2E24 100%)">
+  <div role="alert" style="max-width:420px;width:100%;background:#F8F1E4;border:3px solid #C9A227;border-radius:22px;padding:28px 22px 24px;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.25)">
+    ${selo?`<img src="${selo}" alt="Selo do Dominó SEOSP" style="width:96px;height:96px;border-radius:50%;background:#F8F1E4;border:3px solid #E0C25A;padding:3px;margin:-70px auto 10px;display:block">`:""}
+    <div style="font:600 12px Montserrat,sans-serif;letter-spacing:4px;color:#7A6111">DOMINÓ SEOSP</div>
+    <h1 style="font:700 30px Cinzel,Georgia,serif;color:#0E3B2E;margin:8px 0 6px;letter-spacing:1px">EM MANUTENÇÃO</h1>
+    <div style="height:3px;width:64px;background:#C9A227;margin:0 auto 16px;border-radius:2px"></div>
+    <p style="font:600 18px 'Source Sans 3',system-ui,sans-serif;color:#15291F;margin:0 0 8px">Site em manutenção.</p>
+    <p style="font:400 16.5px/1.45 'Source Sans 3',system-ui,sans-serif;color:#5F5646;margin:0 0 18px">Estamos ajustando o placar e as tabelas.<br>Voltamos em breve.</p>
+    <p style="font:700 14px Montserrat,sans-serif;color:#A84B2A;margin:0">— Presidência do Dominó SEOSP</p>
+  </div></div>`;
+}else{
+  render();connect();
+  if(MANUTENCAO){const m=document.querySelector("main");if(m)m.insertAdjacentHTML("beforebegin",`<div style="background:#A84B2A;color:#F8F1E4;text-align:center;font:700 13px Montserrat,sans-serif;padding:7px 10px">🔧 SITE EM MANUTENÇÃO · acesso do Presidente (o público vê o aviso)</div>`);}
+}
 </script>
 </body>
 </html>
