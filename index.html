@@ -2418,7 +2418,7 @@ async function imgBalanco(dia){
   const SD={};for(const z of stats(ini,fimD,"liga"))SD[z.id]=z;
   for(const x of Object.values(S)){const z=SD[x.id];x.ptsD=z?z.pts:0;x.mD=z?z.mesas:0;x.nota=x.mD>=LIGA_MD?x.ptsD/x.mD:null;}
   const R=Object.values(S).sort((a,b)=>(b.nota??-99)-(a.nota??-99)||ordV(a,b));
-  const craque=[...R].sort(ordV)[0];const infTop=[...R].sort((a,b)=>b.inf-a.inf)[0];
+  const craque=R[0];// craque = maior nota do dia; empate: vitórias, peças próprias, especiaisconst infTop=[...R].sort((a,b)=>b.inf-a.inf)[0];
   const lideres=f=>{const m=Math.max(0,...R.map(f));return m?{m,quem:R.filter(x=>f(x)===m)}:null;};
   // Uma pessoa não leva os dois selos: fica com o que tiver mais (batidas × derrotas; empate = O Profissional).
   const lideresDe=(f,lista)=>{const m=Math.max(0,...lista.map(f));return m?{m,quem:lista.filter(x=>f(x)===m)}:null;};
