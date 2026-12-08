@@ -501,6 +501,8 @@ const UNIOES=[
   {de:"mxdfdoouilcxqg",para:"mxdftjb1wx7sab",inverter:true,nota:"07/12: as mesas das 12:28 e das 12:40 foram um jogo contínuo sem fila (mesmas duplas); os pontos 3/5 seguem de uma para a outra."}
 ];
 // Jogadores excluídos por ordem do Presidente (cadastro indevido, sem nenhum lance válido)
+// Anulações por ordem do Presidente (mesmo motivo de recurso já deferido)
+const ANULACOES=[{ref:"mxeul1usi4yfmt|1796743731137",placar:"estendido do recurso deferido de Erley Matraca (Deferir 6 × 0)",nota:"08/12: Jonh Profissional recebeu a mesma punição de Erley Matraca, na mesma jogada; anulada pelo mesmo motivo do recurso deferido."}];
 const JOG_EXCLUIDOS=["mx7r64wfj13wqc"]; // "Indução ao erro", 07/12/2026
 const CORRECOES=[
   {partida:"mxdftjb1wx7sab",ev:{k:"infr",tipo:"gato",lado:"B",jog:"mwnsq39paphyu5",t:1796658910400,por:"Presidente · correção oficial 07/12/2026",oficial:true},
@@ -514,7 +516,7 @@ function aplicaCorrecoes(){
     const ev=[...novos,...(pa.eventos||[])].sort((a,b)=>(a.t||0)-(b.t||0));
     cache.partidas=cache.partidas.filter(p=>p.id!==u.de).map(p=>p.id!==u.para?p:{...p,criadoEm:Math.min(p.criadoEm,de.criadoEm),eventos:ev,uniao:u.nota});}
   // Recursos deferidos sobre infração/batida anulam o lance automaticamente (08/12/2026)
-  const AN=new Map();for(const r of cache.recursos||[])if(r.status==="deferido"&&(r.assunto==="infr"||r.assunto==="batida")&&r.ref)AN.set(r.ref,r);
+  const AN=new Map(ANULACOES.map(a=>[a.ref,{placar:a.placar,id:"pres"}]));for(const r of cache.recursos||[])if(r.status==="deferido"&&(r.assunto==="infr"||r.assunto==="batida")&&r.ref)AN.set(r.ref,r);
   if(AN.size){cache.partidas=cache.partidas.map(p=>{const ev=p.eventos||[];const fora=ev.filter(e=>AN.has(p.id+"|"+e.t));if(!fora.length)return p;
       return {...p,eventos:ev.filter(e=>!AN.has(p.id+"|"+e.t)),anulados:[...(p.anulados||[]),...fora.map(e=>({ev:e,rec:AN.get(p.id+"|"+e.t)}))]};});
     cache.avulsos=cache.avulsos.filter(a=>!AN.has("av|"+a.id));}
@@ -2105,7 +2107,8 @@ function ligaMes(off){
   const w=janelaMes(off);const comp=compLiga(off);if(!comp)return null;const k="l"+w.ini;if(_lm.has(k))return _lm.get(k);
   const r=rankLiga(w);const fechado=mesEncerrado(w);
   const conhecidos=new Set([...comp.A,...comp.B,...comp.C]);const novos=r.rows.filter(x=>!conhecidos.has(x.id)).map(x=>x.id);
-  const mk=ids=>ids.map(id=>({...(r.byId[id]||vazioL(id,r.Gd))})).sort(ordL);
+  // Participam da série, mas ficam ocultos na tabela enquanto não jogarem mesa no mês (08/12/2026)
+  const mk=ids=>ids.map(id=>({...(r.byId[id]||vazioL(id,r.Gd))})).filter(x=>(x.mesas||0)>0||(x.nd||0)>0).sort(ordL);
   const abertura=w.ini===LIGA_INI;
   const S={A:mk(abertura?[...comp.A,...novos]:comp.A),B:mk(abertura?comp.B:[...comp.B,...novos]),C:[]};let pos=0;
   for(const s of ["A","B"]){let qi=0;for(const x of S[s]){x.serie=s;x.pos=++pos;
@@ -2678,7 +2681,7 @@ async function imgBalanco(dia){
        g.textAlign="left";});
      y+=nr*(TH+5)+4;
      if(liga){g.font="400 15px 'Source Sans 3', sans-serif";let lx=46;for(const [cor,tx] of [[GO,"campeão"],["#1F6F54","permanece/sobe"],[TC,"cai"],["#CDBF9F","Série B"],[null,"* abaixo do mínimo de dias"],...(Object.keys(MV).length?[[null,"▲▼ hoje"]]:[])]){if(cor){g.fillStyle=cor;g.fillRect(lx,y+4,12,12);lx+=17;}g.fillStyle=MU;g.fillText(tx,lx,y+15);lx+=g.measureText(tx).width+22;}y+=26;}
-     if(semJ.length){g.fillStyle=MU;g.font="400 17px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,`Sem jogos no mês: ${listaNomes(semJ.map(x=>nomeJog(x.id)))}.`,W-92),46,y+12);y+=28;}
+     if(false&&semJ.length){g.fillStyle=MU;g.font="400 17px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,`Sem jogos no mês: ${listaNomes(semJ.map(x=>nomeJog(x.id)))}.`,W-92),46,y+12);y+=28;}
      y+=16;}}
   // infrações (todas)
   const efTxt=f=>{const d=INFR[f.tipo];if(!d)return "";return d.ef==="derrota"?"1 peça ao adversário":d.ef==="simples"?"3 pontos ao adversário":f.tipo==="sorteio"?"perde o sorteio":"sem efeito no placar";};
