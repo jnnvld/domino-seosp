@@ -926,7 +926,9 @@ function shRecursos(){
   let h=`<h3>⚖️ RECURSOS</h3><p class="muted" style="margin:0 0 8px">Conteste mesas, infrações, batidas e outros ocorridos. Decisão por votação: mínimo de 3 pontos; o voto do Presidente vale 2.</p>`;
   h+=`<button class="btn gold" style="width:100%;min-height:52px" data-act="novoRecurso">+ ABRIR RECURSO</button>`;
   if(recursosBloq)h+=`<p class="muted" style="color:#A84B2A">Recursos indisponíveis: o banco ainda não liberou essa função.</p>`;
-  const L=cache.recursos;
+  const ab=sheet.aba||"analise";const cnt=k=>cache.recursos.filter(r=>(r.status||"analise")===k).length;
+  h+=`<div class="row" style="gap:6px;margin-top:10px">${["analise","deferido","indeferido"].map(k=>{const [t,c]=RC_ST[k];const on=ab===k;return `<button class="btn sm grow" style="${on?`background:${c};color:#F8F1E4`:`background:#F8F1E4;color:${c};border:2px solid ${c}`};font-size:12.5px;padding:8px 4px" data-act="rcAba_${k}">${t.replace("Deferido","Deferidos").replace("Indeferido","Indeferidos")} (${cnt(k)})</button>`;}).join("")}</div>`;
+  const L=cache.recursos.filter(r=>(r.status||"analise")===ab);
   h+=L.length?L.map(r=>{const [st,cor]=RC_ST[r.status]||RC_ST.analise;
     let c=`<div class="card" style="margin-top:10px;border-left:5px solid ${cor}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(nomeJog(r.jog))}</b><span style="color:${cor};font-weight:700;font-size:13px">${st}</span></div>
     <div class="muted" style="font-size:12.5px">${fmtDH(r.criadoEm)} · ${esc(RC_ASSUNTOS[r.assunto]||r.assunto)} · ${esc(r.causa)}</div>
@@ -941,7 +943,7 @@ function shRecursos(){
       if(admin)c+=`${(r.votos||{}).PRES?`<p class="muted" style="margin:6px 0 0;font-size:12.5px">Seu voto de Presidente já foi registrado.</p>`:`<div class="row" style="margin-top:6px"><button class="btn grow sm" style="background:#0E3B2E" data-act="rpDef_${r.id}">👍 Presidente (2)</button><button class="btn grow sm" style="background:#A84B2A" data-act="rpInd_${r.id}">👎 Presidente (2)</button></div>`}<textarea id="rd_${r.id}" maxlength="600" style="width:100%;min-height:60px;margin-top:8px;border-radius:10px;border:1.5px solid var(--ln);padding:8px;font:inherit" placeholder="Observação da decisão (opcional)">${esc((sheet.dec||{})[r.id]||"")}</textarea><button class="btn gold" style="width:100%;margin-top:6px" data-act="rcFim_${r.id}">🔨 Encerrar votação</button>`;}
     if(r.decisao)c+=`<p style="margin:8px 0 0;font-size:13.5px;color:${cor}"><b>Decisão:</b> ${esc(r.decisao)}</p>`;
     if(admin)c+=`<button class="btn tc sm" style="margin-top:8px" data-act="rcDel_${r.id}">🗑 Excluir recurso</button>`;
-    return c+`</div>`;}).join(""):`<div class="card empty" style="margin-top:10px">Nenhum recurso aberto.</div>`;
+    return c+`</div>`;}).join(""):`<div class="card empty" style="margin-top:10px">${ab==="analise"?"Nenhum recurso em análise.":ab==="deferido"?"Nenhum recurso deferido.":"Nenhum recurso indeferido."}</div>`;
   h+=`<button class="btn ghost" style="width:100%;margin-top:10px" data-act="fecharSheet">Fechar</button>`;
   return h;}
 
@@ -1066,6 +1068,7 @@ document.addEventListener("click",async e=>{
   if(a==="novoRecurso"){const d=new Date();return openSheet({t:"recurso",rcDia:new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10),volta:{...sheet}});}
   if(a==="enviarRecurso"&&sheet&&sheet.t==="recurso"){enviarRecurso();return;}
   if(a&&a.startsWith("rcDel_")){if(!admin)return;const id=a.slice(6);if(!confirm("Excluir este recurso?"))return;motivoAtual="Excluído pelo Presidente";await del("recursos",id);motivoAtual="";toast("Recurso excluído.");return;}
+  if(a&&a.startsWith("rcAba_")&&sheet&&sheet.t==="recursos"){sheet.aba=a.slice(6);return keepScroll();}
   if(a&&a.startsWith("rcImg_")){imgRecurso(a.slice(6));return;}
   if(a&&a.startsWith("rcFim_")){decidirRecurso(a.slice(6));return;}
   if(a&&(a.startsWith("rvDef_")||a.startsWith("rvInd_"))){const id=a.slice(6);const k=(sheet.rv||{})[id]||(document.getElementById("rv_"+id)||{}).value;if(!k)return toast("Escolha seu nome para votar.");votarRecurso(id,k,a.startsWith("rvDef_")?"def":"ind");return;}
