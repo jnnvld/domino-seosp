@@ -315,7 +315,8 @@ const BATIDAS={
   fechou_chorou:{nome:"Fechou–Chorou",cat:"direta",pecasSF:2,adv:true,art:"7º, IV"},
   seca:{nome:"Batida seca",cat:"simples",art:"8º, I"},
   folgando:{nome:"Fechamento folgando bucha",cat:"simples",pecasSF:1,esp:true,art:"8º, II"},
-  forcado:{nome:"Fechamento forçado",cat:"simples",forcado:true,art:"21"}
+  forcado:{nome:"Fechamento forçado",cat:"simples",forcado:true,art:"21"},
+  forcado_perdeu:{nome:"Fechou forçado e perdeu",cat:"simples",adv:true,art:"21 (08/12/2026)"}
 };
 const INFR={
   passar:{nome:"Passar com pedra na mão",ef:"derrota",art:"22",reg:true},
@@ -746,7 +747,7 @@ function shEvento(){
   <div class="opts">${jogs.map(([l,j],i)=>`<button class="opt ${s.ji===i?"sel":""}" data-ji="${i}" style="border-left:5px solid ${l==="A"?"var(--gd)":"var(--tc)"}"><b>${j?esc(nomeJog(j)):esc(p["dupla"+l].nome)}</b><span style="color:${l==="A"?"var(--gd)":"var(--tc)"}">${j?esc(p["dupla"+l].nome):(p["dupla"+l].j1||p["dupla"+l].j2?"outro jogador":"a dupla")}</span></button>`).join("")}</div>`;
   h+=`<div class="grp" style="color:var(--gd)">2. ${isB?"TIPO DE BATIDA":"TIPO DE INFRAÇÃO"}</div>`;
   if(isB){
-    const g=(cat,tit,cor)=>`<div class="grp" style="color:${cor}">${tit}</div><div class="opts">${Object.entries(BATIDAS).filter(([,d])=>d.cat===cat).map(([k,d])=>`<button class="opt ${s.tipo===k?"sel":""}" data-tipo="${k}"><b>${d.nome}</b><span>${d.adv?"Peça para o adversário":cat==="direta"?(p.modo==="semfila"?(d.pecasSF||1)+" peça(s)":"1 peça na hora"):"3 pontos"}${d.forcado?" + decisiva":""} · Art. ${d.art}</span></button>`).join("")}</div>`;
+    const g=(cat,tit,cor)=>`<div class="grp" style="color:${cor}">${tit}</div><div class="opts">${Object.entries(BATIDAS).filter(([,d])=>d.cat===cat).map(([k,d])=>`<button class="opt ${s.tipo===k?"sel":""}" data-tipo="${k}"><b>${d.nome}</b><span>${d.adv?(cat==="simples"?"Vitória simples para o adversário":"Peça para o adversário"):cat==="direta"?(p.modo==="semfila"?(d.pecasSF||1)+" peça(s)":"1 peça na hora"):"3 pontos"}${d.forcado?" + decisiva":""} · Art. ${d.art}</span></button>`).join("")}</div>`;
     h+=g("direta","VITÓRIA DIRETA","var(--tc)")+g("simples","VITÓRIA SIMPLES","var(--gd)");
   }else{
     h+=`<div class="opts">${Object.entries(INFR).map(([k,d])=>`<button class="opt full ${s.tipo===k?"sel":""}" data-tipo="${k}"><b>${d.nome}</b><span>${EF_TXT[d.ef]}${d.extra?" "+d.extra:""} · Art. ${d.art}</span></button>`).join("")}</div>`;
@@ -757,7 +758,7 @@ function shEvento(){
 function shLance(){
   const p=byId("partidas",curPartida);if(!p)return "";const o=opcoesEvento(p)[sheet.ji];if(!o)return "";
   const [l,j]=o;const quem=j?nomeJog(j):p["dupla"+l].nome;const cor=l==="A"?"var(--gd)":"var(--tc)";
-  const b=(cat,tit,c)=>`<div class="grp" style="color:${c}">${tit}</div><div class="opts">${Object.entries(BATIDAS).filter(([,d])=>d.cat===cat).map(([k,d])=>`<button class="opt" data-lt="batida:${k}"><b>${d.nome}</b><span>${d.adv?"peça p/ adversário":cat==="direta"?(p.modo==="semfila"?(d.pecasSF||1)+" peça(s)":"1 peça"):d.forcado?"3 pts + decisiva":"3 pontos"}</span></button>`).join("")}</div>`;
+  const b=(cat,tit,c)=>`<div class="grp" style="color:${c}">${tit}</div><div class="opts">${Object.entries(BATIDAS).filter(([,d])=>d.cat===cat).map(([k,d])=>`<button class="opt" data-lt="batida:${k}"><b>${d.nome}</b><span>${d.adv?(cat==="simples"?"vit. simples p/ adversário":"peça p/ adversário"):cat==="direta"?(p.modo==="semfila"?(d.pecasSF||1)+" peça(s)":"1 peça"):d.forcado?"3 pts + decisiva":"3 pontos"}</span></button>`).join("")}</div>`;
   return `<div style="border-left:6px solid ${cor};padding-left:10px;margin-bottom:6px"><h3 style="margin:0">${esc(quem)}</h3><span class="muted">${esc(p["dupla"+l].nome)} · toque no que aconteceu (salva na hora)</span></div>
   ${b("simples","VITÓRIA SIMPLES","var(--gd)")}${b("direta","VITÓRIA DIRETA","#9C7D14")}
   <details style="margin-top:8px"><summary class="grp" style="color:var(--tc);cursor:pointer;list-style:none">⚠ INFRAÇÃO ▸</summary><div class="opts">${Object.entries(INFR).map(([k,d])=>`<button class="opt" data-lt="infr:${k}" style="border-color:#E7B9A6"><b>${d.nome}</b><span>${d.ef==="derrota"?(p.modo==="semfila"&&k==="passar"?"2 peças ao adversário":"1 peça ao adversário"):d.ef==="simples"?"3 pts ao adversário":"sem efeito no placar"} · Art. ${d.art}</span></button>`).join("")}</div></details>
@@ -1024,7 +1025,7 @@ function stats(ini=iniPeriodo(),fim=Infinity,modo=false){const soMesas=!!modo;
       if(!em(e.t))return;const x=get(e.jog);
       if(e.k==="batida"){x.b[e.tipo]=(x.b[e.tipo]||0)+1;if(BATIDAS[e.tipo]&&BATIDAS[e.tipo].esp)x.esp++;
         const v=valorBatida(e.tipo,fechou);x.bp=x.bp||{};x.bp[e.tipo]=(x.bp[e.tipo]||0)+v;if(fechou&&SIMPLES.has(e.tipo)){x.fechSec=(x.fechSec||0)+1;x.bf=x.bf||{};x.bf[e.tipo]=(x.bf[e.tipo]||0)+1;}
-        if(e.tipo!=="fechou_chorou"){const D=[p.duplaA,p.duplaB].find(d=>d.j1===e.jog||d.j2===e.jog);const par=D&&(D.j1===e.jog?D.j2:D.j1);if(par){const y=get(par);y.ass=(y.ass||0)+1;}}}
+        if(!(BATIDAS[e.tipo]&&BATIDAS[e.tipo].adv)){const D=[p.duplaA,p.duplaB].find(d=>d.j1===e.jog||d.j2===e.jog);const par=D&&(D.j1===e.jog?D.j2:D.j1);if(par){const y=get(par);y.ass=(y.ass||0)+1;}}}
       else{x.inf[e.tipo]=(x.inf[e.tipo]||0)+1;x.infTot++;if(INFR[e.tipo]&&INFR[e.tipo].adv)x.adv++;}
     });
   }
@@ -1045,7 +1046,7 @@ function stats(ini=iniPeriodo(),fim=Infinity,modo=false){const soMesas=!!modo;
 }
 // Regra de 23/11/2026: vitória de mesa +3 (os dois da dupla); batida simples que NÃO fecha a mesa +1 (fechando, vale só a vitória);
 // especial = bônus +3 (preso/dobrada +4) a quem bateu; Fechou–Chorou −2; assistência só registro. Recalcula todo o histórico.
-const PONTOS_BAT={lasquinez:3,lasq_preso:4,buchada:3,buch_dobrada:4,fechou_menor:3,folgando:1,forcado:1,seca:1,fechou_chorou:-2};
+const PONTOS_BAT={lasquinez:3,lasq_preso:4,buchada:3,buch_dobrada:4,fechou_menor:3,folgando:1,forcado:1,seca:1,fechou_chorou:-2,forcado_perdeu:-1};
 const SIMPLES=new Set(["seca","forcado","folgando"]);
 const valorBatida=(t,fechou)=>SIMPLES.has(t)&&fechou?0:(PONTOS_BAT[t]||0);
 const PONTOS_INF={passar:-3,gato:-3,fingir:-3,fraude:-5,colagem:-2,esqueceu:-2,sinais:-2,sorteio:-1,inducao:-1};
@@ -1725,7 +1726,7 @@ function porqueDados(ia,ib){
     passa=`Para ${nd} passar: se ${nc} não jogar, precisa de nota ${nt<=0?"qualquer":f(nt)} no próximo dia. ${r.ok?"Exemplo: "+r.txt+".":"Em 1 dia não dá: "+r.txt+"."}`;}
   else if(c.q&&!d.q&&c.serie===d.serie)passa=`Para ${nd} passar: completar ${LIGA_DIAS} dias (faltam ${LIGA_DIAS-d.nd}) e ter média maior que ${f(c.nota)}.`;
   // de onde vêm os pontos (por mesa no mês) — mostra o que mais pesa na diferença
-  const parte=x=>{const m=x.mesas||0;const bp=x.bp||{};let esp=0,sim=0,pen=0;for(const[k,v]of Object.entries(bp)){if(k==="fechou_chorou")pen+=v;else if(SIMPLES.has(k))sim+=v;else esp+=v;}
+  const parte=x=>{const m=x.mesas||0;const bp=x.bp||{};let esp=0,sim=0,pen=0;for(const[k,v]of Object.entries(bp)){if(BATIDAS[k]&&BATIDAS[k].adv)pen+=v;else if(SIMPLES.has(k))sim+=v;else esp+=v;}
     for(const[k,n]of Object.entries(x.inf||{}))pen+=(PONTOS_INF[k]||0)*n;const vit=(x.vitorias||0)*PONTO_VIT;
     return {m,vit,esp,sim,pen,tot:vit+esp+sim+pen};};
   const pc=parte(c),pd=parte(d);const pm=(v,m)=>m?v/m:0;
@@ -2237,7 +2238,7 @@ async function imgMensal(final){
 
 /* ===================== RESULTADO DA MESA EM IMAGEM ===================== */
 function txtFit(g,t,max){if(g.measureText(t).width<=max)return t;while(t.length>1&&g.measureText(t+"…").width>max)t=t.slice(0,-1);return t+"…";}
-const ABV={seca:"SECA",buchada:"BUCH",buch_dobrada:"BUCH 2",lasquinez:"LASQ",lasq_preso:"LASQ P",fechou_menor:"FECH",fechou_chorou:"F-CHOR",folgando:"FOLG",forcado:"FORÇ",passar:"PASSOU",gato:"GATO",fingir:"FINGIU",fraude:"FRAUDE",colagem:"COLAG",esqueceu:"ESQUEC",sinais:"SINAL",sorteio:"SORT",inducao:"INDUÇ"};
+const ABV={seca:"SECA",buchada:"BUCH",buch_dobrada:"BUCH 2",lasquinez:"LASQ",lasq_preso:"LASQ P",fechou_menor:"FECH",fechou_chorou:"F-CHOR",folgando:"FOLG",forcado:"FORÇ",forcado_perdeu:"FORÇ P",passar:"PASSOU",gato:"GATO",fingir:"FINGIU",fraude:"FRAUDE",colagem:"COLAG",esqueceu:"ESQUEC",sinais:"SINAL",sorteio:"SORT",inducao:"INDUÇ"};
 function analisarMesa(p,st,win){
   const semFila=p.modo==="semfila";const lose=win?other(win):null;
   const dn=L=>p["dupla"+L].nome;const fr=[];let man="";
@@ -2337,7 +2338,7 @@ async function imgMesa(){
   R.forEach((x,i)=>{
     const items=[];
     for(const [k,t] of Object.entries(x.tipos)){const d=BATIDAS[k];let det=t.adv?"":"";
-      if(d.adv)det=`peça p/ adversário`;else if(t.pec)det=`+${t.pec} ${t.pec===1?"peça":"peças"}`;else if(t.pts)det=`+${t.pts} pts`;else det="";
+      if(d.adv)det=d.cat==="simples"?`vit. simples p/ adversário`:`peça p/ adversário`;else if(t.pec)det=`+${t.pec} ${t.pec===1?"peça":"peças"}`;else if(t.pts)det=`+${t.pts} pts`;else det="";
       items.push({t:`${d.nome} ×${t.n}${det?" · "+det:""}`,bg:d.cat==="direta"?"#F4E6BC":"#DCEBE2",fg:d.cat==="direta"?"#5B4310":GD});}
     for(const [k,t] of Object.entries(x.inf)){const d=INFR[k];items.push({t:`⚠ ${d.nome} ×${t.n}${t.pec?" · −"+t.pec+" p/ adversário":""}`,bg:"#F5D9CC",fg:"#6E2A14"});}
     if(!items.length)items.push({t:"Sem batidas registradas",bg:"#EEE6D3",fg:MU});
@@ -2601,7 +2602,7 @@ function vRegras(){
   <p><b>Rodada decisiva</b> — após 3×3: quem vencer leva a peça (Art. 6º). O fechamento forçado conta como batida simples comum (3 → 5 → peça), conforme decisão do Presidente de 25/11/2026.</p>
   <p><b>Pontos do campeonato (PTS)</b> — o que soma nas tabelas (mesa vencida +${PONTO_VIT}, batidas e bônus das especiais, infrações). Não se confunde com os pontos 3 e 5 da mesa.</p>
   <p><b>Média ponderada</b> — (pontos + ${PESO_POND} × média do grupo) ÷ (mesas + ${PESO_POND}), usada na Libertadores.</p></div>
-  <details class="card rg"><summary>🁢 Como se ganha a mesa (Arts. 3º a 8º e 21)</summary><div class="rules"><p>1ª vitória simples = <b>3 pontos</b> · 2ª = <b>5 pontos</b> · 3ª = <b>1 peça</b>. Vitória direta = <b>1 peça na hora</b>. <b>Fechou–Chorou</b>: a peça vai para a dupla adversária.</p><p>Com 3×3, ou depois de um fechamento forçado, a próxima rodada é <b>decisiva</b>, com saída na bucha de ás.</p></div></details>
+  <details class="card rg"><summary>🁢 Como se ganha a mesa (Arts. 3º a 8º e 21)</summary><div class="rules"><p>1ª vitória simples = <b>3 pontos</b> · 2ª = <b>5 pontos</b> · 3ª = <b>1 peça</b>. Vitória direta = <b>1 peça na hora</b>. <b>Fechou–Chorou</b>: a peça vai para a dupla adversária. <b>Fechou forçado e perdeu</b>: quem fechou forçado e teve mais pontos na mão perde; vale como vitória simples (batida seca) da dupla adversária, e quem fechou leva −1 PTS no campeonato. (Regra de 08/12/2026.)</p><p>Com 3×3, ou depois de um fechamento forçado, a próxima rodada é <b>decisiva</b>, com saída na bucha de ás.</p></div></details>
   <details class="card rg"><summary>🔁 Sem fila (Art. 9º)</summary><div class="rules"><p>Sem ninguém esperando e sem “zerou”, conta-se em peças: Lasquinez 1, preso 2, Buchada 1, dobrada 2, Fechamento 1, Fechou–Chorou 2 (para o adversário), Folgando bucha 1. Vitórias simples seguem 3 → 5 → 1 peça. A mesa só termina quando alguém encerra; vence quem tiver mais peças. <b>Mesa encerrada empatada</b> fica sem vencedor de mesa; as peças contam normalmente no campeonato.</p><p><b>Lances de 2 peças</b> (lasquinez preso, buchada dobrada, Fechou–Chorou para o adversário e passar com pedra na mão): valem <b>2 peças no placar da mesa e no Balanço do Dia</b>, com aviso no rodapé do balanço. No <b>campeonato e no ranking</b> contam normalmente: <b>1 vitória</b>, com os pontos da tabela. (Regra de 07/12/2026.)</p><p><b>Infração de derrota imediata (gato, passar com pedra na mão, fingir, fraude):</b> fecha a peça na hora a favor da dupla adversária. <b>Com fila:</b> a mesa termina, a dupla infratora levanta e dá lugar a outra; os pontos zeram. <b>Sem fila:</b> os pontos continuam, a mão termina e a próxima começa normalmente com a bucha de 1:1. (Regra de 07/12/2026.)</p></div></details>
   <details class="card rg"><summary>➕ Regras complementares (18/11/2026)</summary><div class="rules">
   <p><b>1. Vitória direta com pontos na mesa:</b> com o placar em 3×0, 3×3, 5×3, 3×5, 5×5 ou qualquer outro de batida seca, quem bater com vitória direta (Lasquinez, Lasquinez preso, Buchada, Buchada dobrada, Fechou com menor ponto, Fechou–Chorou) ganha a peça, e <b>os pontos das duas duplas continuam</b>.</p>
