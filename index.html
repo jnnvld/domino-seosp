@@ -1595,13 +1595,21 @@ function cardJog(x,i,lab,fn){
 /* ===================== RANKING EM IMAGEM ===================== */
 let downloadsOk=null,imgBlob=null;
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+// Imagens para compartilhar: sempre 9:16 em alta definição (2160×3840 px).
+const HDS=2;
+function cvHD(w,h){const c=document.createElement("canvas");c.width=w*HDS;c.height=h*HDS;const g=c.getContext("2d");g.scale(HDS,HDS);return [c,g];}
+function fecha916(src,hLog,bg,borda){const W=1080,H=1920;const out=document.createElement("canvas");out.width=W*HDS;out.height=H*HDS;const o=out.getContext("2d");
+  o.scale(HDS,HDS);o.fillStyle=bg||"#F2E8D8";o.fillRect(0,0,W,H);o.imageSmoothingQuality="high";
+  const s=Math.min(1,H/hLog),w=W*s,h=hLog*s;o.drawImage(src,0,0,W*HDS,hLog*HDS,(W-w)/2,0,w,h);
+  if(borda){o.strokeStyle="#C9A227";o.lineWidth=3;o.strokeRect(borda,borda,W-2*borda,H-2*borda);}
+  return out;}
 async function imgRank(){await carregaEscudos();
   try{await document.fonts.ready;}catch(e){}
   let L=stats().map(x=>({...x,med:x.mesas?x.pts/x.mesas:0}));let [lab,fn]=ORDENS[rankOrdem];
   if(rankCrit==="med"&&rankOrdem==="pts"){lab="Média (pontos ÷ jogos, "+LIB_MIN+"+ jogos)";fn=x=>fmtMed(x.med);L=L.filter(x=>x.mesas>=LIB_MIN).sort((a,b)=>b.med-a.med||ordemCamp(a,b));}
   else L.sort(rankOrdem==="pts"?ordemCamp:(a,b)=>fn(b)-fn(a)||b.vitorias-a.vitorias||a.nome.localeCompare(b.nome,"pt-BR"));
   const top=L.filter(x=>x.mesas||x.pts||x.infTot).slice(0,20);const W=1080,RH=118,H=420+top.length*RH+110;
-  const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+  const [c,g]=cvHD(W,H);
   g.fillStyle="#F2E8D8";g.fillRect(0,0,W,H);
   g.fillStyle="#0E3B2E";g.fillRect(0,0,W,330);g.fillStyle="#C9A227";g.fillRect(0,330,W,8);
   g.strokeStyle="#C9A227";g.lineWidth=3;g.strokeRect(22,22,W-44,H-44);
@@ -1626,8 +1634,8 @@ async function imgRank(){await carregaEscudos();
   g.fillStyle="#C9A227";g.fillRect(50,H-110,W-100,2);
   g.fillStyle="#5F5646";g.font="400 24px 'Source Sans 3', sans-serif";g.fillText("Lei Municipal nº 0608/2026 · Decreto nº 001/2026",60,H-62);
   g.textAlign="right";g.fillStyle="#C9A227";g.font="700 28px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-60,H-62);g.textAlign="left";
-  const url=c.toDataURL("image/png");
-  imgBlob=await new Promise(r=>c.toBlob(r,"image/png"));
+  const out=fecha916(c,H,"#F2E8D8");const url=out.toDataURL("image/png");
+  imgBlob=await new Promise(r=>out.toBlob(r,"image/png"));
   openSheet({t:"img",url});
   if(downloadsOk===null){try{const d=await claude.use("downloads");downloadsOk=!!d;}catch(e){downloadsOk=false;}if(!downloadsOk&&sheet&&sheet.t==="img")keepScroll();}
 }
@@ -1764,7 +1772,7 @@ function wrapTxt(g,t,max){const out=[];let ln="";for(const w of String(t).split(
 async function imgComparativo(ia,ib){
   const D=porqueDados(ia,ib);if(!D){toast("Os dois precisam estar no Brasileirão deste mês.");return;}
   try{await document.fonts.ready;}catch(e){}await carregaEscudos();
-  const {c,d,nc,nd,G,f,L}=D;const W=1080,c0=document.createElement("canvas");c0.width=W;c0.height=4000;const g=c0.getContext("2d");
+  const {c,d,nc,nd,G,f,L}=D;const W=1080;const [c0,g]=cvHD(W,4000);
   const GD="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",PN="#F2E8D8",TC="#A84B2A",TX="#15291F",MU="#5F5646",PT="#2F5A6B";
   g.fillStyle=PN;g.fillRect(0,0,W,4000);g.fillStyle=GD;g.fillRect(0,0,W,170);g.fillStyle=GO;g.fillRect(0,170,W,5);
   const selo=document.querySelector("header img");
@@ -1822,7 +1830,7 @@ async function imgComparativo(ia,ib){
   g.textAlign="left";y+=112;
   y+=8;g.fillStyle=GO;g.fillRect(40,y,W-80,2);g.fillStyle=MU;g.font="400 18px 'Source Sans 3', sans-serif";g.fillText("Placar Oficial · Lei nº 0608/2026",50,y+34);
   g.textAlign="right";g.fillStyle=GO;g.font="700 22px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-50,y+34);g.textAlign="left";
-  const Ht=Math.max(1920,y+64);const out=document.createElement("canvas");out.width=W;out.height=Ht;const o=out.getContext("2d");o.fillStyle=PN;o.fillRect(0,0,W,Ht);o.drawImage(c0,0,0);o.strokeStyle=GO;o.lineWidth=3;o.strokeRect(16,16,W-32,Ht-32);
+  const Ht=Math.max(1920,y+64);const out=fecha916(c0,Ht,PN,16);
   imgBlob=await new Promise(r=>out.toBlob(r,"image/png"));
   const volta={...sheet};openSheet({t:"img",url:out.toDataURL("image/png"),titulo:"COMPARATIVO",volta});
 }
@@ -2132,7 +2140,7 @@ async function imgLiga(final){await carregaEscudos();
   const L=ligaMes(mesOff);const GR="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",CR="#F2E8D8",TX="#15291F",MU="#5F5646";
   const W=1080,RH=96;const SER=["A","B"].filter(k=>L.S[k].length);const A=artilharia(mesOff).filter(c=>c.top.length);const SL=selosMes(mesOff);
   const H=380+(final?200:0)+SER.reduce((a,k)=>a+100+L.S[k].length*RH+20,0)+60+(A.length?60+Math.ceil(A.length/2)*84:0)+(SL.length?60+Math.ceil(SL.length/2)*84:0)+200;
-  const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+  const [c,g]=cvHD(W,H);
   g.fillStyle=CR;g.fillRect(0,0,W,H);g.fillStyle=GR;g.fillRect(0,0,W,320);g.fillStyle=GO;g.fillRect(0,320,W,8);
   const selo=document.querySelector("header img");
   if(selo&&selo.complete){g.save();g.beginPath();g.arc(140,160,88,0,Math.PI*2);g.fillStyle=IV;g.fill();g.lineWidth=6;g.strokeStyle=GL;g.stroke();g.clip();g.drawImage(selo,56,76,168,168);g.restore();}
@@ -2164,7 +2172,7 @@ async function imgLiga(final){await carregaEscudos();
   g.fillText(`Nota do dia = pontos ÷ mesas do dia · Média = (soma + ${LIGA_POND} × ${fmtMed(L.Gd)}) ÷ (dias + ${LIGA_POND}) · mínimo ${LIGA_DIAS} dias`,60,y+40);
   g.fillText(L.abertura?"Dezembro: 1º campeão · 2º ao 5º ficam na A · 6º em diante e quem não fez 5 dias vão para a B":"A: 1º campeão · 4º e 5º caem   B: 1º e 2º sobem   menos de 5 dias na A: cai",60,y+72);
   g.textAlign="right";g.fillStyle=GO;g.font="700 26px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-60,y+110);g.textAlign="left";
-  const HF=Math.min(H,y+150);const out=document.createElement("canvas");out.width=W;out.height=HF;const o=out.getContext("2d");o.drawImage(c,0,0);o.strokeStyle=GO;o.lineWidth=3;o.strokeRect(22,22,W-44,HF-44);
+  const HF=Math.min(H,y+150);const out=fecha916(c,HF,CR,22);
   imgBlob=await new Promise(r=>out.toBlob(r,"image/png"));openSheet({t:"img",url:out.toDataURL("image/png"),titulo:final?"FECHAMENTO DO MÊS":"BRASILEIRÃO"});
 }
 
@@ -2177,7 +2185,7 @@ async function imgMensal(final){
   const W=1080,RH=104,lib=final?t.lib:t.lib.slice(0,20),sul=[],brl=final?t.br:t.br.slice(0,20),eBR=!final&&compAba==="br";
   const altDiv=n=>110+Math.max(n,1)*RH+10;
   const H=380+(final?190+altDiv(brl.length)+40:0)+(eBR?altDiv(brl.length)+40:altDiv(lib.length)+30+altDiv(sul.length)+(t.aq.length?150:0))+190+(selosMes(mesOff).length?60+Math.ceil(selosMes(mesOff).length/2)*102+10:0);
-  const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+  const [c,g]=cvHD(W,H);
   g.fillStyle=CR;g.fillRect(0,0,W,H);g.fillStyle=GR;g.fillRect(0,0,W,320);g.fillStyle=GO;g.fillRect(0,320,W,8);
   g.strokeStyle=GO;g.lineWidth=3;g.strokeRect(22,22,W-44,H-44);
   const selo=document.querySelector("header img");
@@ -2231,7 +2239,7 @@ async function imgMensal(final){
   g.fillStyle=MU;g.font="400 20px 'Source Sans 3', sans-serif";g.fillText(eBR?"PTS = pontos do campeonato · conta toda mesa com jogada · desempate: vit., esp., secas, infr., C.D.":"MÉDIA PONDERADA = (pts + "+PESO_POND+" × média do grupo) ÷ (mesas + "+PESO_POND+") · só mesas com peça",60,y+40);
   g.fillText("Placar Oficial · Lei nº 0608/2026 · Decreto nº 001/2026",60,y+78);
   g.textAlign="right";g.fillStyle=GO;g.font="700 26px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-60,y+78);g.textAlign="left";
-  const HF=Math.min(H,y+130);const out=document.createElement("canvas");out.width=W;out.height=HF;const o=out.getContext("2d");o.drawImage(c,0,0);o.strokeStyle=GO;o.lineWidth=3;o.strokeRect(22,22,W-44,HF-44);
+  const HF=Math.min(H,y+130);const out=fecha916(c,HF,CR,22);
   imgBlob=await new Promise(r=>out.toBlob(r,"image/png"));
   openSheet({t:"img",url:out.toDataURL("image/png"),titulo:final?"FECHAMENTO DO MÊS":"CAMPEONATO DO MÊS"});
 }
@@ -2290,7 +2298,7 @@ async function imgMesa(){
     prev=tr;});
   const R=Object.values(J).sort((a,b)=>b.pec-a.pec||b.bat-a.bat||Object.keys(a.inf).length-Object.keys(b.inf).length);
   const an=analisarMesa(p,st,win);
-  const W=1080,c=document.createElement("canvas");c.width=W;c.height=6000;const g=c.getContext("2d");
+  const W=1080;const [c,g]=cvHD(W,6000);
   const GD="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",PN="#F2E8D8",TC="#A84B2A",TX="#15291F",MU="#5F5646";
   g.fillStyle=PN;g.fillRect(0,0,W,6000);
   g.fillStyle=GD;g.fillRect(0,0,W,250);g.fillStyle=GO;g.fillRect(0,250,W,6);
@@ -2365,8 +2373,7 @@ async function imgMesa(){
   y+=20;g.fillStyle=GO;g.fillRect(50,y,W-100,2);
   g.fillStyle=MU;g.font="400 22px 'Source Sans 3', sans-serif";g.fillText("Placar Oficial · Lei nº 0608/2026",60,y+44);
   g.textAlign="right";g.fillStyle=GO;g.font="700 26px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-60,y+44);g.textAlign="left";
-  const H=y+90;const out=document.createElement("canvas");out.width=W;out.height=H;const o=out.getContext("2d");o.drawImage(c,0,0);
-  o.strokeStyle=GO;o.lineWidth=3;o.strokeRect(22,22,W-44,H-44);
+  const H=y+90;const out=fecha916(c,H,PN,22);
   imgBlob=await new Promise(r=>out.toBlob(r,"image/png"));
   openSheet({t:"img",url:out.toDataURL("image/png"),titulo:"RESULTADO DA MESA"});
 }
@@ -2443,7 +2450,7 @@ async function imgBalanco(dia){
   av.filter(a=>a.k==="infr"||a.cat==="infr").forEach(a=>INF.push({t:a.t,quem:a.jog&&nomeJog(a.jog)?curto(a.jog):(a.nome||a.jogador||"—"),nm:a.jog&&nomeJog(a.jog)||a.nome||a.jogador||"—",id:a.jog,tipo:a.tipo,onde:"avulso",obs:a.obs,av:true}));
   lus.forEach(l=>(l.eventos||[]).forEach(e=>{if(e.k==="infr")INF.push({t:e.t||l.criadoEm,quem:e.jog?curto(e.jog):(l.nomes&&l.nomes[e.i]!=null?l.nomes[e.i]:"—"),nm:e.jog?nomeJog(e.jog):(l.nomes&&l.nomes[e.i]!=null?l.nomes[e.i]:"—"),id:e.jog,tipo:e.tipo,onde:"lustrado"});}));
   INF.sort((a,b)=>a.t-b.t);
-  const W=1080,c=document.createElement("canvas");c.width=W;c.height=6000;const g=c.getContext("2d");
+  const W=1080;const [c,g]=cvHD(W,6000);
   const GD="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",PN="#F2E8D8",TC="#A84B2A",TX="#15291F",MU="#5F5646";
   g.fillStyle=PN;g.fillRect(0,0,W,6000);g.fillStyle=GD;g.fillRect(0,0,W,170);g.fillStyle=GO;g.fillRect(0,170,W,5);
   const selo=document.querySelector("header img");
@@ -2562,7 +2569,7 @@ async function imgBalanco(dia){
   y+=8;g.fillStyle=GO;g.fillRect(40,y,W-80,2);
   g.fillStyle=MU;g.font="400 18px 'Source Sans 3', sans-serif";g.fillText("Placar Oficial · Lei nº 0608/2026 · Decreto nº 001/2026",50,y+34);
   g.textAlign="right";g.fillStyle=GO;g.font="700 22px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-50,y+34);g.textAlign="left";
-  const H=Math.max(1920,y+64);const out=document.createElement("canvas");out.width=W;out.height=H;const o=out.getContext("2d");o.fillStyle=PN;o.fillRect(0,0,W,H);o.drawImage(c,0,0);o.strokeStyle=GO;o.lineWidth=3;o.strokeRect(16,16,W-32,H-32);
+  const H=Math.max(1920,y+64);const out=fecha916(c,H,PN,16);
   imgBlob=await new Promise(r=>out.toBlob(r,"image/png"));
   openSheet({t:"img",url:out.toDataURL("image/png"),titulo:"BALANÇO DO DIA"});
 }
