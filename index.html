@@ -377,9 +377,9 @@ function _computeState(p){
 
 /* ===================== ARMAZENAMENTO ===================== */
 let db=null,live=false;
-const cache={jogadores:[],duplas:[],partidas:[],campeonatos:[],fila:[],avulsos:[],lustrados:[]};
+const cache={jogadores:[],duplas:[],partidas:[],campeonatos:[],fila:[],avulsos:[],lustrados:[],recursos:[]};
 const lixo={};
-const mem={jogadores:{},duplas:{},partidas:{},campeonatos:{},fila:{},avulsos:{},lustrados:{}};
+const mem={jogadores:{},duplas:{},partidas:{},campeonatos:{},fila:{},avulsos:{},lustrados:{},recursos:{}};
 const queues={};
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function enqueue(key,fn){queues[key]=(queues[key]||Promise.resolve()).then(fn).catch(e=>{toast(e&&e.code==="quota_exceeded"?"Limite de dados atingido.":e&&e.code==="permission-denied"?"O banco recusou essa gravação.":"Não foi possível salvar. Tente de novo.");console.error(e);});return queues[key];}
@@ -405,19 +405,19 @@ function refreshMem(col){cache[col]=Object.entries(mem[col]).map(([id,d])=>({id,
 function sortCache(col){
   if(col==="avulsos")cache[col].sort((a,b)=>(b.t||0)-(a.t||0));
   else if(col==="fila")cache[col].sort((a,b)=>(a.t||0)-(b.t||0));
-  else if(col==="partidas"||col==="campeonatos"||col==="lustrados")cache[col].sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0));
+  else if(col==="partidas"||col==="campeonatos"||col==="lustrados"||col==="recursos")cache[col].sort((a,b)=>(b.criadoEm||0)-(a.criadoEm||0));
   else cache[col].sort((a,b)=>(a.nome||"").localeCompare(b.nome||"","pt-BR"));
 }
 const byId=(col,id)=>cache[col].find(x=>x.id===id);
 
 const firebaseConfig={apiKey:"AIzaSyD4DaDR6zGdO2IDKojH7wxzULKKS1dg7xo",authDomain:"domino-seosp.firebaseapp.com",projectId:"domino-seosp",storageBucket:"domino-seosp.firebasestorage.app",messagingSenderId:"813892656659",appId:"1:813892656659:web:b3fb49a3fdc9450777a9e6"};
-const carregado={};
+const carregado={};let recursosBloq=false;
 async function connect(){
   const sync=document.getElementById("sync");
   try{if(!window.firebase)throw new Error("sem firebase");firebase.initializeApp(firebaseConfig);db=firebase.firestore();try{await db.enablePersistence({synchronizeTabs:true});}catch(e){console.warn("persistência offline indisponível",e&&e.code);}
     try{firebase.auth().onAuthStateChanged(u=>{gUser=u;if(u&&u.email&&u.email===presEmail()){admin=true;try{sessionStorage.setItem("seospAdmin","1");}catch(e){}}render();});firebase.auth().getRedirectResult().catch(e=>console.warn(e));}catch(e){console.warn("auth indisponível",e);}}catch(e){db=null;sync.textContent="sem conexão (não salva)";render();return;}
   const timer=setTimeout(()=>{if(!live)sync.innerHTML=offline()?"📴 sem internet<br><small>lances salvos no celular</small>":"conectando…";},10000);
-  const subs={jogadores:db.collection("jogadores"),duplas:db.collection("duplas"),partidas:db.collection("partidas").orderBy("criadoEm","desc"),campeonatos:db.collection("campeonatos").orderBy("criadoEm","desc"),fila:db.collection("fila"),avulsos:db.collection("avulsos").orderBy("t","desc"),lustrados:db.collection("lustrados").orderBy("criadoEm","desc")};
+  const subs={jogadores:db.collection("jogadores"),duplas:db.collection("duplas"),partidas:db.collection("partidas").orderBy("criadoEm","desc"),campeonatos:db.collection("campeonatos").orderBy("criadoEm","desc"),fila:db.collection("fila"),avulsos:db.collection("avulsos").orderBy("t","desc"),lustrados:db.collection("lustrados").orderBy("criadoEm","desc"),recursos:db.collection("recursos").orderBy("criadoEm","desc")};
   for(const [col,q] of Object.entries(subs)){
     q.onSnapshot({includeMetadataChanges:true},snap=>{
       const mudou=snap.docChanges().length>0||!carregado[col];carregado[col]=true;
@@ -425,7 +425,7 @@ async function connect(){
       const era=live;if(!snap.metadata.fromCache){live=true;clearTimeout(timer);}
       statusRede();
       if(mudou||era!==live)render();
-    },err=>{clearTimeout(timer);sync.textContent=err&&err.code==="permission-denied"?"sem permissão no banco":"sem conexão";console.error(err);});
+    },err=>{if(col==="recursos"){recursosBloq=true;console.warn("recursos sem permissão",err&&err.code);return;}clearTimeout(timer);sync.textContent=err&&err.code==="permission-denied"?"sem permissão no banco":"sem conexão";console.error(err);});
   }
 }
 
@@ -629,6 +629,7 @@ function vMesas(){
   const la=cache.lustrados.filter(l=>l.status==="ativa");
   if(la.length)h+=`<h2>LUSTRADO EM ANDAMENTO</h2><div class="card">${la.map(linhaLust).join("")}</div>`;
   h+=`<button class="btn" style="width:100%;min-height:52px;margin-top:10px;background:#9C7D14" data-act="balanco">📅 BALANÇO DO DIA + RANKING</button>`;
+  {const pend=cache.recursos.filter(r=>r.status==="analise").length;h+=`<button class="btn" style="width:100%;min-height:52px;margin-top:10px;background:#2F5A6B" data-act="recursos">⚖️ RECURSO${pend?` · ${pend} em análise`:""}</button>`;}
   h+=vFila();
   const lf=cache.lustrados.filter(l=>l.status!=="ativa").slice(0,5);
   if(lf.length)h+=`<h2>ÚLTIMOS LUSTRADOS</h2><div class="card">${lf.map(linhaLust).join("")}</div>`;
@@ -700,6 +701,8 @@ function renderSheet(){
   else if(sheet.t==="renomear")h=shRenomear();
   else if(sheet.t==="avulso")h=shAvulso();
   else if(sheet.t==="comp")h=shComparar();
+  else if(sheet.t==="recursos")h=shRecursos();
+  else if(sheet.t==="recurso")h=shRecurso();
   else if(sheet.t==="ficha")h=fichaJog(sheet.id);
   else if(sheet.t==="autor")h=shAutor();
   else if(sheet.t==="motivo")h=shMotivo();
@@ -807,9 +810,67 @@ async function salvarPartida(p){
   return enqueue("partidas/"+p.id,async()=>{try{await run();}catch(e){if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,800));await run();}else throw e;}});
 }
 
+
+/* ===================== RECURSOS (08/12/2026) ===================== */
+const RC_ASSUNTOS={mesa:"Mesa",infr:"Infração",batida:"Batida",outro:"Outro ocorrido"};
+const RC_CAUSAS=["Lance errado","Jogador errado","Não aconteceu","Punição injusta","Placar errado","Outro"];
+const RC_ST={analise:["⏳ Em análise","#9C7D14"],deferido:["✅ Deferido","#1F6F54"],indeferido:["❌ Indeferido","#A84B2A"]};
+const fmtDH=t=>new Date(t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const fmtH=t=>new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+function rcOpcoes(dia,assunto){
+  const ini=new Date(dia+"T00:00:00-03:00").getTime(),fim=ini+86400000;const op=[];
+  const mesas=cache.partidas.filter(p=>p.criadoEm>=ini&&p.criadoEm<fim).sort((a,b)=>a.criadoEm-b.criadoEm);
+  mesas.forEach((p,i)=>{const nm=`${i+1}ª mesa ${fmtH(p.criadoEm)} · ${nomeDuplaLonga(p.duplaA)} × ${nomeDuplaLonga(p.duplaB)}`;
+    if(assunto==="mesa")op.push([p.id,nm]);
+    else for(const e of p.eventos||[]){if((assunto==="infr"&&e.k!=="infr")||(assunto==="batida"&&e.k!=="batida"))continue;
+      const d=e.k==="infr"?INFR[e.tipo]:BATIDAS[e.tipo];op.push([p.id+"|"+e.t,`${fmtH(e.t)} · ${d?d.nome:e.tipo} · ${nomeJog(e.jog)||"?"} (${i+1}ª mesa)`]);}});
+  if(assunto==="infr")for(const a of cache.avulsos)if(a.k==="infr"&&a.t>=ini&&a.t<fim)op.push(["av|"+a.id,`${fmtH(a.t)} · ${(INFR[a.tipo]||{}).nome||a.tipo} · ${nomeJog(a.jog)} (avulso)`]);
+  return op;}
+function shRecurso(){const s=sheet;const ass=s.rcAssunto||"";const op=ass&&ass!=="outro"?rcOpcoes(s.rcDia,ass):[];
+  const sel=(id,v,opts,ph)=>`<select id="${id}" style="width:100%"><option value="">${ph}</option>${opts.map(([k,l])=>`<option value="${esc(k)}" ${k===v?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
+  let h=`<h3>⚖️ ABRIR RECURSO</h3><p class="muted" style="margin:0 0 8px">O recurso é analisado pelo Presidente. Se for deferido, a correção vale para os pontos e punições.</p>`;
+  h+=`<label class="f" for="rcJog">Quem está abrindo</label>${sel("rcJog",s.rcJog||"",cache.jogadores.map(j=>[j.id,j.nome]),"Escolha seu nome")}`;
+  h+=`<label class="f" for="rcDia">Dia do ocorrido</label><input type="date" id="rcDia" value="${esc(s.rcDia||"")}">`;
+  h+=`<label class="f" for="rcAssunto">Assunto</label>${sel("rcAssunto",ass,Object.entries(RC_ASSUNTOS),"Escolha o assunto")}`;
+  if(ass&&ass!=="outro")h+=`<label class="f" for="rcRef">Qual ${ass==="mesa"?"mesa":"lance"}</label>${op.length?sel("rcRef",s.rcRef||"",op,"Escolha"):`<p class="muted">Nada encontrado nesse dia.</p>`}`;
+  h+=`<label class="f" for="rcCausa">Causa</label>${sel("rcCausa",s.rcCausa||"",RC_CAUSAS.map(c=>[c,c]),"Escolha a causa")}`;
+  h+=`<label class="f" for="rcObs">Observações</label><textarea id="rcObs" maxlength="600" style="width:100%;min-height:110px;border-radius:10px;border:1.5px solid var(--ln);padding:10px;font:inherit" placeholder="Explique o que aconteceu">${esc(s.rcObs||"")}</textarea>`;
+  h+=`<div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act="recursos">Voltar</button><button class="btn gold grow" data-act="enviarRecurso">Enviar recurso</button></div>`;
+  return h;}
+async function enviarRecurso(){const s=sheet;
+  if(!s.rcJog)return toast("Escolha seu nome.");if(!s.rcAssunto)return toast("Escolha o assunto.");
+  if(s.rcAssunto!=="outro"&&!s.rcRef)return toast("Escolha a mesa ou o lance.");if(!s.rcCausa)return toast("Escolha a causa.");
+  if(!(s.rcObs||"").trim())return toast("Escreva as observações.");
+  const op=s.rcAssunto!=="outro"?rcOpcoes(s.rcDia,s.rcAssunto).find(x=>x[0]===s.rcRef):null;
+  const d={jog:s.rcJog,dia:s.rcDia,assunto:s.rcAssunto,ref:s.rcRef||"",refTxt:op?op[1]:"",causa:s.rcCausa,obs:s.rcObs.trim().slice(0,600),status:"analise",criadoEm:Date.now(),por:autor()||"?"};
+  const id=uid();
+  if(db&&!offline()){try{await db.collection("recursos").doc(id).set(d);}catch(e){console.error(e);toast(e&&e.code==="permission-denied"?"O banco ainda não aceita recursos. Avise o Presidente.":"Não foi possível enviar. Tente de novo.");return;}}
+  else await put("recursos",id,d);
+  toast("Recurso enviado ✔");openSheet({t:"recursos"});}
+async function decidirRecurso(id,st){const r=byId("recursos",id);if(!r||!admin)return;const dec=((sheet.dec||{})[id]||"").trim();
+  if(!dec)return toast("Escreva a decisão antes.");
+  const d={...r,status:st,decisao:dec.slice(0,600),decididoEm:Date.now(),decididoPor:"Presidente"+(autor()?" ("+autor()+")":"")};delete d.id;
+  await put("recursos",id,d);toast(st==="deferido"?"Recurso deferido.":"Recurso indeferido.");}
+function shRecursos(){
+  let h=`<h3>⚖️ RECURSOS</h3><p class="muted" style="margin:0 0 8px">Conteste mesas, infrações, batidas e outros ocorridos. O Presidente analisa e decide: deferido ou indeferido.</p>`;
+  h+=`<button class="btn gold" style="width:100%;min-height:52px" data-act="novoRecurso">+ ABRIR RECURSO</button>`;
+  if(recursosBloq)h+=`<p class="muted" style="color:#A84B2A">Recursos indisponíveis: o banco ainda não liberou essa função.</p>`;
+  const L=cache.recursos;
+  h+=L.length?L.map(r=>{const [st,cor]=RC_ST[r.status]||RC_ST.analise;
+    let c=`<div class="card" style="margin-top:10px;border-left:5px solid ${cor}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(nomeJog(r.jog))}</b><span style="color:${cor};font-weight:700;font-size:13px">${st}</span></div>
+    <div class="muted" style="font-size:12.5px">${fmtDH(r.criadoEm)} · ${esc(RC_ASSUNTOS[r.assunto]||r.assunto)} · ${esc(r.causa)}</div>
+    ${r.refTxt?`<div style="font-size:13px;margin-top:4px">📌 ${esc(r.refTxt)}</div>`:""}<p style="margin:6px 0 0;font-size:14px">${esc(r.obs)}</p>`;
+    if(r.decisao)c+=`<p style="margin:8px 0 0;font-size:13.5px;color:${cor}"><b>Decisão:</b> ${esc(r.decisao)}</p>`;
+    if(admin&&r.status==="analise")c+=`<textarea id="rd_${r.id}" maxlength="600" style="width:100%;min-height:70px;margin-top:8px;border-radius:10px;border:1.5px solid var(--ln);padding:8px;font:inherit" placeholder="Decisão do Presidente">${esc((sheet.dec||{})[r.id]||"")}</textarea><div class="row"><button class="btn grow" style="background:#1F6F54" data-act="rcDef_${r.id}">✅ Deferir</button><button class="btn tc grow" data-act="rcInd_${r.id}">❌ Indeferir</button></div>`;
+    return c+`</div>`;}).join(""):`<div class="card empty" style="margin-top:10px">Nenhum recurso aberto.</div>`;
+  h+=`<button class="btn ghost" style="width:100%;margin-top:10px" data-act="fecharSheet">Fechar</button>`;
+  return h;}
+
 /* ===================== AÇÕES ===================== */
 document.addEventListener("input",e=>{
   if(!sheet)return;const id=e.target.id;
+  if(sheet.t==="recurso"&&/^rc/.test(id))sheet[id]=e.target.value;
+  if(sheet.t==="recursos"&&/^rd_/.test(id)){sheet.dec=sheet.dec||{};sheet.dec[id.slice(3)]=e.target.value;}
   if(sheet.t==="nova"&&["nA","nB","A1","A2","B1","B2"].includes(id))sheet[id]=e.target.value;
   if(sheet.t==="camp"&&id==="cNome")sheet.nome=e.target.value;
   if(sheet.t==="renomear"&&id==="rNome")sheet.nome=e.target.value;
@@ -823,6 +884,7 @@ document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.fill&&sheet){const d=byId("duplas",t.value);const k=t.dataset.fill;if(d){sheet["n"+k]=d.nome;sheet[k+"1"]=nomeJog(d.j1);sheet[k+"2"]=nomeJog(d.j2);}renderSheet();}
   if(t.id==="rankOrdem"){rankOrdem=t.value;render();}
+  if(sheet&&sheet.t==="recurso"&&/^rc/.test(t.id)){sheet[t.id]=t.value;if(t.id==="rcAssunto"||t.id==="rcDia"){sheet.rcRef="";keepScroll();}}
   if(sheet&&sheet.t==="comp"&&(t.id==="cmpA"||t.id==="cmpB")){sheet[t.id==="cmpA"?"a":"b"]=t.value;keepScroll();}
 });
 document.addEventListener("click",async e=>{
@@ -920,6 +982,10 @@ document.addEventListener("click",async e=>{
   if(a==="backup"){if(!admin)return;return baixarBackup();}
   if(a==="txtMes")return copiarTextoMes(+(el.dataset.off||0));
   if(a==="imgMesa")return imgMesa();
+  if(a==="recursos")return openSheet({t:"recursos"});
+  if(a==="novoRecurso"){const d=new Date();return openSheet({t:"recurso",rcDia:new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10),volta:{...sheet}});}
+  if(a==="enviarRecurso"&&sheet&&sheet.t==="recurso"){enviarRecurso();return;}
+  if(a&&(a.startsWith("rcDef_")||a.startsWith("rcInd_"))){decidirRecurso(a.slice(6),a.startsWith("rcDef_")?"deferido":"indeferido");return;}
   if(a==="balanco"){const d=new Date();const iso=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);return openSheet({t:"balanco",dia:iso});}
   if(a==="gerarBalanco"){const i=document.getElementById("balDia");return imgBalanco(i&&i.value||sheet.dia);}
   if(a==="copiarImg")return copiarImg();
