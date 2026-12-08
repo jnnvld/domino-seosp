@@ -930,7 +930,8 @@ function shRecursos(){
   h+=`<div class="row" style="gap:6px;margin-top:10px">${["analise","deferido","indeferido"].map(k=>{const [t,c]=RC_ST[k];const on=ab===k;return `<button class="btn sm grow" style="${on?`background:${c};color:#F8F1E4`:`background:#F8F1E4;color:${c};border:2px solid ${c}`};font-size:12.5px;padding:8px 4px" data-act="rcAba_${k}">${t.replace("Deferido","Deferidos").replace("Indeferido","Indeferidos")} (${cnt(k)})</button>`;}).join("")}</div>`;
   const L=cache.recursos.filter(r=>(r.status||"analise")===ab);
   h+=L.length?L.map(r=>{const [st,cor]=RC_ST[r.status]||RC_ST.analise;
-    let c=`<div class="card" style="margin-top:10px;border-left:5px solid ${cor}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(nomeJog(r.jog))}</b><span style="color:${cor};font-weight:700;font-size:13px">${st}</span></div>
+    const pv=r.status==="analise"&&(r.votos||{}).PRES;
+    let c=`<div class="card" style="margin-top:10px;border-left:5px solid ${cor}${pv?";background:#FBF0CF;box-shadow:0 0 0 2px #C9A227 inset":""}">${pv?`<div style="display:inline-block;background:#C9A227;color:#0E3B2E;font-weight:700;font-size:11.5px;letter-spacing:1px;padding:3px 10px;border-radius:12px;margin-bottom:6px">👑 PRESIDENTE JÁ VOTOU</div>`:""}<div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(nomeJog(r.jog))}</b><span style="color:${cor};font-weight:700;font-size:13px">${st}</span></div>
     <div class="muted" style="font-size:12.5px">${fmtDH(r.criadoEm)} · ${esc(RC_ASSUNTOS[r.assunto]||r.assunto)} · ${esc(r.causa)}</div>
     ${r.refTxt?`<div style="font-size:13px;margin-top:4px">📌 ${esc(r.refTxt)}</div>`:""}<p style="margin:6px 0 0;font-size:14px">${esc(r.obs)}</p>`;
     const P=rcPlacar(r);
