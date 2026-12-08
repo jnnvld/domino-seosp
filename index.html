@@ -828,7 +828,7 @@ function rcOpcoes(dia,assunto){
   return op;}
 function shRecurso(){const s=sheet;const ass=s.rcAssunto||"";const op=ass&&ass!=="outro"?rcOpcoes(s.rcDia,ass):[];
   const sel=(id,v,opts,ph)=>`<select id="${id}" style="width:100%"><option value="">${ph}</option>${opts.map(([k,l])=>`<option value="${esc(k)}" ${k===v?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
-  let h=`<h3>⚖️ ABRIR RECURSO</h3><p class="muted" style="margin:0 0 8px">O recurso é analisado pelo Presidente. Se for deferido, a correção vale para os pontos e punições.</p>`;
+  let h=`<h3>⚖️ ABRIR RECURSO</h3><p class="muted" style="margin:0 0 8px">O recurso vai a votação (mínimo de 3 pontos de voto; o Presidente vale 2). Se for deferido, a correção vale para os pontos e punições.</p>`;
   h+=`<label class="f" for="rcJog">Quem está abrindo</label>${sel("rcJog",s.rcJog||"",cache.jogadores.map(j=>[j.id,j.nome]),"Escolha seu nome")}`;
   h+=`<label class="f" for="rcDia">Dia do ocorrido</label><input type="date" id="rcDia" value="${esc(s.rcDia||"")}">`;
   h+=`<label class="f" for="rcAssunto">Assunto</label>${sel("rcAssunto",ass,Object.entries(RC_ASSUNTOS),"Escolha o assunto")}`;
@@ -847,12 +847,76 @@ async function enviarRecurso(){const s=sheet;
   if(db&&!offline()){try{await db.collection("recursos").doc(id).set(d);}catch(e){console.error(e);toast(e&&e.code==="permission-denied"?"O banco ainda não aceita recursos. Avise o Presidente.":"Não foi possível enviar. Tente de novo.");return;}}
   else await put("recursos",id,d);
   toast("Recurso enviado ✔");openSheet({t:"recursos"});}
-async function decidirRecurso(id,st){const r=byId("recursos",id);if(!r||!admin)return;const dec=((sheet.dec||{})[id]||"").trim();
-  if(!dec)return toast("Escreva a decisão antes.");
-  const d={...r,status:st,decisao:dec.slice(0,600),decididoEm:Date.now(),decididoPor:"Presidente"+(autor()?" ("+autor()+")":"")};delete d.id;
+
+const PRES_JOG="mwl0h3q836bq76"; // Jonni Canetada: vota como Presidente (peso 2)
+function rcEnvolvidos(r){const S=new Set([r.jog]);const ref=r.ref||"";
+  if(ref.startsWith("av|")){const a=byId("avulsos",ref.slice(3));if(a&&a.jog)S.add(a.jog);}
+  else if(ref.includes("|")){const [pid,t]=ref.split("|");const p=byId("partidas",pid);const e=p&&(p.eventos||[]).find(e=>String(e.t)===t);if(e&&e.jog)S.add(e.jog);}
+  return S;}
+function rcPlacar(r){let d=0,i=0,n=0;for(const [k,v] of Object.entries(r.votos||{})){const w=k==="PRES"?2:1;n++;if(v==="def")d+=w;else if(v==="ind")i+=w;}return {d,i,tot:d+i,n};}
+async function votarRecurso(id,k,v){const r=byId("recursos",id);if(!r||r.status!=="analise")return;
+  if(k!=="PRES"&&(rcEnvolvidos(r).has(k)||k===PRES_JOG))return toast("Esse jogador não pode votar neste recurso.");
+  if((r.votos||{})[k])return toast("Esse voto já foi registrado e não pode ser mudado.");
+  if(!confirm(`Confirmar voto: ${v==="def"?"👍 DEFERIR":"👎 INDEFERIR"}${k==="PRES"?" (Presidente, vale 2)":" de "+nomeJog(k)}?\n\nDepois de votar não é possível desmarcar nem votar de novo.`))return;
+  if(db&&!offline()){try{await db.collection("recursos").doc(id).update({["votos."+k]:v});}catch(e){console.error(e);toast("Não foi possível registrar o voto.");return;}}
+  else{const d={...r,votos:{...(r.votos||{}),[k]:v}};delete d.id;await put("recursos",id,d);}
+  toast("Voto registrado ✔");}
+
+async function imgRecurso(id){const r=byId("recursos",id);if(!r||r.status==="analise")return;
+  try{await document.fonts.ready;}catch(e){}
+  const GD="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",PN="#F2E8D8",TC="#A84B2A",TX="#15291F",MU="#5F5646",PT="#2F5A6B",VD="#1F6F54";
+  const W=1080;const [c,g]=cvHD(W,1920);g.fillStyle=PN;g.fillRect(0,0,W,1920);
+  g.fillStyle=GD;g.fillRect(0,0,W,330);g.fillStyle=GO;g.fillRect(0,330,W,10);
+  const selo=document.querySelector("header img");
+  if(selo&&selo.complete){g.save();g.beginPath();g.arc(155,165,85,0,Math.PI*2);g.fillStyle=IV;g.fill();g.lineWidth=5;g.strokeStyle=GO;g.stroke();g.clip();g.drawImage(selo,70,80,170,170);g.restore();}
+  g.fillStyle=GO;g.font="700 28px 'Source Sans 3', sans-serif";g.fillText("D O M I N Ó   S E O S P",280,120);
+  g.fillStyle=IV;g.font="700 64px Cinzel, Georgia, serif";g.fillText("RECURSO JULGADO",280,200);
+  g.fillStyle=GL;g.font="400 28px 'Source Sans 3', sans-serif";g.fillText("Votação encerrada · "+fmtDH(r.decididoEm||Date.now()),280,250);
+  let y=390;
+  // card do recurso
+  g.font="400 28px 'Source Sans 3', sans-serif";const obs=wrapTxt(g,"“"+(r.obs||"")+"”",W-200).slice(0,3);
+  const hC=170+obs.length*38;rr(g,60,y,W-120,hC,22);g.fillStyle=IV;g.fill();g.fillStyle=PT;g.fillRect(60,y,12,hC);
+  g.fillStyle=PT;g.font="700 24px 'Source Sans 3', sans-serif";g.fillText("R E C U R S O",100,y+50);
+  g.fillStyle=TX;g.font="700 34px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,nomeJog(r.jog)+" · "+(RC_ASSUNTOS[r.assunto]||r.assunto),W-200),100,y+98);
+  g.fillStyle=MU;g.font="400 26px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,(r.refTxt?r.refTxt+" · ":"")+"Causa: "+r.causa,W-200),100,y+138);
+  g.font="italic 400 28px 'Source Sans 3', sans-serif";obs.forEach((l,i)=>g.fillText(l,100,y+180+i*38));
+  y+=hC+40;
+  // resultado
+  const def=r.status==="deferido";rr(g,60,y,W-120,220,24);g.fillStyle=def?VD:TC;g.fill();g.textAlign="center";
+  g.fillStyle=PN;g.font="700 28px 'Source Sans 3', sans-serif";g.fillText("R E S U L T A D O",W/2,y+56);
+  g.fillStyle=IV;g.font="700 84px Cinzel, Georgia, serif";g.fillText(def?"✓ DEFERIDO":"✕ INDEFERIDO",W/2,y+148);
+  g.font="400 28px 'Source Sans 3', sans-serif";g.fillText(def?"A correção será aplicada nos pontos e punições":"O lançamento continua valendo",W/2,y+194);
+  y+=260;
+  // placar
+  const P=rcPlacar(r);const BW=(W-140)/2;
+  [[P.d,"DEFERIR",VD,60],[P.i,"INDEFERIR",TC,80+BW]].forEach(([n,l,cor,x])=>{rr(g,x,y,BW,230,22);g.fillStyle=IV;g.fill();g.fillStyle=cor;g.fillRect(x,y,BW,12);
+    g.font="700 120px 'Source Sans 3', sans-serif";g.fillText(String(n),x+BW/2,y+150);g.font="700 32px 'Source Sans 3', sans-serif";g.fillText(l,x+BW/2,y+205);});
+  y+=260;const tot=Math.max(P.tot,1);rr(g,60,y,W-120,34,17);g.fillStyle=TC;g.fill();if(P.d){g.save();rr(g,60,y,W-120,34,17);g.clip();g.fillStyle=VD;g.fillRect(60,y,(W-120)*P.d/tot,34);g.restore();}
+  y+=70;g.textAlign="left";
+  // votos
+  const V=Object.entries(r.votos||{}).sort(([a],[b])=>a==="PRES"?-1:b==="PRES"?1:0).slice(0,9);
+  const hV=90+V.length*60;rr(g,60,y,W-120,hV,22);g.fillStyle=IV;g.fill();
+  g.fillStyle=GD;g.font="700 24px 'Source Sans 3', sans-serif";g.fillText(`VOTOS · ${P.n} VOTANTE(S) · ${P.tot} PONTO(S)`,100,y+50);
+  V.forEach(([k,v],i)=>{const yy=y+105+i*60;g.fillStyle=TX;g.font="400 32px 'Source Sans 3', sans-serif";g.fillText(k==="PRES"?"Presidente":nomeJog(k),100,yy);
+    g.textAlign="right";g.fillStyle=v==="def"?VD:TC;g.font="700 30px 'Source Sans 3', sans-serif";g.fillText((v==="def"?"DEFERIR":"INDEFERIR")+(k==="PRES"?" (vale 2)":""),W-100,yy);g.textAlign="left";});
+  y+=hV+30;
+  if(r.decisao){g.fillStyle=MU;g.font="italic 400 26px 'Source Sans 3', sans-serif";wrapTxt(g,"Decisão: "+r.decisao,W-160).slice(0,3).forEach(l=>{g.fillText(l,80,y);y+=36;});y+=10;}
+  g.fillStyle=MU;g.font="400 22px 'Source Sans 3', sans-serif";g.textAlign="center";g.fillText("Mínimo de 3 pontos de voto · Presidente vale 2 · empate mantém o lançado",W/2,y+10);g.textAlign="left";
+  const H=Math.max(1920,y+190);
+  g.fillStyle=GD;g.fillRect(0,H-150,W,150);g.fillStyle=GO;g.fillRect(0,H-150,W,8);
+  g.fillStyle=IV;g.font="400 26px 'Source Sans 3', sans-serif";g.fillText("Placar Oficial · Lei nº 0608/2026",70,H-62);
+  g.textAlign="right";g.fillStyle=GO;g.font="700 36px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-70,H-62);g.textAlign="left";
+  const out=fecha916(c,H,PN,16);
+  imgBlob=await new Promise(res=>out.toBlob(res,"image/png"));
+  openSheet({t:"img",url:out.toDataURL("image/png"),titulo:"RECURSO JULGADO",volta:{t:"recursos"}});}
+async function decidirRecurso(id){const r=byId("recursos",id);if(!r||!admin)return;const dec=((sheet.dec||{})[id]||"").trim();
+  const P=rcPlacar(r);if(P.tot<3)return toast("A votação precisa de no mínimo 3 pontos de voto.");
+  const st=P.d>P.i?"deferido":"indeferido";
+  if(!confirm(`Encerrar a votação?\n\nDeferir ${P.d} × ${P.i} Indeferir\nResultado: ${st.toUpperCase()}`))return;
+  const d={...r,status:st,placar:`Deferir ${P.d} × ${P.i} Indeferir`,decisao:dec.slice(0,600),decididoEm:Date.now(),decididoPor:"Presidente"+(autor()?" ("+autor()+")":"")};delete d.id;
   await put("recursos",id,d);toast(st==="deferido"?"Recurso deferido.":"Recurso indeferido.");}
 function shRecursos(){
-  let h=`<h3>⚖️ RECURSOS</h3><p class="muted" style="margin:0 0 8px">Conteste mesas, infrações, batidas e outros ocorridos. O Presidente analisa e decide: deferido ou indeferido.</p>`;
+  let h=`<h3>⚖️ RECURSOS</h3><p class="muted" style="margin:0 0 8px">Conteste mesas, infrações, batidas e outros ocorridos. Decisão por votação: mínimo de 3 pontos; o voto do Presidente vale 2.</p>`;
   h+=`<button class="btn gold" style="width:100%;min-height:52px" data-act="novoRecurso">+ ABRIR RECURSO</button>`;
   if(recursosBloq)h+=`<p class="muted" style="color:#A84B2A">Recursos indisponíveis: o banco ainda não liberou essa função.</p>`;
   const L=cache.recursos;
@@ -860,8 +924,15 @@ function shRecursos(){
     let c=`<div class="card" style="margin-top:10px;border-left:5px solid ${cor}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(nomeJog(r.jog))}</b><span style="color:${cor};font-weight:700;font-size:13px">${st}</span></div>
     <div class="muted" style="font-size:12.5px">${fmtDH(r.criadoEm)} · ${esc(RC_ASSUNTOS[r.assunto]||r.assunto)} · ${esc(r.causa)}</div>
     ${r.refTxt?`<div style="font-size:13px;margin-top:4px">📌 ${esc(r.refTxt)}</div>`:""}<p style="margin:6px 0 0;font-size:14px">${esc(r.obs)}</p>`;
+    const P=rcPlacar(r);
+    if(r.status!=="analise"){if(r.placar)c+=`<p style="margin:8px 0 0;font-size:13.5px;color:${cor}"><b>Votação:</b> ${esc(r.placar)}</p>`;c+=`<button class="btn gold sm" style="margin-top:8px" data-act="rcImg_${r.id}">📷 Compartilhar resultado</button>`;}
+    else{c+=`<p style="margin:8px 0 4px;font-size:13.5px"><b>Votação:</b> 👍 Deferir <b>${P.d}</b> × <b>${P.i}</b> Indeferir 👎 · ${P.n} voto(s) · ${P.tot>=3?"✔ mínimo atingido":`faltam ${3-P.tot} ponto(s)`}</p>`;
+      const vs=Object.entries(r.votos||{}).map(([k,v])=>`${k==="PRES"?"Presidente (2)":esc(nomeJog(k))} ${v==="def"?"👍":"👎"}`).join(" · ");if(vs)c+=`<p class="muted" style="margin:0 0 6px;font-size:12px">${vs}</p>`;
+      const env=rcEnvolvidos(r);const pode=cache.jogadores.filter(j=>!env.has(j.id)&&j.id!==PRES_JOG);
+      c+=`<div class="row" style="gap:6px"><select id="rv_${r.id}" style="flex:1;min-width:0"><option value="">Seu nome para votar</option>${pode.filter(j=>!(r.votos||{})[j.id]).map(j=>`<option value="${j.id}" ${(sheet.rv||{})[r.id]===j.id?"selected":""}>${esc(j.nome)}</option>`).join("")}</select></div>
+      <div class="row" style="margin-top:6px"><button class="btn grow sm" style="background:#1F6F54" data-act="rvDef_${r.id}">👍 Deferir</button><button class="btn tc grow sm" data-act="rvInd_${r.id}">👎 Indeferir</button></div>`;
+      if(admin)c+=`${(r.votos||{}).PRES?`<p class="muted" style="margin:6px 0 0;font-size:12.5px">Seu voto de Presidente já foi registrado.</p>`:`<div class="row" style="margin-top:6px"><button class="btn grow sm" style="background:#0E3B2E" data-act="rpDef_${r.id}">👍 Presidente (2)</button><button class="btn grow sm" style="background:#A84B2A" data-act="rpInd_${r.id}">👎 Presidente (2)</button></div>`}<textarea id="rd_${r.id}" maxlength="600" style="width:100%;min-height:60px;margin-top:8px;border-radius:10px;border:1.5px solid var(--ln);padding:8px;font:inherit" placeholder="Observação da decisão (opcional)">${esc((sheet.dec||{})[r.id]||"")}</textarea><button class="btn gold" style="width:100%;margin-top:6px" data-act="rcFim_${r.id}">🔨 Encerrar votação</button>`;}
     if(r.decisao)c+=`<p style="margin:8px 0 0;font-size:13.5px;color:${cor}"><b>Decisão:</b> ${esc(r.decisao)}</p>`;
-    if(admin&&r.status==="analise")c+=`<textarea id="rd_${r.id}" maxlength="600" style="width:100%;min-height:70px;margin-top:8px;border-radius:10px;border:1.5px solid var(--ln);padding:8px;font:inherit" placeholder="Decisão do Presidente">${esc((sheet.dec||{})[r.id]||"")}</textarea><div class="row"><button class="btn grow" style="background:#1F6F54" data-act="rcDef_${r.id}">✅ Deferir</button><button class="btn tc grow" data-act="rcInd_${r.id}">❌ Indeferir</button></div>`;
     if(admin)c+=`<button class="btn tc sm" style="margin-top:8px" data-act="rcDel_${r.id}">🗑 Excluir recurso</button>`;
     return c+`</div>`;}).join(""):`<div class="card empty" style="margin-top:10px">Nenhum recurso aberto.</div>`;
   h+=`<button class="btn ghost" style="width:100%;margin-top:10px" data-act="fecharSheet">Fechar</button>`;
@@ -885,6 +956,7 @@ document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.fill&&sheet){const d=byId("duplas",t.value);const k=t.dataset.fill;if(d){sheet["n"+k]=d.nome;sheet[k+"1"]=nomeJog(d.j1);sheet[k+"2"]=nomeJog(d.j2);}renderSheet();}
   if(t.id==="rankOrdem"){rankOrdem=t.value;render();}
+  if(sheet&&sheet.t==="recursos"&&/^rv_/.test(t.id)){sheet.rv=sheet.rv||{};sheet.rv[t.id.slice(3)]=t.value;}
   if(sheet&&sheet.t==="recurso"&&/^rc/.test(t.id)){sheet[t.id]=t.value;if(t.id==="rcAssunto"||t.id==="rcDia"){sheet.rcRef="";keepScroll();}}
   if(sheet&&sheet.t==="comp"&&(t.id==="cmpA"||t.id==="cmpB")){sheet[t.id==="cmpA"?"a":"b"]=t.value;keepScroll();}
 });
@@ -987,7 +1059,10 @@ document.addEventListener("click",async e=>{
   if(a==="novoRecurso"){const d=new Date();return openSheet({t:"recurso",rcDia:new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10),volta:{...sheet}});}
   if(a==="enviarRecurso"&&sheet&&sheet.t==="recurso"){enviarRecurso();return;}
   if(a&&a.startsWith("rcDel_")){if(!admin)return;const id=a.slice(6);if(!confirm("Excluir este recurso?"))return;motivoAtual="Excluído pelo Presidente";await del("recursos",id);motivoAtual="";toast("Recurso excluído.");return;}
-  if(a&&(a.startsWith("rcDef_")||a.startsWith("rcInd_"))){decidirRecurso(a.slice(6),a.startsWith("rcDef_")?"deferido":"indeferido");return;}
+  if(a&&a.startsWith("rcImg_")){imgRecurso(a.slice(6));return;}
+  if(a&&a.startsWith("rcFim_")){decidirRecurso(a.slice(6));return;}
+  if(a&&(a.startsWith("rvDef_")||a.startsWith("rvInd_"))){const id=a.slice(6);const k=(sheet.rv||{})[id]||(document.getElementById("rv_"+id)||{}).value;if(!k)return toast("Escolha seu nome para votar.");votarRecurso(id,k,a.startsWith("rvDef_")?"def":"ind");return;}
+  if(a&&(a.startsWith("rpDef_")||a.startsWith("rpInd_"))){if(!admin)return;votarRecurso(a.slice(6),"PRES",a.startsWith("rpDef_")?"def":"ind");return;}
   if(a==="balanco"){const d=new Date();const iso=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);return openSheet({t:"balanco",dia:iso});}
   if(a==="gerarBalanco"){const i=document.getElementById("balDia");return imgBalanco(i&&i.value||sheet.dia);}
   if(a==="copiarImg")return copiarImg();
@@ -2678,6 +2753,7 @@ function vRegras(){
   <p><b>Pontos do campeonato (PTS)</b> — o que soma nas tabelas (mesa vencida +${PONTO_VIT}, batidas e bônus das especiais, infrações). Não se confunde com os pontos 3 e 5 da mesa.</p>
   <p><b>Média ponderada</b> — (pontos + ${PESO_POND} × média do grupo) ÷ (mesas + ${PESO_POND}), usada na Libertadores.</p></div>
   <details class="card rg"><summary>🁢 Como se ganha a mesa (Arts. 3º a 8º e 21)</summary><div class="rules"><p>1ª vitória simples = <b>3 pontos</b> · 2ª = <b>5 pontos</b> · 3ª = <b>1 peça</b>. Vitória direta = <b>1 peça na hora</b>. <b>Fechou–Chorou</b>: a peça vai para a dupla adversária. <b>Fechou forçado e perdeu</b>: quem fechou forçado e teve mais pontos na mão perde; vale como vitória simples (batida seca) da dupla adversária, e quem fechou leva −1 PTS no campeonato. (Regra de 08/12/2026.)</p><p>Com 3×3, ou depois de um fechamento forçado, a próxima rodada é <b>decisiva</b>, com saída na bucha de ás.</p></div></details>
+  <details class="card rg"><summary>⚖️ Recursos e votação</summary><div class="rules"><p>Qualquer jogador pode abrir recurso sobre mesas, infrações, batidas e outros ocorridos do dia, na aba <b>⚖️ Recurso</b>.</p><p>Recursos e infrações em grupo são decididos por <b>votação</b>. A decisão exige no mínimo <b>3 pontos de voto</b>. O voto do <b>Presidente vale 2</b>; os demais valem 1. Vence a maioria (deferido ou indeferido). Em empate, fica valendo o que já estava lançado (indeferido).</p><p>Cada um vota <b>uma única vez</b>: depois de votar não é possível desmarcar nem votar de novo.</p><p>Não votam: quem abriu o recurso e o jogador punido ou citado no lance contestado.</p><p>Recurso deferido: a correção vale para pontos e punições. (Regra de 08/12/2026.)</p></div></details>
   <details class="card rg"><summary>🔁 Sem fila (Art. 9º)</summary><div class="rules"><p>Sem ninguém esperando e sem “zerou”, conta-se em peças: Lasquinez 1, preso 2, Buchada 1, dobrada 2, Fechamento 1, Fechou–Chorou 2 (para o adversário), Folgando bucha 1. Vitórias simples seguem 3 → 5 → 1 peça. A mesa só termina quando alguém encerra; vence quem tiver mais peças. <b>Mesa encerrada empatada</b> fica sem vencedor de mesa; as peças contam normalmente no campeonato.</p><p><b>Lances de 2 peças</b> (lasquinez preso, buchada dobrada, Fechou–Chorou para o adversário e passar com pedra na mão): valem <b>2 peças no placar da mesa e no Balanço do Dia</b>, com aviso no rodapé do balanço. No <b>campeonato e no ranking</b> contam normalmente: <b>1 vitória</b>, com os pontos da tabela. (Regra de 07/12/2026.)</p><p><b>Infração de derrota imediata (gato, passar com pedra na mão, fingir, fraude):</b> fecha a peça na hora a favor da dupla adversária. <b>Com fila:</b> a mesa termina, a dupla infratora levanta e dá lugar a outra; os pontos zeram. <b>Sem fila:</b> os pontos continuam, a mão termina e a próxima começa normalmente com a bucha de 1:1. (Regra de 07/12/2026.)</p></div></details>
   <details class="card rg"><summary>➕ Regras complementares (18/11/2026)</summary><div class="rules">
   <p><b>1. Vitória direta com pontos na mesa:</b> com o placar em 3×0, 3×3, 5×3, 3×5, 5×5 ou qualquer outro de batida seca, quem bater com vitória direta (Lasquinez, Lasquinez preso, Buchada, Buchada dobrada, Fechou com menor ponto, Fechou–Chorou) ganha a peça, e <b>os pontos das duas duplas continuam</b>.</p>
