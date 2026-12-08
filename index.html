@@ -862,6 +862,7 @@ function shRecursos(){
     ${r.refTxt?`<div style="font-size:13px;margin-top:4px">📌 ${esc(r.refTxt)}</div>`:""}<p style="margin:6px 0 0;font-size:14px">${esc(r.obs)}</p>`;
     if(r.decisao)c+=`<p style="margin:8px 0 0;font-size:13.5px;color:${cor}"><b>Decisão:</b> ${esc(r.decisao)}</p>`;
     if(admin&&r.status==="analise")c+=`<textarea id="rd_${r.id}" maxlength="600" style="width:100%;min-height:70px;margin-top:8px;border-radius:10px;border:1.5px solid var(--ln);padding:8px;font:inherit" placeholder="Decisão do Presidente">${esc((sheet.dec||{})[r.id]||"")}</textarea><div class="row"><button class="btn grow" style="background:#1F6F54" data-act="rcDef_${r.id}">✅ Deferir</button><button class="btn tc grow" data-act="rcInd_${r.id}">❌ Indeferir</button></div>`;
+    if(admin)c+=`<button class="btn tc sm" style="margin-top:8px" data-act="rcDel_${r.id}">🗑 Excluir recurso</button>`;
     return c+`</div>`;}).join(""):`<div class="card empty" style="margin-top:10px">Nenhum recurso aberto.</div>`;
   h+=`<button class="btn ghost" style="width:100%;margin-top:10px" data-act="fecharSheet">Fechar</button>`;
   return h;}
@@ -985,6 +986,7 @@ document.addEventListener("click",async e=>{
   if(a==="recursos")return openSheet({t:"recursos"});
   if(a==="novoRecurso"){const d=new Date();return openSheet({t:"recurso",rcDia:new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10),volta:{...sheet}});}
   if(a==="enviarRecurso"&&sheet&&sheet.t==="recurso"){enviarRecurso();return;}
+  if(a&&a.startsWith("rcDel_")){if(!admin)return;const id=a.slice(6);if(!confirm("Excluir este recurso?"))return;motivoAtual="Excluído pelo Presidente";await del("recursos",id);motivoAtual="";toast("Recurso excluído.");return;}
   if(a&&(a.startsWith("rcDef_")||a.startsWith("rcInd_"))){decidirRecurso(a.slice(6),a.startsWith("rcDef_")?"deferido":"indeferido");return;}
   if(a==="balanco"){const d=new Date();const iso=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);return openSheet({t:"balanco",dia:iso});}
   if(a==="gerarBalanco"){const i=document.getElementById("balDia");return imgBalanco(i&&i.value||sheet.dia);}
