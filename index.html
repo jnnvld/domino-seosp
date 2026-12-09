@@ -1175,7 +1175,7 @@ function stats(ini=iniPeriodo(),fim=Infinity,modo=false){const soMesas=!!modo;
   const S={};const em=t=>(t||0)>=ini&&(t||0)<fim;const NADA={b:{},inf:{}};const get=id=>!id?Object.assign(NADA,{mesas:0,vitorias:0,derrotas:0,esp:0,infTot:0,adv:0}):S[id]||(S[id]={id,nome:nomeJog(id),mesas:0,vitorias:0,derrotas:0,b:{},inf:{},esp:0,infTot:0,adv:0,ass:0});
   for(const p of cache.partidas){
     const st=computeState(p);
-    if((modo==="peca"||modo==="liga")&&(st.A.pecas+st.B.pecas)===0)continue;
+    if((modo==="peca"||modo==="liga")&&(st.A.pecas+st.B.pecas)===0&&!(p.eventos||[]).length&&!((p.placar?.A?.s||0)+(p.placar?.B?.s||0)))continue;
     if(modo==="jogada"&&!(p.eventos||[]).length)continue;
     const SF=p.modo==="semfila";const PZ=SF?pecasDe(p):null;const nM=SF?Math.max(PZ.length,1):1;
     for(const j of [p.duplaA.j1,p.duplaA.j2,p.duplaB.j1,p.duplaB.j2])if(em(p.criadoEm))get(j).mesas+=nM;
