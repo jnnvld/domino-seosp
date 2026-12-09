@@ -2588,7 +2588,7 @@ async function imgBalanco(dia){
   const ordV=(a,b)=>b.V-a.V||b.pec-a.pec||b.esp-a.esp||a.inf-b.inf||a.nome.localeCompare(b.nome,"pt-BR");
   // nota do dia (Brasileirão): pontos do dia ÷ mesas do dia; só vale com LIGA_MD+ mesas; infrações avulsas entram
   const SD={};for(const z of stats(ini,fimD,"liga"))SD[z.id]=z;
-  for(const x of Object.values(S)){const z=SD[x.id];x.ptsD=z?z.pts:0;x.mD=z?z.mesas:0;x.nota=x.mD>=LIGA_MD?x.ptsD/x.mD:null;}
+  for(const x of Object.values(S)){const z=SD[x.id];x.ptsD=z?z.pts:0;x.mD=z?z.mesas:0;x.vD=z?z.vitorias:0;x.dD=z?z.derrotas:0;x.nota=x.mD>=LIGA_MD?x.ptsD/x.mD:null;}
   const R=Object.values(S).sort((a,b)=>(b.nota??-99)-(a.nota??-99)||ordV(a,b));
   const craque=R[0];// craque = maior nota do dia; empate: vitórias, peças próprias, especiaisconst infTop=[...R].sort((a,b)=>b.inf-a.inf)[0];
   const lideres=f=>{const m=Math.max(0,...R.map(f));return m?{m,quem:R.filter(x=>f(x)===m)}:null;};
@@ -2654,7 +2654,7 @@ async function imgBalanco(dia){
     g.fillStyle=i<3?"#fff":GD;g.font="800 17px Montserrat, sans-serif";g.textAlign="center";g.fillText(String(i+1),74,cy+6);
     g.textAlign="left";drawEsc(g,x.id,124,cy,34);g.fillStyle=TX;g.font="700 23px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,360),158,cy+9);
     g.textAlign="center";g.font="800 25px Montserrat, sans-serif";
-    [[x.J,GD],[x.V,GD],[x.D,x.D?"#9C7D14":"#B9AB8F"],[x.bat,GD],[x.inf,x.inf?TC:"#B9AB8F"],[String(x.ptsD).replace("-","−"),x.ptsD<0?TC:GD]].forEach(([v,cor],k)=>{g.fillStyle=cor;g.fillText(String(v),cols[k][1],cy+9);});
+    [[x.mD,GD],[x.vD,GD],[x.dD,x.dD?"#9C7D14":"#B9AB8F"],[x.bat,GD],[x.inf,x.inf?TC:"#B9AB8F"],[String(x.ptsD).replace("-","−"),x.ptsD<0?TC:GD]].forEach(([v,cor],k)=>{g.fillStyle=cor;g.fillText(String(v),cols[k][1],cy+9);});
     if(x.nota!=null){rr(g,cols[6][1]-44,cy-17,88,34,9);g.fillStyle=i===0?GO:GD;g.fill();g.fillStyle=IV;g.font="800 23px Montserrat, sans-serif";g.fillText(fmtMed(x.nota),cols[6][1],cy+8);}
     else{g.fillStyle="#B9AB8F";g.font="800 23px Montserrat, sans-serif";g.fillText("–",cols[6][1],cy+8);}
     g.textAlign="left";y+=RHd;});
