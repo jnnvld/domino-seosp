@@ -448,6 +448,8 @@ const INFR={
   inducao:{nome:"Indução ao erro",ef:"nenhum",art:"24-C (equiparada)",extra:"mesmo peso da pedra marcada no sorteio"}
 };
 const EF_TXT={derrota:"Derrota imediata: 1 peça ao adversário",simples:"3 pontos ao adversário (fim da rodada)",nenhum:"Sem efeito no placar"};
+// Fuso oficial do clube: Bahia (UTC-3, sem horário de verão)
+const TZ="America/Bahia",BA=3*3600e3;const bD=t=>new Date(t-BA);const bT=(y,m,d,h=0,mi=0)=>Date.UTC(y,m,d,h,mi)+BA;const isoBA=(t=Date.now())=>new Date(t-BA).toISOString().slice(0,10);
 const DECRETO=new Date("2026-11-18T00:00:00-03:00").getTime();
 const PTS=[0,3,5];
 const other=s=>s==="A"?"B":"A";
@@ -603,7 +605,7 @@ function historicoExclusoes(){
   it.sort((a,b)=>b.em-a.em);return it;
 }
 function toast(msg){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.setAttribute("aria-live","polite");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600);}
-const fmtData=t=>new Date(t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const fmtData=t=>new Date(t).toLocaleString("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 function nomeJog(id){if(!id)return "";const j=byId("jogadores",id);return j?j.nome:"?";}
 const ROSTER=["Jonni","Jonh","Júlio Eder","Yago","Allan Lucas","Allan Reis","Vitor","Tarcísio","Mateus Terto","Erley","Carlinha","Thalita","Girlane","Virgínia","Peu","David"];
 const SLOTS=["A1","A2","B1","B2"];
@@ -810,7 +812,7 @@ function vPartida(p){
   const evs=(p.eventos||[]);
   h+=`<h2>RODADAS</h2><div class="card">`;
   h+=evs.length?`<ul class="log">${evs.map((e,i)=>{const d=e.k==="batida"?BATIDAS[e.tipo]:INFR[e.tipo];const tr=st.trace[i];const pl=tr?`<br><span class="pill" style="background:#EFE4CC;color:var(--tx);margin-top:4px">${PTS[tr.A.s]}×${PTS[tr.B.s]} pts · ${tr.A.pecas}×${tr.B.pecas} peças${tr.decisiva?" · decisiva":""}${tr.nota==="zera"?" · zerou":""}</span>`:"";const cor=e.k==="infr"?"var(--tc)":e.lado==="A"?"var(--gd)":"var(--tc)";
-    return `<li><span class="n">${i+1}</span><span class="dot" style="background:${cor}"></span><span class="grow"><b>${esc(d?d.nome:e.tipo)}</b>${e.k==="infr"?' <span class="pill" style="background:#F5D9CC;color:#6E2A14">infração</span>':""}<br><span class="muted">${e.jog?esc(nomeJog(e.jog))+" · ":""}${esc(p["dupla"+e.lado].nome)}${d&&d.adv&&e.k==="batida"?" · peça para o adversário":""}${e.por?`<br><span style="font-size:11.5px">✍ lançado por ${esc(e.por)} às ${new Date(e.t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</span>`:""}</span>${pl}</span>${admin?`<button class="btn ghost sm" data-delev="${i}" aria-label="Excluir jogada ${i+1}">🗑</button>`:""}</li>`;}).reverse().join("")}</ul>`:`<div class="empty">Nenhuma rodada registrada.</div>`;
+    return `<li><span class="n">${i+1}</span><span class="dot" style="background:${cor}"></span><span class="grow"><b>${esc(d?d.nome:e.tipo)}</b>${e.k==="infr"?' <span class="pill" style="background:#F5D9CC;color:#6E2A14">infração</span>':""}<br><span class="muted">${e.jog?esc(nomeJog(e.jog))+" · ":""}${esc(p["dupla"+e.lado].nome)}${d&&d.adv&&e.k==="batida"?" · peça para o adversário":""}${e.por?`<br><span style="font-size:11.5px">✍ lançado por ${esc(e.por)} às ${new Date(e.t).toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})}</span>`:""}</span>${pl}</span>${admin?`<button class="btn ghost sm" data-delev="${i}" aria-label="Excluir jogada ${i+1}">🗑</button>`:""}</li>`;}).reverse().join("")}</ul>`:`<div class="empty">Nenhuma rodada registrada.</div>`;
   h+=`</div>`;
   return h;
 }
@@ -944,9 +946,9 @@ async function salvarPartida(p){
 const RC_ASSUNTOS={mesa:"Mesa",infr:"Infração",batida:"Batida",outro:"Outro ocorrido"};
 const RC_CAUSAS=["Lance errado","Jogador errado","Não aconteceu","Punição injusta","Placar errado","Outro"];
 const RC_ST={analise:["⏳ Em análise","#9C7D14"],deferido:["✅ Deferido","#1F6F54"],indeferido:["❌ Indeferido","#A84B2A"]};
-const fmtDH=t=>new Date(t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const fmtDH=t=>new Date(t).toLocaleString("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 const nomeEvR=e=>((e.k==="batida"?BATIDAS[e.tipo]:INFR[e.tipo])||{nome:e.tipo}).nome+(e.jog?" de "+nomeJog(e.jog):"");
-const fmtH=t=>new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+const fmtH=t=>new Date(t).toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"});
 function rcOpcoes(dia,assunto){
   const ini=new Date(dia+"T00:00:00-03:00").getTime(),fim=ini+86400000;const op=[];
   const mesas=cache.partidas.filter(p=>p.criadoEm>=ini&&p.criadoEm<fim).sort((a,b)=>a.criadoEm-b.criadoEm);
@@ -983,8 +985,8 @@ function rcEnvolvidos(r){const S=new Set([r.jog]);const ref=r.ref||"";
   if(ref.startsWith("av|")){const a=byId("avulsos",ref.slice(3));if(a&&a.jog)S.add(a.jog);}
   else if(ref.includes("|")){const [pid,t]=ref.split("|");const p=byId("partidas",pid);const e=p&&(p.eventos||[]).find(e=>String(e.t)===t);if(e&&e.jog)S.add(e.jog);}
   return S;}
-function rcAptos(r){const d=new Date((r.dia||new Date(r.criadoEm).toISOString().slice(0,10))+"T12:00:00-03:00");
-  const ini=new Date(d.getFullYear(),d.getMonth(),1).getTime(),fim=new Date(d.getFullYear(),d.getMonth()+1,1).getTime();
+function rcAptos(r){const d=new Date((r.dia||isoBA(r.criadoEm))+"T12:00:00-03:00");
+  const db=bD(d.getTime());const ini=bT(db.getUTCFullYear(),db.getUTCMonth(),1),fim=bT(db.getUTCFullYear(),db.getUTCMonth()+1,1);
   return new Set(stats(ini,fim,"peca").filter(x=>x.mesas>0).map(x=>x.id));}
 function rcPlacar(r){let d=0,i=0,n=0;for(const [k,v] of Object.entries(r.votos||{})){const w=k==="PRES"?2:1;n++;if(v==="def")d+=w;else if(v==="ind")i+=w;}return {d,i,tot:d+i,n};}
 async function votarRecurso(id,k,v){const r=byId("recursos",id);if(!r||r.status!=="analise")return;
@@ -1158,7 +1160,7 @@ document.addEventListener("click",async e=>{
   if(a==="trocaDia"||a==="trocaDiaVolta"){if(!admin)return;const i=document.getElementById("tmDia");const dia=i&&i.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(dia||"")){toast("Escolha o dia.");return;}
     const para=a==="trocaDia"?"semfila":"fila";const L=mesasDoDia(dia).filter(p=>(p.modo==="semfila"?"semfila":"fila")!==para);
     if(!L.length){toast(`Nenhuma mesa ${para==="semfila"?"com fila":"sem fila"} nesse dia.`);return;}
-    const lista=L.map(p=>`${new Date(p.criadoEm).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · ${nomeDuplaLonga(p.duplaA)} × ${nomeDuplaLonga(p.duplaB)}`).join("\n");
+    const lista=L.map(p=>`${new Date(p.criadoEm).toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})} · ${nomeDuplaLonga(p.duplaA)} × ${nomeDuplaLonga(p.duplaB)}`).join("\n");
     if(!confirm(`Mudar ${L.length} mesa(s) de ${dia.split("-").reverse().join("/")} para ${para==="semfila"?"SEM FILA":"COM FILA"}?\n\n${lista}\n\nOs lances continuam iguais; placar, peças e pontos são recalculados.`))return;
     (async()=>{let n=0;for(const p of L)if(await trocarModo(p,para))n++;toast(`${n} mesa(s) agora ${para==="semfila"?"sem fila":"com fila"}.`);})();return;}
   if(a==="imgComp"&&sheet&&sheet.t==="comp"){imgComparativo(sheet.a,sheet.b);return;}
@@ -1193,7 +1195,7 @@ document.addEventListener("click",async e=>{
   if(a==="txtMes")return copiarTextoMes(+(el.dataset.off||0));
   if(a==="imgMesa")return imgMesa();
   if(a==="recursos")return openSheet({t:"recursos"});
-  if(a==="novoRecurso"){const d=new Date();return openSheet({t:"recurso",rcDia:new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10),volta:{...sheet}});}
+  if(a==="novoRecurso"){return openSheet({t:"recurso",rcDia:isoBA(),volta:{...sheet}});}
   if(a==="enviarRecurso"&&sheet&&sheet.t==="recurso"){enviarRecurso();return;}
   if(a&&a.startsWith("rcDel_")){if(!admin)return;const id=a.slice(6);if(!confirm("Excluir este recurso?"))return;motivoAtual="Excluído pelo Presidente";await del("recursos",id);motivoAtual="";toast("Recurso excluído.");return;}
   if(a&&a.startsWith("rcAba_")&&sheet&&sheet.t==="recursos"){sheet.aba=a.slice(6);return keepScroll();}
@@ -1201,7 +1203,7 @@ document.addEventListener("click",async e=>{
   if(a&&a.startsWith("rcFim_")){decidirRecurso(a.slice(6));return;}
   if(a&&(a.startsWith("rvDef_")||a.startsWith("rvInd_"))){const id=a.slice(6);const k=(sheet.rv||{})[id]||(document.getElementById("rv_"+id)||{}).value;if(!k)return toast("Escolha seu nome para votar.");votarRecurso(id,k,a.startsWith("rvDef_")?"def":"ind");return;}
   if(a&&(a.startsWith("rpDef_")||a.startsWith("rpInd_"))){if(!admin)return;votarRecurso(a.slice(6),"PRES",a.startsWith("rpDef_")?"def":"ind");return;}
-  if(a==="balanco"){const d=new Date();const iso=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);return openSheet({t:"balanco",dia:iso});}
+  if(a==="balanco"){return openSheet({t:"balanco",dia:isoBA()});}
   if(a==="gerarBalanco"){const i=document.getElementById("balDia");return imgBalanco(i&&i.value||sheet.dia);}
   if(a==="copiarImg")return copiarImg();
   if(a==="telaCheia")return telaCheia();
@@ -1340,7 +1342,7 @@ function pontuar(x){let p=x.vitorias*PONTO_VIT+(x.ass||0)*PONTO_ASS;for(const[k,
   x.pts=p;x.espN=Object.entries(x.b).reduce((a,[k,n])=>a+(isEsp(k)?n:0),0);x.secN=Object.entries(x.b).reduce((a,[k,n])=>a+(isSec(k)?n:0),0);return x;}
 const ordemCamp=(a,b)=>b.pts-a.pts||b.vitorias-a.vitorias||b.espN-a.espN||b.secN-a.secN||a.infTot-b.infTot||(a.derrotas||0)-(b.derrotas||0)||a.nome.localeCompare(b.nome,"pt-BR");
 let rankAba="jog";
-function iniPeriodo(){if(rankFiltro==="hoje"){const d=new Date();d.setHours(0,0,0,0);return d.getTime();}return rankFiltro==="decreto"?DECRETO:0;}
+function iniPeriodo(){if(rankFiltro==="hoje")return hoje0();return rankFiltro==="decreto"?DECRETO:0;}
 function statsDuplas(){
   const ini=iniPeriodo();const D={};
   for(const p of cache.partidas){if(p.criadoEm<ini)continue;const st=computeState(p);
@@ -1417,11 +1419,11 @@ const LIB_MIN=5,SUL_MIN=5,PESO_POND=5; // Libertadores única (desde 23/11/2026)
 let campAba="mensal",mesOff=0;
 const MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 // Encerramento antecipado decidido pelo Presidente (início do mês → hora de encerramento)
-const ENCERRAMENTO={[new Date(2026,10,1).getTime()]:new Date(2026,10,30,18,45).getTime()};
+const ENCERRAMENTO={[bT(2026,10,1)]:bT(2026,10,30,18,45)};
 const mesEncerrado=w=>Date.now()>=w.fim||(ENCERRAMENTO[w.ini]!=null&&Date.now()>=ENCERRAMENTO[w.ini]);
-function janelaMes(off){const d=new Date();const a=new Date(d.getFullYear(),d.getMonth()+off,1);const b=new Date(a.getFullYear(),a.getMonth()+1,1);return {ini:a.getTime(),fim:b.getTime(),nome:MESES[a.getMonth()]+" "+a.getFullYear(),mes:a.getMonth(),ano:a.getFullYear()};}
+function janelaMes(off){const d=bD(Date.now());const ini=bT(d.getUTCFullYear(),d.getUTCMonth()+off,1);const a=bD(ini);const fim=bT(a.getUTCFullYear(),a.getUTCMonth()+1,1);return {ini,fim,nome:MESES[a.getUTCMonth()]+" "+a.getUTCFullYear(),mes:a.getUTCMonth(),ano:a.getUTCFullYear()};}
 const DUP_ATIVA=false; // Copa das Duplas: desligada até autorização do Presidente
-const DUP_MIN=5,DUP_PRAZO=7,DUP_INICIO=new Date(2026,11,1).getTime();
+const DUP_MIN=5,DUP_PRAZO=7,DUP_INICIO=bT(2026,11,1);
 function copaDuplas(off){
   const w=janelaMes(off);if(!DUP_ATIVA||w.ini<DUP_INICIO)return null;const D={};
   for(const p of cache.partidas){if(!(p.criadoEm>=w.ini&&p.criadoEm<w.fim))continue;const PZ=pecasDe(p);if(!PZ.length)continue;const st=computeState(p);
@@ -1439,7 +1441,7 @@ function copaDuplas(off){
   let fin=[];if(el.length){fin=[el[0]];const o=el.slice(1).find(x=>!x.ids.some(j=>el[0].ids.includes(j)));if(o)fin.push(o);}
   // final: mesas entre as duas finalistas do dia 1º ao dia DUP_PRAZO do mês seguinte
   let serie=null;const fimMes=mesEncerrado(w);
-  if(fin.length===2&&fimMes){const fi=w.fim,ff=new Date(new Date(w.fim).getFullYear(),new Date(w.fim).getMonth(),DUP_PRAZO+1).getTime();const pl={[fin[0].k]:0,[fin[1].k]:0};const jogos=[];
+  if(fin.length===2&&fimMes){const fi=w.fim,ff=bT(bD(w.fim).getUTCFullYear(),bD(w.fim).getUTCMonth(),DUP_PRAZO+1);const pl={[fin[0].k]:0,[fin[1].k]:0};const jogos=[];
     for(const p of cache.partidas.filter(p=>p.criadoEm>=fi&&p.criadoEm<ff).sort((a,b)=>a.criadoEm-b.criadoEm)){const kA=[p.duplaA.j1,p.duplaA.j2].sort().join("+"),kB=[p.duplaB.j1,p.duplaB.j2].sort().join("+");
       if(!(pl[kA]!=null&&pl[kB]!=null&&kA!==kB))continue;for(const z of pecasDe(p)){if(pl[fin[0].k]>=2||pl[fin[1].k]>=2)break;const kw=z.w==="A"?kA:kB;pl[kw]++;jogos.push(kw);}}
     const enc=pl[fin[0].k]>=2||pl[fin[1].k]>=2||Date.now()>=ff;
@@ -1600,8 +1602,8 @@ function vMensal(){
   let h=`<h2>CAMPEONATO DO MÊS</h2>
   <div class="mesbar"><button class="btn ghost sm" data-mes="-1" aria-label="Mês anterior">‹</button><div class="nm">${t.w.nome}</div><button class="btn ghost sm" data-mes="1" ${mesOff>=0?"disabled":""} aria-label="Próximo mês">›</button></div>
   <p class="muted" style="text-align:center;margin:-4px 0 12px">${fechado?"Mês encerrado · campeões definidos":mesOff===0?`Em disputa · termina em ${dias} dia(s)`:""}</p>`;
-  if(mesOff===0&&new Date().getDate()<=7&&ligaAtiva(-1)&&!fechado1("campL"+(new Date().getMonth()))){const a=ligaMes(-1);if(a.campA||a.campB)h+=`<div class="card aviso" style="border:2px solid var(--go);background:#F4E6BC">${xBtn("campL"+(new Date().getMonth()))}<div class="grp" style="margin-top:0;color:var(--gd)">🏆 CAMPEÕES DE ${a.w.nome.toUpperCase()}</div><div style="font-size:15px;line-height:1.6">🏆 Brasileirão (Série A): <b>${a.campA?esc(a.campA.nome):"—"}</b><br>🥈 Série B: <b>${a.campB?esc(a.campB.nome):"—"}</b></div><div class="row" style="margin-top:10px"><button class="btn sm grow" data-mes="-1">Ver tabelas finais</button><button class="btn gold sm grow" data-act="txtMes" data-off="-1">📋 Texto p/ WhatsApp</button></div></div>`;}
-  else if(mesOff===0&&new Date().getDate()<=7&&!fechado1("camp"+(new Date().getMonth()))){const a=tabelaMes(-1);if(a.campBr.length||a.campLib.length||a.campSul.length)h+=`<div class="card aviso" style="border:2px solid var(--go);background:#F4E6BC">${xBtn("camp"+(new Date().getMonth()))}<div class="grp" style="margin-top:0;color:var(--gd)">🏆 CAMPEÕES DE ${a.w.nome.toUpperCase()}</div>
+  if(mesOff===0&&bD(Date.now()).getUTCDate()<=7&&ligaAtiva(-1)&&!fechado1("campL"+(bD(Date.now()).getUTCMonth()))){const a=ligaMes(-1);if(a.campA||a.campB)h+=`<div class="card aviso" style="border:2px solid var(--go);background:#F4E6BC">${xBtn("campL"+(bD(Date.now()).getUTCMonth()))}<div class="grp" style="margin-top:0;color:var(--gd)">🏆 CAMPEÕES DE ${a.w.nome.toUpperCase()}</div><div style="font-size:15px;line-height:1.6">🏆 Brasileirão (Série A): <b>${a.campA?esc(a.campA.nome):"—"}</b><br>🥈 Série B: <b>${a.campB?esc(a.campB.nome):"—"}</b></div><div class="row" style="margin-top:10px"><button class="btn sm grow" data-mes="-1">Ver tabelas finais</button><button class="btn gold sm grow" data-act="txtMes" data-off="-1">📋 Texto p/ WhatsApp</button></div></div>`;}
+  else if(mesOff===0&&bD(Date.now()).getUTCDate()<=7&&!fechado1("camp"+(bD(Date.now()).getUTCMonth()))){const a=tabelaMes(-1);if(a.campBr.length||a.campLib.length||a.campSul.length)h+=`<div class="card aviso" style="border:2px solid var(--go);background:#F4E6BC">${xBtn("camp"+(bD(Date.now()).getUTCMonth()))}<div class="grp" style="margin-top:0;color:var(--gd)">🏆 CAMPEÕES DE ${a.w.nome.toUpperCase()}</div>
     <div style="font-size:15px;line-height:1.6">${["br","lib"].map(k=>{const c=a["camp"+k[0].toUpperCase()+k.slice(1)];return `${COMP[k].ic} ${COMP[k].nome}: <b>${c.length?c.map(x=>esc(x.nome)).join(" e "):"—"}</b>`;}).join("<br>")}</div>
     <div class="row" style="margin-top:10px"><button class="btn sm grow" data-mes="-1">Ver tabelas finais</button><button class="btn gold sm grow" data-act="txtMes" data-off="-1">📋 Texto p/ WhatsApp</button></div></div>`;}
   const acoes=c=>(t.br.length||t.lib.length||t.aq.length)?`<div class="acoes"><button class="btn sm" data-act="imgMensal" data-comp="${c}">📸 Imagem</button><button class="btn sm" data-act="imgFinal" style="background:var(--go);color:#2a1e05">🏁 Fechamento</button><button class="btn ghost sm" data-act="txtMes" data-off="${mesOff}">📋 Texto</button></div>`:"";
@@ -1731,7 +1733,7 @@ function vFila(){
   return `<h2>FILA DO “ZEROU”</h2><div class="card">
   <p class="muted" style="margin:0 0 8px">Quem já almoçou e pediu o “zerou”, por ordem de chegada. Os dois primeiros entram na próxima mesa.</p>
   ${datalist()}<div class="row"><input type="text" id="filaNome" aria-label="Nome do jogador para a fila" list="dlj" placeholder="Nome do jogador" maxlength="30" class="grow"><button class="btn sm" data-act="addFila">Entrar</button></div>
-  ${f.length?`<ul class="log" style="margin-top:8px">${f.map((x,i)=>`<li style="align-items:center"><span class="n">${i+1}º</span><span class="grow"><b>${esc(x.nome)}</b> <span class="muted">${new Date(x.t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</span></span><button class="btn ghost sm" data-rmfila="${x.id}" aria-label="Tirar ${esc(x.nome)} da fila">Sair</button></li>`).join("")}</ul>`:`<div class="empty" style="padding:12px">Ninguém na fila.</div>`}</div>`;
+  ${f.length?`<ul class="log" style="margin-top:8px">${f.map((x,i)=>`<li style="align-items:center"><span class="n">${i+1}º</span><span class="grow"><b>${esc(x.nome)}</b> <span class="muted">${new Date(x.t).toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})}</span></span><button class="btn ghost sm" data-rmfila="${x.id}" aria-label="Tirar ${esc(x.nome)} da fila">Sair</button></li>`).join("")}</ul>`:`<div class="empty" style="padding:12px">Ninguém na fila.</div>`}</div>`;
 }
 async function addFila(){
   const i=document.getElementById("filaNome");const nome=(i&&i.value||"").trim();if(!nome)return;
@@ -1900,7 +1902,7 @@ async function imgRank(){await carregaEscudos();
   g.fillStyle="#F8F1E4";g.font="700 68px Cinzel, Georgia, serif";g.fillText("ESTATÍSTICAS",258,196);
   g.font="600 30px 'Source Sans 3', sans-serif";g.fillStyle="#EADFC8";
   g.fillText(`Classificação por ${lab.toLowerCase()} · ${rankFiltro==="hoje"?"hoje":rankFiltro==="decreto"?"desde 18/11/2026":"histórico completo"}`,262,246);
-  g.font="400 24px 'Source Sans 3', sans-serif";g.fillText("Atualizado em "+new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}),262,286);
+  g.font="400 24px 'Source Sans 3', sans-serif";g.fillText("Atualizado em "+new Date().toLocaleString("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}),262,286);
   const medal=["#C9A227","#9AA3A0","#A86B3C"];
   top.forEach((x,i)=>{const y=380+i*RH;
     g.fillStyle=i%2?"#F2E8D8":"#F8F1E4";rr(g,50,y,W-100,RH-14,18);g.fill();
@@ -1923,7 +1925,7 @@ async function imgRank(){await carregaEscudos();
 async function baixarImg(){
   let d=null;try{d=window.claude&&claude.use?await claude.use("downloads"):null;}catch(e){}
   if(!d||!imgBlob){downloadsOk=false;toast("Toque e segure a imagem para salvar.");keepScroll();return;}
-  const nome=`ranking-domino-seosp-${new Date().toISOString().slice(0,10)}.png`;
+  const nome=`ranking-domino-seosp-${isoBA()}.png`;
   try{await d.save({filename:nome,data:imgBlob});}catch(e){if(e&&e.code==="declined")return;toast("Não deu para salvar aqui. Toque e segure a imagem.");}
 }
 
@@ -1932,7 +1934,7 @@ function baixarBackup(){
   const cols=Object.keys(cache);const dados={app:"Placar Oficial Dominó SEOSP",exportadoEm:new Date().toISOString()};
   for(const c of cols)dados[c]=cache[c];
   const blob=new Blob([JSON.stringify(dados,null,1)],{type:"application/json"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`backup-domino-seosp-${new Date().toISOString().slice(0,10)}.json`;
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`backup-domino-seosp-${isoBA()}.json`;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
   toast(`Backup gerado: ${cols.map(c=>cache[c].length).reduce((x,y)=>x+y,0)} registros.`);
 }
@@ -2023,7 +2025,7 @@ function porqueDados(ia,ib){
   const aFav=comps.filter(x=>x.dif>0.005).sort((a,b)=>b.dif-a.dif),contra=comps.filter(x=>x.dif<-0.005).sort((a,b)=>a.dif-b.dif);
   const nm1=x=>x.split(" ")[0];
   // o dia que mais pesou: na média oficial cada dia vale igual, tenha 2 ou 10 mesas
-  const dd=x=>new Date(x).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+  const dd=x=>new Date(x).toLocaleDateString("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit"});
   const ts=[...new Set([...(c.dias||[]),...(d.dias||[])].map(z=>z.d))];let dia=null;
   for(const t of ts){const a=(c.dias||[]).find(z=>z.d===t),b=(d.dias||[]).find(z=>z.d===t);const v=a&&b?a.n-b.n:null;if(v!=null&&(!dia||Math.abs(v)>Math.abs(dia.v)))dia={t,v,a,b};}
   let pesaDia=`Na média oficial, cada dia vale igual, tenha ${LIGA_MD} ou 10 mesas.`;
@@ -2037,7 +2039,7 @@ function porqueDados(ia,ib){
 function porqueLiga(ia,ib){
   const D=porqueDados(ia,ib);if(!D)return "";const {c,d,nc,nd,G,f}=D;
   const conta=x=>{const ds=(x.dias||[]).slice().sort((a,b)=>a.d-b.d);if(!ds.length)return `<div class="muted">${esc(nomeJog(x.id))}: nenhum dia válido ainda (precisa de ${LIGA_MD}+ mesas no dia).</div>`;
-    return `<div style="margin:4px 0"><b data-patch="1">${esc(nomeJog(x.id))}</b> · ${x.pos}º<div class="muted" style="font-size:12.5px">Notas: ${ds.map(z=>`${new Date(z.d).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} <b style="color:var(--tx)">${f(z.n)}</b> (${z.pts}÷${z.m})`).join(" · ")}<br>Média = (${f(x.soma)} + ${LIGA_POND}×${f(G)}) ÷ (${x.nd} + ${LIGA_POND}) = <b style="color:var(--tx)">${f(x.nota)}</b></div></div>`;};
+    return `<div style="margin:4px 0"><b data-patch="1">${esc(nomeJog(x.id))}</b> · ${x.pos}º<div class="muted" style="font-size:12.5px">Notas: ${ds.map(z=>`${new Date(z.d).toLocaleDateString("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit"})} <b style="color:var(--tx)">${f(z.n)}</b> (${z.pts}÷${z.m})`).join(" · ")}<br>Média = (${f(x.soma)} + ${LIGA_POND}×${f(G)}) ÷ (${x.nd} + ${LIGA_POND}) = <b style="color:var(--tx)">${f(x.nota)}</b></div></div>`;};
   const tab=`<table class="tb" style="margin:6px 0"><thead><tr><th style="text-align:left">Pontos por mesa</th><th>${esc(nc.split(" ")[0])}</th><th>${esc(nd.split(" ")[0])}</th></tr></thead><tbody>${D.comps.map(x=>`<tr><td class="n" style="font-weight:600">${esc(x.lab)}</td><td style="${x.dif>0.005?"color:var(--gd);font-weight:800":""}">${f(x.c)}</td><td style="${x.dif<-0.005?"color:var(--tc);font-weight:800":""}">${f(x.d)}</td></tr>`).join("")}<tr><td class="n">Total (pts ÷ mesas no mês)</td><td><b>${f(D.pc.m?D.pc.tot/D.pc.m:0)}</b></td><td><b>${f(D.pd.m?D.pd.tot/D.pd.m:0)}</b></td></tr></tbody></table>`;
   return `<div class="card" style="padding:10px 12px;margin-bottom:10px;border-left:5px solid #2F5A6B">
     <div class="grp" style="color:#2F5A6B;margin-top:0">🇧🇷 POR QUE ${esc(nc.split(" ")[0].toUpperCase())} ESTÁ ACIMA NO BRASILEIRÃO</div>
@@ -2060,7 +2062,7 @@ async function imgComparativo(ia,ib){
   if(selo&&selo.complete){g.save();g.beginPath();g.arc(96,86,56,0,Math.PI*2);g.fillStyle=IV;g.fill();g.lineWidth=4;g.strokeStyle=GL;g.stroke();g.clip();g.drawImage(selo,42,32,108,108);g.restore();}
   g.fillStyle=GL;g.font="600 20px Montserrat, sans-serif";g.fillText("D O M I N Ó   S E O S P",178,58);
   g.fillStyle=IV;g.font="700 46px Cinzel, Georgia, serif";g.fillText("COMPARATIVO",174,108);
-  g.fillStyle="#EADFC8";g.font="400 23px 'Source Sans 3', sans-serif";g.fillText(`Brasileirão${L.abertura?" · Abertura":""} · ${L.w.nome} · ${new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}`,178,146);
+  g.fillStyle="#EADFC8";g.font="400 23px 'Source Sans 3', sans-serif";g.fillText(`Brasileirão${L.abertura?" · Abertura":""} · ${L.w.nome} · ${new Date().toLocaleString("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}`,178,146);
   let y=204;
   const titulo=(t,cor)=>{y+=24;g.fillStyle=cor;g.font="700 19px Montserrat, sans-serif";g.fillText(t.split("").join(" "),44,y);g.fillRect(44,y+10,W-88,2);y+=34;};
   // duelo
@@ -2098,7 +2100,7 @@ async function imgComparativo(ia,ib){
   const dts=[...new Set([...(c.dias||[]),...(d.dias||[])].map(z=>z.d))].sort((a,b)=>a-b);
   if(dts.length){titulo("NOTAS DE CADA DIA",GD);const per=6,DW=(W-88-(per-1)*10)/per,DH=112;
     dts.forEach((t,k)=>{const x0=44+(k%per)*(DW+10),y0=y+Math.floor(k/per)*(DH+10);rr(g,x0,y0,DW,DH,12);g.fillStyle=IV;g.fill();
-      const zc=(c.dias||[]).find(z=>z.d===t),zd=(d.dias||[]).find(z=>z.d===t);g.textAlign="center";g.fillStyle=MU;g.font="700 17px Montserrat, sans-serif";g.fillText(new Date(t).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}),x0+DW/2,y0+26);
+      const zc=(c.dias||[]).find(z=>z.d===t),zd=(d.dias||[]).find(z=>z.d===t);g.textAlign="center";g.fillStyle=MU;g.font="700 17px Montserrat, sans-serif";g.fillText(new Date(t).toLocaleDateString("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit"}),x0+DW/2,y0+26);
       const vc=zc?zc.n:null,vd=zd?zd.n:null;g.font="800 27px Montserrat, sans-serif";g.fillStyle=vc!=null&&(vd==null||vc>vd)?GD:"#9A8F7A";g.fillText(vc==null?"–":f(vc),x0+DW/2,y0+62);
       g.fillStyle=vd!=null&&(vc==null||vd>vc)?TC:"#9A8F7A";g.fillText(vd==null?"–":f(vd),x0+DW/2,y0+97);g.textAlign="left";});
     y+=Math.ceil(dts.length/per)*(DH+10)+4;g.fillStyle=MU;g.font="400 18px 'Source Sans 3', sans-serif";g.fillText(`Em cima: ${nc} · embaixo: ${nd}. “–”: não jogou ${LIGA_MD}+ mesas no dia.`,48,y+14);y+=30;}
@@ -2186,10 +2188,10 @@ function selosMes(off){
   return out;
 }
 /* ===================== BRASILEIRÃO EM SÉRIES (a partir de dez/2026) ===================== */
-const LIGA_INI=new Date(2026,11,1).getTime(),LIGA_DIAS=5,LIGA_MD=2,LIGA_POND=2,LIGA_A=4,LIGA_B=4; // 08/12/2026: Série A com 4 (2 duplas), B com o restante; 2 sobem e 2 caem
+const LIGA_INI=bT(2026,11,1),LIGA_DIAS=5,LIGA_MD=2,LIGA_POND=2,LIGA_A=4,LIGA_B=4; // 08/12/2026: Série A com 4 (2 duplas), B com o restante; 2 sobem e 2 caem
 const _lm=new Map();
 function ligaLimpa(){_lm.clear();}
-function diasDoMes(w){const out=[];let d=new Date(w.ini);while(d.getTime()<w.fim){const a=d.getTime();d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);out.push([a,d.getTime()]);}return out;}
+function diasDoMes(w){const out=[];let a=w.ini;while(a<w.fim){const z=bD(a);const b=bT(z.getUTCFullYear(),z.getUTCMonth(),z.getUTCDate()+1);out.push([a,b]);a=b;}return out;}
 function formaMes(w){const F={};for(const p of cache.partidas.filter(p=>p.criadoEm>=w.ini&&p.criadoEm<w.fim&&(p.eventos||[]).length).sort((a,b)=>a.criadoEm-b.criadoEm)){
   const st=computeState(p);const R=p.modo==="semfila"?pecasDe(p).map(z=>z.w):[st.winner];if(!R.length)R.push(null);
   for(const L of ["A","B"])for(const j of [p["dupla"+L].j1,p["dupla"+L].j2])if(j)for(const v of R)(F[j]||(F[j]=[])).push(!v?"-":v===L?"V":"D");}return F;}
@@ -2244,7 +2246,7 @@ const ligaAtiva=off=>janelaMes(off).ini>=LIGA_INI;
 /* Campeões desde o modelo atual (nov/2026) */
 function titulosTodos(){
   if(_lm.has("tit"))return _lm.get("tit");const T=[];
-  for(let o=0;o>=-36;o--){const w=janelaMes(o);if(w.fim<=new Date(2026,10,1).getTime())break;if(!mesEncerrado(w))continue;
+  for(let o=0;o>=-36;o--){const w=janelaMes(o);if(w.fim<=bT(2026,10,1))break;if(!mesEncerrado(w))continue;
     if(w.ini>=LIGA_INI){const L=ligaMes(o);if(L.campA)T.push({id:L.campA.id,ic:"🏆",tipo:"A",txt:"Campeão do Brasileirão (Série A)",w});if(L.campB)T.push({id:L.campB.id,ic:"🥈",tipo:"B",txt:"Campeão da Série B",w});}
     else{const t=tabelaMes(o);t.campBr.forEach(x=>T.push({id:x.id,ic:"🏆",tipo:"br",txt:"Campeão do Brasileirão",w}));t.campLib.forEach(x=>T.push({id:x.id,ic:"🏆",tipo:"lib",txt:"Campeão da Libertadores",w}));}}
   _lm.set("tit",T);return T;
@@ -2286,8 +2288,8 @@ function shArt(i){const c=artilharia(sheet.off||0)[i];if(!c)return "";return `<h
   <p class="muted" style="font-size:13px">A artilharia é só honraria: não muda a classificação. Atualiza a cada mesa lançada e zera no dia 1º de cada mês.</p><button class="btn ghost" style="width:100%" data-act="fecharSheet">Fechar</button>`;}
 /* Tabela das séries */
 const SERIE={A:{nome:"SÉRIE A",cor:"#0E3B2E",sub:"elite · disputa o título"},B:{nome:"SÉRIE B",cor:"#2F5A6B",sub:"disputa o acesso"}};
-const hoje0=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime();};
-function diasUteisRest(w){let n=0;let d=new Date(Math.max(Date.now(),w.ini));d.setHours(0,0,0,0);while(d.getTime()<w.fim){const k=d.getDay();if(k>0&&k<6)n++;d.setDate(d.getDate()+1);}return n;}
+const hoje0=()=>{const z=bD(Date.now());return bT(z.getUTCFullYear(),z.getUTCMonth(),z.getUTCDate());};
+function diasUteisRest(w){let n=0;const z=bD(Math.max(Date.now(),w.ini));let a=bT(z.getUTCFullYear(),z.getUTCMonth(),z.getUTCDate());while(a<w.fim){const k=bD(a).getUTCDay();if(k>0&&k<6)n++;a+=86400000;}return n;}
 // posição de ontem (fim do dia anterior) por série
 function posOntem(L){const k="po"+L.w.ini;if(_lm.has(k))return _lm.get(k);const h0=hoje0();const out={};
   if(h0<=L.w.ini||h0>=L.w.fim){_lm.set(k,out);return out;}
@@ -2363,7 +2365,7 @@ function blocoCenarios(L,x){
 }
 function shLiga(){
   const L=ligaMes(sheet.off||0);if(!L)return "";const x=L.todos.find(y=>y.id===sheet.id);if(!x)return `<p>Jogador não encontrado.</p><button class="btn ghost" data-act="fecharSheet">Fechar</button>`;
-  const z=ZL[x.zona];const d=decompor(x);const fd=t=>new Date(t).toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"});
+  const z=ZL[x.zona];const d=decompor(x);const fd=t=>new Date(t).toLocaleDateString("pt-BR",{timeZone:TZ,weekday:"short",day:"2-digit",month:"2-digit"});
   const ln=(l,v,cls="")=>`<div class="ex-l ${cls}"><span>${l}</span><b>${v>0?"+":""}${v}</b></div>`;
   let h=`${cabJog(x.id,x.nome,`🇧🇷 Brasileirão · ${L.w.nome} · ${SERIE[x.serie].nome} · ${x.pos}º lugar`)}
   <div class="ex" style="border-left:5px solid ${z[0]}"><div class="ex-t">${L.fechado?"RESULTADO DO MÊS":"SE O MÊS ACABASSE HOJE"}</div><div style="font-size:15px"><b>${z[1]}</b></div>
@@ -2431,7 +2433,7 @@ async function imgLiga(final){await carregaEscudos();
   g.fillStyle=GL;g.font="600 26px Montserrat, sans-serif";g.fillText("D O M I N Ó   S E O S P",262,110);
   g.fillStyle=IV;g.font="700 54px Cinzel, Georgia, serif";g.fillText(txtFit(g,final?"FECHAMENTO DO MÊS":"BRASILEIRÃO",W-300),258,180);
   g.font="700 34px 'Source Sans 3', sans-serif";g.fillStyle="#EADFC8";g.fillText(L.w.nome+(L.abertura?" · Temporada de abertura":" · Séries A e B"),262,232);
-  g.font="400 24px 'Source Sans 3', sans-serif";g.fillText(L.fechado?"Mês encerrado · campeões definidos":"Em disputa · parcial de "+new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}),262,274);
+  g.font="400 24px 'Source Sans 3', sans-serif";g.fillText(L.fechado?"Mês encerrado · campeões definidos":"Em disputa · parcial de "+new Date().toLocaleString("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}),262,274);
   let y=370;
   if(final){rr(g,50,y,W-100,170,20);g.fillStyle=GR;g.fill();g.strokeStyle=GO;g.lineWidth=4;rr(g,50,y,W-100,170,20);g.stroke();
     g.fillStyle=GL;g.font="700 24px Montserrat, sans-serif";g.fillText(L.fechado?"🏆  CAMPEÕES":"🏆  LÍDERES (PARCIAL)",80,y+44);
@@ -2477,7 +2479,7 @@ async function imgMensal(final){
   g.fillStyle=GL;g.font="600 26px Montserrat, sans-serif";g.fillText("D O M I N Ó   S E O S P",262,110);
   g.fillStyle=IV;g.font="700 54px Cinzel, Georgia, serif";g.fillText(txtFit(g,final?"FECHAMENTO DO MÊS":"CAMPEONATO DO MÊS",W-300),258,180);
   g.font="700 34px 'Source Sans 3', sans-serif";g.fillStyle="#EADFC8";g.fillText(t.w.nome,262,232);
-  g.font="400 24px 'Source Sans 3', sans-serif";g.fillText(fechado?"Mês encerrado · campeões definidos":`Em disputa · faltam ${dias} dia(s) · parcial de ${new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}`,262,274);
+  g.font="400 24px 'Source Sans 3', sans-serif";g.fillText(fechado?"Mês encerrado · campeões definidos":`Em disputa · faltam ${dias} dia(s) · parcial de ${new Date().toLocaleString("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}`,262,274);
   let y=370;
   if(final){rr(g,50,y,W-100,170,20);g.fillStyle=GR;g.fill();g.strokeStyle=GO;g.lineWidth=4;rr(g,50,y,W-100,170,20);g.stroke();
     g.fillStyle=GL;g.font="700 24px Montserrat, sans-serif";g.fillText(fechado?"🏆  CAMPEÕES":"🏆  LÍDERES (PARCIAL)",80,y+44);
@@ -2591,7 +2593,7 @@ async function imgMesa(){
   g.fillStyle=GL;g.font="600 24px Montserrat, sans-serif";g.fillText("D O M I N Ó   S E O S P",232,92);
   g.fillStyle=IV;g.font="700 54px Cinzel, Georgia, serif";g.fillText(fim?"RESULTADO DA MESA":"PLACAR PARCIAL",228,156);
   g.fillStyle="#EADFC8";g.font="400 25px 'Source Sans 3', sans-serif";
-  g.fillText(`${new Date(p.criadoEm).toLocaleDateString("pt-BR")} · ${semFila?"Sem fila (em peças)":"Com fila"} · ${(p.eventos||[]).length} jogadas`,232,200);
+  g.fillText(`${new Date(p.criadoEm).toLocaleDateString("pt-BR",{timeZone:TZ})} · ${semFila?"Sem fila (em peças)":"Com fila"} · ${(p.eventos||[]).length} jogadas`,232,200);
   let y=286;
   // manchete
   rr(g,50,y,W-100,104+an.fr.length*36,20);g.fillStyle=TX;g.fill();
@@ -2743,7 +2745,7 @@ async function imgBalanco(dia){
   g.fillStyle=GL;g.font="600 20px Montserrat, sans-serif";g.fillText("D O M I N Ó   S E O S P",178,58);
   g.fillStyle=IV;g.font="700 48px Cinzel, Georgia, serif";g.fillText("BALANÇO DO DIA",174,110);
   g.fillStyle="#EADFC8";g.font="400 23px 'Source Sans 3', sans-serif";
-  g.fillText(`${dt.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})}${hoje?" · até "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):""}`,178,146);
+  g.fillText(`${dt.toLocaleDateString("pt-BR",{timeZone:TZ,weekday:"long",day:"2-digit",month:"long"})}${hoje?" · até "+new Date().toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}):""}`,178,146);
   let y=196;
   const tot=[[mesas.length,"MESAS"],[tJog,"JOGADAS"],[tDir,"DIRETAS"],[INF.length,"INFRAÇÕES"]];
   tot.forEach(([n,l],k)=>{const x=40+k*252;rr(g,x,y,240,72,14);g.fillStyle=k===3&&n?"#F5D9CC":IV;g.fill();g.textAlign="center";g.fillStyle=k===3&&n?TC:GD;g.font="800 36px Montserrat, sans-serif";g.fillText(String(n),x+120,y+40);g.fillStyle=MU;g.font="700 14px Montserrat, sans-serif";g.fillText(l,x+120,y+62);g.textAlign="left";});
@@ -2782,7 +2784,7 @@ async function imgBalanco(dia){
   y+=8;g.fillStyle=MU;g.font="400 16px 'Source Sans 3', sans-serif";g.fillText(`PTS: pontos do campeonato no dia. NOTA = PTS ÷ mesas; só conta no Brasileirão com ${LIGA_MD}+ mesas no dia. Infrações avulsas entram.`,46,y+10);
   y+=26;
   // tabela do campeonato (parcial)
-  {const nd=new Date(),dd=new Date(dia+"T12:00:00-03:00");const off=(dd.getFullYear()-nd.getFullYear())*12+dd.getMonth()-nd.getMonth();
+  {const nd=bD(Date.now()),dd=bD(new Date(dia+"T12:00:00-03:00").getTime());const off=(dd.getUTCFullYear()-nd.getUTCFullYear())*12+dd.getUTCMonth()-nd.getUTCMonth();
    let TL=null,tit="",liga=false;
    if(ligaAtiva(off)){const L=ligaMes(off);if(L){liga=true;TL=L.todos;tit=`BRASILEIRÃO ${L.abertura?"· ABERTURA ":""}· ${L.fechado?"FINAL":"PARCIAL"}`;}}
    else{const t=tabelaMes(off);if(t&&t.br&&t.br.length){TL=t.br;tit=`BRASILEIRÃO · ${mesEncerrado(t.w)?"FINAL":"PARCIAL"}`;}}
@@ -2811,7 +2813,7 @@ async function imgBalanco(dia){
   if(INF.length&&INF.length<=8){const sp=INF.reduce((s,f)=>s+(PONTOS_INF[f.tipo]||0),0);titulo("INFRAÇÕES DO DIA",TC,`${INF.length} no total · ${String(sp).replace("-","−")} PTS`);
     INF.forEach(f=>{const IH=64;rr(g,44,y,W-88,IH,11);g.fillStyle="#F8E7DF";g.fill();g.fillStyle=TC;g.fillRect(44,y,6,IH);
       if(f.id)drawEsc(g,f.id,86,y+IH/2,44);
-      const hh=new Date(f.t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});const d=INFR[f.tipo];const pt=PONTOS_INF[f.tipo]||0;
+      const hh=new Date(f.t).toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"});const d=INFR[f.tipo];const pt=PONTOS_INF[f.tipo]||0;
       g.textAlign="right";g.fillStyle=TC;g.font="800 24px Montserrat, sans-serif";g.fillText(pt?String(pt).replace("-","−")+" PTS":"",W-62,y+30);
       g.fillStyle=MU;g.font="600 14px Montserrat, sans-serif";g.fillText(`${hh} · ${f.onde.toUpperCase()}`,W-62,y+52);g.textAlign="left";
       g.fillStyle=TX;g.font="700 22px 'Source Sans 3', sans-serif";const qn=txtFit(g,f.nm||f.quem,330);g.fillText(qn,118,y+28);const wq=g.measureText(qn).width;
@@ -2823,7 +2825,7 @@ async function imgBalanco(dia){
   else if(INF.length){titulo("INFRAÇÕES DO DIA",TC,`${INF.length} no total`);
     const IW=(W-88-12)/2,IH=40;
     INF.forEach((f,k)=>{const x=44+(k%2)*(IW+12),yy=y+Math.floor(k/2)*(IH+6);rr(g,x,yy,IW,IH,9);g.fillStyle="#F8E7DF";g.fill();g.fillStyle=TC;g.fillRect(x,yy,5,IH);
-      g.fillStyle=MU;g.font="600 15px Montserrat, sans-serif";const hh=new Date(f.t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});g.fillText(hh,x+14,yy+26);
+      g.fillStyle=MU;g.font="600 15px Montserrat, sans-serif";const hh=new Date(f.t).toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"});g.fillText(hh,x+14,yy+26);
       g.fillStyle=TX;g.font="700 20px 'Source Sans 3', sans-serif";const qn=txtFit(g,f.quem,150);g.fillText(qn,x+66,yy+27);const wq=g.measureText(qn).width;
       g.fillStyle=TC;g.font="600 19px 'Source Sans 3', sans-serif";const on=" · "+f.onde;g.font="400 16px 'Source Sans 3', sans-serif";const wo=g.measureText(on).width;
       g.font="600 19px 'Source Sans 3', sans-serif";const nm=INFR[f.tipo]?INFR[f.tipo].nome:f.tipo;g.fillText(txtFit(g,nm,IW-80-wq-wo-16),x+74+wq,yy+27);const wn=g.measureText(txtFit(g,nm,IW-80-wq-wo-16)).width;
@@ -2834,7 +2836,7 @@ async function imgBalanco(dia){
   titulo("MESAS DO DIA",GD,`${mesas.length} mesa(s)`);
   const nc=linhas.length>10?3:2,MW=(W-88-12*(nc-1))/nc,MH=nc===3?74:80;
   linhas.forEach(({p,st,win},k)=>{const x=44+(k%nc)*(MW+12),yy=y+Math.floor(k/nc)*(MH+8);rr(g,x,yy,MW,MH,12);g.fillStyle=IV;g.fill();g.strokeStyle="#E2D5BC";g.lineWidth=1.5;g.stroke();
-    g.fillStyle=MU;g.font="600 14px Montserrat, sans-serif";g.fillText(`${k+1}ª · ${new Date(p.criadoEm).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}${p.modo==="semfila"?" · S/ FILA":""}${p.status==="ativa"?" · EM JOGO":""}`,x+14,yy+20);
+    g.fillStyle=MU;g.font="600 14px Montserrat, sans-serif";g.fillText(`${k+1}ª · ${new Date(p.criadoEm).toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})}${p.modo==="semfila"?" · S/ FILA":""}${p.status==="ativa"?" · EM JOGO":""}`,x+14,yy+20);
     const sc=`${st.A.pecas}×${st.B.pecas}`;g.font="800 30px Montserrat, sans-serif";const ws=g.measureText(sc).width;
     const nw=MW-28-ws-14;const fs=nc===3?19:21;
     g.font=(win==="A"?"800 ":"600 ")+fs+"px 'Source Sans 3', sans-serif";g.fillStyle=win==="A"?GD:TX;g.fillText(txtFit(g,(win==="A"?"🏆 ":"")+dCurta(p.duplaA),nw),x+14,yy+44);
@@ -2923,7 +2925,7 @@ function vRegras(){
   <h2>INSTALAR NO CELULAR</h2><div class="card"><p style="margin:0 0 8px">${instalado()?"✔ O placar já está instalado neste celular.":"Instale o placar na tela inicial: abre como aplicativo e <b>funciona sem internet</b> (os lances ficam salvos e sobem quando a conexão voltar)."}</p>${instalado()?"":`<button class="btn gold sm" data-act="instalar">📲 Instalar app</button>`}</div>
   <h2>MODO PRESIDENTE</h2><div class="card">${admin?`<p style="margin:0 0 10px"><b>🔓 Ativo neste aparelho.</b> Aparecem os botões de excluir mesas, jogadas, lustrados, avulsos e torneios, e de juntar jogadores.</p><button class="btn ghost" data-act="adminSair">Sair do modo presidente</button><button class="btn gold sm" style="width:100%;margin-top:10px" data-act="backup">💾 Baixar backup completo (faça todo dia 1º)</button>
   <div class="gprot"><div class="ex-t">🔁 CORRIGIR MODO DAS MESAS DE UM DIA</div><p class="muted" style="margin:4px 0 8px">Para mesas lançadas no modo errado. Os lances não mudam; placar, peças e pontos são recalculados. Fica registrado em cada mesa. Mesas de torneio não mudam.</p>
-  <label class="f" for="tmDia">Dia</label><input type="date" id="tmDia" value="${new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}" style="width:100%;padding:11px 12px;border:1.5px solid var(--ln);border-radius:10px;min-height:46px">
+  <label class="f" for="tmDia">Dia</label><input type="date" id="tmDia" value="${isoBA()}" style="width:100%;padding:11px 12px;border:1.5px solid var(--ln);border-radius:10px;min-height:46px">
   <div class="row" style="margin-top:8px"><button class="btn sm grow" data-act="trocaDia">Todas → Sem fila</button><button class="btn ghost sm grow" data-act="trocaDiaVolta">Todas → Com fila</button></div></div>
   <div class="gprot"><div class="ex-t">🔐 PROTEÇÃO COM GOOGLE</div>${gUser?`<p style="margin:4px 0">Conectado como <b>${esc(gUser.email)}</b>. ${presEmail()===gUser.email?"Este é o e-mail do Presidente.":""}</p><button class="btn ghost sm" data-act="sairGoogle">Desconectar Google</button>
   <details style="margin-top:8px"><summary style="font-weight:700;color:var(--gd);cursor:pointer">Passo a passo para ativar a proteção (uma vez)</summary><div class="rules" style="margin-top:6px">
