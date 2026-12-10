@@ -348,6 +348,11 @@ div.lg-leg i{display:inline-block;width:11px;height:11px;border-radius:2px;margi
 .md-h{gap:10px;flex-wrap:wrap}.md-h span:last-child{font-weight:600;opacity:.9}
 .lg-h{gap:10px;flex-wrap:wrap}
 .lg2 .pres::after{font-size:8.5px!important;padding:1px 3px!important;margin-left:4px!important;vertical-align:1px}
+/* mesas encerradas em destaque (10/12/2026) */
+.mc.fim{background:#EAF0EE;border-color:#B9CCC9;box-shadow:inset 5px 0 0 #2F5A6B,0 2px 6px rgba(46,34,24,.05)}
+.mc.fim .mc-top{padding-left:4px}.mc.fim .mc-row{padding-left:4px}
+.pill.pill-fim{background:#2F5A6B;color:#F8F1E4;margin-left:auto}
+@media (prefers-color-scheme:dark){.mc.fim{background:#16384A;border-color:#2F5A6B;box-shadow:inset 5px 0 0 #7FB1C4}.pill.pill-fim{background:#7FB1C4;color:#0B2A21}}
 /* tablet */
 @media (min-width:600px){
  .lg2{grid-template-columns:28px 28px minmax(170px,1fr) 52px 34px 32px 32px 32px 32px 34px 40px;min-width:100%;font-size:14px;min-height:50px}
@@ -762,9 +767,9 @@ function linhaPartida(p){
   const st=computeState(p);const ativa=p.status==="ativa";const parada=ativa&&horasParada(p)>=PARADA_H;
   const emPts=ativa&&p.modo!=="semfila"&&!st.winner;
   const sc=L=>emPts?PTS[Math.min(st[L].s,2)]:st[L].pecas;
-  const pill=st.winner&&!ativa?"":parada?`<span class="pill" style="background:#F2D9C9;color:var(--tc)">⚠ parada ${fmtParada(p)}</span>`:ativa?`<span class="pill" style="background:#DCEBE2;color:var(--gd)">● em jogo</span>`:`<span class="pill" style="background:#ECE4D2;color:var(--mu)">encerrada</span>`;
+  const pill=!ativa?`<span class="pill pill-fim">✔ encerrada</span>`:parada?`<span class="pill" style="background:#F2D9C9;color:var(--tc)">⚠ parada ${fmtParada(p)}</span>`:ativa?`<span class="pill" style="background:#DCEBE2;color:var(--gd)">● em jogo</span>`:`<span class="pill" style="background:#ECE4D2;color:var(--mu)">encerrada</span>`;
   const row=L=>{const w=st.winner===L;return `<div class="mc-row ${w?"win":""}"><span class="nm">${w?"🏆 ":""}${esc(nomeDuplaLonga(p["dupla"+L]))}</span><span class="sc">${sc(L)}</span></div>`;};
-  return `<div class="mc" data-open="${p.id}">
+  return `<div class="mc${ativa?"":" fim"}" data-open="${p.id}">
   <div class="mc-top"><span>${fmtData(p.criadoEm).replace(",", " ·")}</span><span class="tag">${p.modo==="semfila"?"sem fila":"com fila"}${p.campId?" · torneio":""}</span>${pill}<span class="un">${emPts?"pontos":"peças"}</span></div>
   ${row("A")}${row("B")}</div>`;
 }
