@@ -2388,7 +2388,11 @@ function shArt(i){const c=artilharia(sheet.off||0)[i];if(!c)return "";return `<h
 /* Tabela das séries */
 const SERIE={A:{nome:"SÉRIE A",cor:"#0E3B2E",sub:"elite · disputa o título"},B:{nome:"SÉRIE B",cor:"#2F5A6B",sub:"disputa o acesso"}};
 const hoje0=()=>{const z=bD(Date.now());return bT(z.getUTCFullYear(),z.getUTCMonth(),z.getUTCDate());};
-function diasUteisRest(w){let n=0;const z=bD(Math.max(Date.now(),w.ini));let a=bT(z.getUTCFullYear(),z.getUTCMonth(),z.getUTCDate());while(a<w.fim){const k=bD(a).getUTCDay();if(k>0&&k<6)n++;a+=86400000;}return n;}
+// Feriados e pontos facultativos (Decreto Municipal nº 571/2025, Mata de São João) + 31/12/2026 e 01/01/2027 (Presidência, 15/12/2026).
+// Não são dias úteis para a contagem "faltam N dias úteis". Atualizar quando sair o decreto de 2027.
+const FERIADOS=new Set(["2026-01-01","2026-01-02","2026-02-02","2026-02-16","2026-02-17","2026-02-18","2026-04-03","2026-04-15","2026-04-20","2026-04-21","2026-05-01","2026-06-04","2026-06-05","2026-06-23","2026-06-24","2026-07-02","2026-07-03","2026-09-07","2026-10-12","2026-10-28","2026-11-02","2026-11-15","2026-11-20","2026-12-24","2026-12-25","2026-12-31","2027-01-01"]);
+function diaUtil(t){const k=bD(t).getUTCDay();return k>0&&k<6&&!FERIADOS.has(isoBA(t));}
+function diasUteisRest(w){let n=0;const z=bD(Math.max(Date.now(),w.ini));let a=bT(z.getUTCFullYear(),z.getUTCMonth(),z.getUTCDate());while(a<w.fim){if(diaUtil(a))n++;a+=86400000;}return n;}
 // posição de ontem (fim do dia anterior) por série
 function posOntem(L){const k="po"+L.w.ini;if(_lm.has(k))return _lm.get(k);const h0=hoje0();const out={};
   if(h0<=L.w.ini||h0>=L.w.fim){_lm.set(k,out);return out;}
