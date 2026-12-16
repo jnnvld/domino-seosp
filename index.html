@@ -798,7 +798,7 @@ function vMesas(){
   h+=ativas.length?`<div>${ativas.map(linhaPartida).join("")}</div>`:`<div class="card empty">Nenhuma mesa em andamento.</div>`;
   h+=`<div class="row"><button class="btn gold grow" style="min-height:56px;font-size:15px" data-act="mesaRapida">⚡ MESA RÁPIDA</button><button class="btn grow" style="min-height:56px;font-size:15px" data-act="novaMesa">+ NOVA MESA</button></div><p class="muted" style="margin:6px 2px 0">Mesa rápida: começa na hora como Dupla A × Dupla B, sem escolher jogadores.</p>`;
   {const pend=cache.recursos.filter(r=>r.status==="analise").length;
-  h+=`<div class="atal"><button class="btn" style="background:#1F6F54" data-act="novoLust"><span class="ic" aria-hidden="true">🎯</span>LUSTRADO<small>individual</small></button><button class="btn balanco" data-act="balanco"><span class="ic" aria-hidden="true">📅</span>BALANÇO<small>do dia</small></button><button class="btn" style="background:#2F5A6B" data-act="recursos"><span class="ic" aria-hidden="true">⚖️</span>RECURSO<small>${pend?pend+" em análise":"contestar"}</small></button></div>`;}
+  h+=`<div class="atal"><button class="btn" style="background:#1F6F54" data-act="novoLust"><span class="ic" aria-hidden="true">🎯</span>LUSTRADO<small>individual</small></button><button class="btn balanco" data-act="balanco"><span class="ic" aria-hidden="true">${BAL_MANUT?"🛠️":"📅"}</span>BALANÇO<small>${BAL_MANUT?"em manutenção":"do dia"}</small></button><button class="btn" style="background:#2F5A6B" data-act="recursos"><span class="ic" aria-hidden="true">⚖️</span>RECURSO<small>${pend?pend+" em análise":"contestar"}</small></button></div>`;}
   const la=cache.lustrados.filter(l=>l.status==="ativa");
   if(la.length)h+=`<h2>LUSTRADO EM ANDAMENTO</h2><div class="card">${la.map(linhaLust).join("")}</div>`;
   h+=vFila();
@@ -1302,7 +1302,7 @@ document.addEventListener("click",async e=>{
   if(a&&a.startsWith("rcFim_")){decidirRecurso(a.slice(6));return;}
   if(a&&(a.startsWith("rvDef_")||a.startsWith("rvInd_"))){const id=a.slice(6);const k=(sheet.rv||{})[id]||(document.getElementById("rv_"+id)||{}).value;if(!k)return toast("Escolha seu nome para votar.");votarRecurso(id,k,a.startsWith("rvDef_")?"def":"ind");return;}
   if(a&&(a.startsWith("rpDef_")||a.startsWith("rpInd_"))){if(!admin)return;votarRecurso(a.slice(6),"PRES",a.startsWith("rpDef_")?"def":"ind");return;}
-  if(a==="balanco"){return openSheet({t:"balanco",dia:isoBA()});}
+  if(a==="balanco"){if(BAL_MANUT)return balManut();return openSheet({t:"balanco",dia:isoBA()});}
   if(a==="gerarBalanco"){const i=document.getElementById("balDia");return imgBalanco(i&&i.value||sheet.dia);}
   if(a==="copiarImg")return copiarImg();
   if(a==="enviarImg")return enviarImg();
@@ -2794,7 +2794,10 @@ function telaCheia(){
 
 /* ===================== BALANÇO DO DIA ===================== */
 function nomeDuplaLonga(d){return /^dupla [ab]$/i.test(d.nome||"")&&(d.j1||d.j2)?nomesDupla(d):d.nome;}
-async function imgBalanco(dia){
+// Balanço do dia em manutenção por ordem do Presidente (16/12/2026). Para reativar: BAL_MANUT=false.
+const BAL_MANUT=true;
+function balManut(){openSheet({t:"info",titulo:"🛠️ BALANÇO EM MANUTENÇÃO",html:`<p>O <b>Balanço do dia</b> está em manutenção por ordem do Presidente e volta em breve.</p><p>Enquanto isso, as mesas, o placar do mês e o ranking seguem normais.</p>`});}
+async function imgBalanco(dia){if(BAL_MANUT)return balManut();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(dia||"")){toast("Escolha um dia.");return;}
   try{await document.fonts.ready;}catch(e){}await carregaEscudos();
   const ini=new Date(dia+"T00:00:00-03:00").getTime(),fimD=ini+86400000;
