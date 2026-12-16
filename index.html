@@ -665,11 +665,24 @@ const UNIOES=[
 // Anulações por ordem do Presidente (mesmo motivo de recurso já deferido)
 const ANULACOES=[{ref:"mxeul1usi4yfmt|1796743731137",placar:"estendido do recurso deferido de Erley Matraca (Deferir 6 × 0)",nota:"08/12: Jonh Profissional recebeu a mesma punição de Erley Matraca, na mesma jogada; anulada pelo mesmo motivo do recurso deferido."}];
 const JOG_EXCLUIDOS=["mx7r64wfj13wqc"]; // "Indução ao erro", 07/12/2026
+// Escalação corrigida por ordem do Presidente: troca um jogador de uma mesa (lances dele passam para quem jogou de fato).
+const ESCALACOES=[
+  {partida:"mxqavsm1m2rwyr",de:"mwl0h3q836bq76",para:"mwl0h414dpyj1p",nota:"16/12: lançamento incorreto — a mesa das 12:43 foi Júlio 9 dedos & Allan o Vidente (lançada com Jonni Canetada)."}
+];
+// Autoria de lance corrigida por ordem do Presidente: o lance (pelo horário) passa a ser de outro jogador da mesma dupla.
+const AUTORIAS=[
+  {partida:"mxqavsm1m2rwyr",t:1797436191679,de:"mwl0h4aupxwi69",para:"mwl0h414dpyj1p",nota:"A batida seca das 12:49 foi de Allan o Vidente (lançada em nome de Júlio 9 dedos; a original estava na mesa das 12:48, excluída)."}
+];
 const CORRECOES=[
   {partida:"mxdftjb1wx7sab",ev:{k:"infr",tipo:"gato",lado:"B",jog:"mwnsq39paphyu5",t:1796658910400,por:"Presidente · correção oficial 07/12/2026",oficial:true},
    nota:"07/12: Mateus Soneca colou gato; a partida continuou e Yago do feche bateu de buchada. Contam as duas peças."}
 ];
 function aplicaCorrecoes(){
+  for(const c of ESCALACOES){cache.partidas=cache.partidas.map(p=>{if(p.id!==c.partida||![p.duplaA,p.duplaB].some(d=>d&&(d.j1===c.de||d.j2===c.de)))return p;const tr=x=>x===c.de?c.para:x;
+    const fx=d=>d&&(d.j1===c.de||d.j2===c.de)?{...d,j1:tr(d.j1),j2:tr(d.j2),nome:""}:d;
+    return {...p,duplaA:fx(p.duplaA),duplaB:fx(p.duplaB),eventos:(p.eventos||[]).map(e=>e.jog===c.de?{...e,jog:c.para}:e),correcao:[p.correcao,c.nota].filter(Boolean).join(" ")};});}
+  for(const c of AUTORIAS){cache.partidas=cache.partidas.map(p=>{if(p.id!==c.partida||!(p.eventos||[]).some(e=>e.t===c.t&&e.jog===c.de))return p;
+    return {...p,eventos:p.eventos.map(e=>e.t===c.t&&e.jog===c.de?{...e,jog:c.para}:e),correcao:[p.correcao,c.nota].filter(Boolean).join(" ")};});}
   if(JOG_EXCLUIDOS.length)cache.jogadores=cache.jogadores.filter(j=>!JOG_EXCLUIDOS.includes(j.id));
   for(const u of UNIOES){const de=cache.partidas.find(p=>p.id===u.de),pa=cache.partidas.find(p=>p.id===u.para);if(!de||!pa)continue;
     const k=e=>[e.t,e.k,e.tipo,e.jog].join("|");const tem=new Set((pa.eventos||[]).map(k));
