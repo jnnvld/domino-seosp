@@ -2807,8 +2807,8 @@ function telaCheia(){
 
 /* ===================== BALANÇO DO DIA ===================== */
 function nomeDuplaLonga(d){return /^dupla [ab]$/i.test(d.nome||"")&&(d.j1||d.j2)?nomesDupla(d):d.nome;}
-// Balanço do dia em manutenção por ordem do Presidente (16/12/2026). Para reativar: BAL_MANUT=false.
-const BAL_MANUT=true;
+// Balanço do dia em manutenção por ordem do Presidente (16/12/2026); reativado. Para pôr em manutenção: BAL_MANUT=true.
+const BAL_MANUT=false;
 function balManut(){openSheet({t:"info",titulo:"🛠️ BALANÇO EM MANUTENÇÃO",html:`<p>O <b>Balanço do dia</b> está em manutenção por ordem do Presidente e volta em breve.</p><p>Enquanto isso, as mesas, o placar do mês e o ranking seguem normais.</p>`});}
 async function imgBalanco(dia){if(BAL_MANUT)return balManut();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(dia||"")){toast("Escolha um dia.");return;}
