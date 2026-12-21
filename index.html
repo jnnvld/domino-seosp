@@ -2279,15 +2279,15 @@ function shComparar(){
 }
 /* ===================== COMPARAR DUPLAS ===================== */
 const kDup=d=>d&&d.j1&&d.j2?[d.j1,d.j2].sort().join("+"):"";
-function dadosDuplas(ini,fim){const D={};
-  for(const p of cache.partidas){if(p.criadoEm<ini||p.criadoEm>=fim||!(p.eventos||[]).length)continue;const PZ=pecasDe(p);if(!PZ.length)continue;const st=computeState(p);
+function dadosDuplas(ini,fim,par){const D={};
+  for(const p of cache.partidas){if(p.criadoEm<ini||p.criadoEm>=fim||!(p.eventos||[]).length)continue;if(par){const kA=kDup(p.duplaA),kB=kDup(p.duplaB);if(!((kA===par[0]&&kB===par[1])||(kA===par[1]&&kB===par[0])))continue;}const PZ=pecasDe(p);if(!PZ.length)continue;const st=computeState(p);
     const fechouIdx=new Set();let pv={A:0,B:0};(p.eventos||[]).forEach((e,i)=>{const tr=st.trace[i];if(!tr)return;if(tr.A.pecas>pv.A||tr.B.pecas>pv.B)fechouIdx.add(i);pv={A:tr.A.pecas,B:tr.B.pecas};});
     for(const L of ["A","B"]){const d=p["dupla"+L];const k=kDup(d);if(!k)continue;const ids=k.split("+");
       const x=D[k]||(D[k]={k,ids,nome:ids.map(nomeJog).join(" & "),mesas:0,vitorias:0,derrotas:0,pts:0,pecas:0,bat:0,bs:0,be:0,inf:0});
       x.mesas+=PZ.length;const v=PZ.filter(z=>z.w===L).length;x.vitorias+=v;x.derrotas+=PZ.length-v;x.pts+=v*PONTO_VIT;x.pecas+=st[L].pecas||0;
       (p.eventos||[]).forEach((e,i)=>{if(!ids.includes(e.jog))return;if(e.k==="batida"){x.pts+=valorBatida(e.tipo,fechouIdx.has(i));x.bat++;if(isSec(e.tipo))x.bs++;if(isEsp(e.tipo))x.be++;}else if(e.k==="infr"){x.pts+=PONTOS_INF[e.tipo]||0;x.inf++;}});}}
   // lançamentos avulsos dos dois jogadores também contam (decisão do Presidente, 21/12/2026)
-  for(const a of cache.avulsos){if(!a.jog||a.t<ini||a.t>=fim)continue;for(const x of Object.values(D)){if(!x.ids.includes(a.jog))continue;
+  if(!par)for(const a of cache.avulsos){if(!a.jog||a.t<ini||a.t>=fim)continue;for(const x of Object.values(D)){if(!x.ids.includes(a.jog))continue;
     if(a.k==="vitoria"){x.vitorias++;x.pts+=PONTO_VIT;}else if(a.k==="batida"){x.pts+=valorBatida(a.tipo,false);x.bat++;if(isSec(a.tipo))x.bs++;if(isEsp(a.tipo))x.be++;}else if(a.k==="infr"){x.pts+=PONTOS_INF[a.tipo]||0;x.inf++;}}}
   return D;}
 function h2hDup(ka,kb,ini,fim){const r={J:0,Va:0,Vb:0,pa:0,pb:0,ult:[]};
@@ -2295,21 +2295,19 @@ function h2hDup(ka,kb,ini,fim){const r={J:0,Va:0,Vb:0,pa:0,pb:0,ult:[]};
     if(!((kA===ka&&kB===kb)||(kA===kb&&kB===ka)))continue;const La=kA===ka?"A":"B",Lb=La==="A"?"B":"A";const PZ=pecasDe(p);if(!PZ.length)continue;const st=computeState(p);
     const va=PZ.filter(z=>z.w===La).length,vb=PZ.length-va;r.J+=PZ.length;r.Va+=va;r.Vb+=vb;r.pa+=st[La].pecas||0;r.pb+=st[Lb].pecas||0;r.ult.push({p,st,La,Lb,va,vb});}
   return r;}
-// Probabilidade da próxima mesa: aproveitamentos suavizados (log5) + confronto direto, com peso que cresce com o nº de confrontos
-function probDup(A,B,H){const pa=(A.vitorias+2)/(A.mesas+4),pb=(B.vitorias+2)/(B.mesas+4);const base=pa*(1-pb)/(pa*(1-pb)+pb*(1-pa));
-  const w=H.J/(H.J+4),h=(H.Va+1)/(H.J+2);const P=w*h+(1-w)*base;return {a:Math.round(100*P),b:100-Math.round(100*P),base,h,w};}
+// Probabilidade da próxima mesa entre as duas: só o retrospecto entre elas, com ajuste de Laplace (+1 vitória para cada lado) para poucas mesas
+function probDup(H){const P=(H.Va+1)/(H.J+2);return {a:Math.round(100*P),b:100-Math.round(100*P)};}
 function selosDup(ids,ini,fim){const out=[];const mes=janelaMes(0);
   if(fim>mes.ini)selosMes(0).forEach(s=>s.quem.forEach(q=>{if(ids.includes(q.id))out.push({ic:s.ic,txt:s.nome,quem:nomeJog(q.id),obs:"mês atual"});}));
   titulosTodos().forEach(t=>{if(ids.includes(t.id)&&t.w.fim>ini&&t.w.ini<fim)out.push({ic:t.ic,txt:t.txt,quem:nomeJog(t.id),obs:t.w.nome});});
   return out;}
 function cmpDupDados(s){const w=janelaMes(0);const P={mes:[w.ini,w.fim,w.nome],decreto:[DECRETO,Infinity,"Desde 18/11"],tudo:[0,Infinity,"Tudo"]};const [ini,fim,nomeP]=P[s.per]||P.mes;
-  const D=dadosDuplas(ini,fim);const z=k=>({k,ids:k?k.split("+"):[],nome:k?k.split("+").map(nomeJog).join(" & "):"",mesas:0,vitorias:0,derrotas:0,pts:0,pecas:0,bat:0,bs:0,be:0,inf:0});
+  const D=dadosDuplas(ini,fim,[s.a,s.b]);const z=k=>({k,ids:k?k.split("+"):[],nome:k?k.split("+").map(nomeJog).join(" & "):"",mesas:0,vitorias:0,derrotas:0,pts:0,pecas:0,bat:0,bs:0,be:0,inf:0});
   const A=D[s.a]||z(s.a),B=D[s.b]||z(s.b);const H=h2hDup(s.a,s.b,ini,fim);const share=A.ids.some(j=>B.ids.includes(j));
   const ap=x=>x.mesas?Math.round(100*x.vitorias/x.mesas):null,md=x=>x.mesas?x.pts/x.mesas:null,pm=(n,x)=>x.mesas?Math.round(100*n/x.mesas):null;
-  const T=titulosTodos();const nt=x=>T.filter(t=>x.ids.includes(t.id)).length;
-  const rows=[["Mesas",A.mesas,B.mesas,0],["Vitórias",A.vitorias,B.vitorias,1],["Derrotas",A.derrotas,B.derrotas,-1],["Aproveitamento",ap(A),ap(B),1,v=>v+"%"],["Pontos",A.pts,B.pts,1],["Média (pts ÷ mesas)",md(A),md(B),1,fmtMed],["Peças marcadas",A.pecas,B.pecas,1],["Batidas (todas)",A.bat,B.bat,1],["Batidas secas",A.bs,B.bs,1],["Batidas especiais",A.be,B.be,1],["Chance de especial por mesa",pm(A.be,A),pm(B.be,B),1,v=>v+"%"],["Infrações",A.inf,B.inf,-1],["Títulos dos jogadores",nt(A),nt(B),1]];
+  const rows=[["Vitórias",A.vitorias,B.vitorias,1],["Aproveitamento",ap(A),ap(B),1,v=>v+"%"],["Pontos",A.pts,B.pts,1],["Média (pts ÷ mesas)",md(A),md(B),1,fmtMed],["Peças marcadas",A.pecas,B.pecas,1],["Batidas (todas)",A.bat,B.bat,1],["Batidas secas",A.bs,B.bs,1],["Batidas especiais",A.be,B.be,1],["Chance de especial por mesa",pm(A.be,A),pm(B.be,B),1,v=>v+"%"],["Infrações",A.inf,B.inf,-1]];
   let ga=0,gb=0;rows.forEach(([l,va,vb,dir])=>{if(va==null||vb==null||!dir||va===vb)return;if(dir>0?va>vb:va<vb)ga++;else gb++;});
-  return {ini,fim,nomeP,A,B,H,share,rows,ga,gb,pr:A.mesas&&B.mesas&&!share?probDup(A,B,H):null,sa:selosDup(A.ids,ini,fim),sb:selosDup(B.ids,ini,fim)};}
+  return {ini,fim,nomeP,A,B,H,share,rows,ga,gb,pr:H.J&&!share?probDup(H):null,sa:selosDup(A.ids,ini,fim),sb:selosDup(B.ids,ini,fim)};}
 function shCmpDup(){
   const s=sheet;const todas=Object.values(dadosDuplas(0,Infinity)).sort((x,y)=>y.mesas-x.mesas||x.nome.localeCompare(y.nome,"pt-BR"));
   const sel=(id,v)=>`<select id="${id}" aria-label="Escolher dupla" style="width:100%;min-height:44px;border:1.5px solid var(--ln);border-radius:10px;padding:6px 4px;background:#fff;font-weight:700;font-size:12.5px">${todas.map(d=>`<option value="${d.k}"${d.k===v?" selected":""}>${esc(d.nome)}</option>`).join("")}</select>`;
@@ -2329,8 +2327,8 @@ function shCmpDup(){
   const prob=X.pr?`<div class="grp" style="color:var(--gd)">PROBABILIDADE NA PRÓXIMA MESA</div>
     <div style="display:flex;justify-content:space-between;font:800 22px Montserrat,sans-serif;margin:4px 0"><span style="color:var(--gd)">${X.pr.a}%</span><span style="color:var(--tc)">${X.pr.b}%</span></div>
     <div style="display:flex;height:12px;border-radius:6px;overflow:hidden" role="img" aria-label="${esc(na)} ${X.pr.a}%, ${esc(nb)} ${X.pr.b}%"><i style="width:${X.pr.a}%;background:#0E3B2E"></i><i style="flex:1;background:#A84B2A"></i></div>
-    <p class="muted" style="font-size:12px;margin:6px 0 12px">Estimativa, não garantia. Junta o aproveitamento de cada dupla no período${H.J?` com o confronto direto (peso ${Math.round(100*X.pr.w)}%, cresce a cada mesa entre elas)`:""}.</p>`
-    :`<p class="muted">${X.share?"As duplas têm um jogador em comum: não se enfrentam, por isso não há probabilidade de confronto.":"Sem mesas suficientes no período para calcular a probabilidade."}</p>`;
+    <p class="muted" style="font-size:12px;margin:6px 0 12px">Estimativa, não garantia. Calculada só pelos ${H.J} confronto(s) entre elas, com ajuste para poucas mesas.</p>`
+    :`<p class="muted">${X.share?"As duplas têm um jogador em comum: não se enfrentam, por isso não há probabilidade de confronto.":"Ainda não se enfrentaram neste período: sem base para a probabilidade."}</p>`;
   const ult=H.ult.slice(0,5).map(({p,st,La,Lb,va,vb})=>{const r=va>vb?`<span class="pill" style="background:#DCEBE2;color:var(--gd)">${esc(A.ids.map(i=>nomeJog(i).split(" ")[0]).join(" & "))}</span>`:vb>va?`<span class="pill" style="background:#F2D9C9;color:var(--tc)">${esc(B.ids.map(i=>nomeJog(i).split(" ")[0]).join(" & "))}</span>`:`<span class="pill" style="background:#EFE6D3">Empate</span>`;
     return `<div class="match" data-open="${p.id}" style="cursor:pointer"><div class="grow"><b>${fmtData(p.criadoEm)}</b><div class="muted">${st[La].pecas}×${st[Lb].pecas} peças${p.modo==="semfila"?` · sem fila (${va}×${vb})`:""}</div></div>${r}</div>`;}).join("");
   const chips=L=>L.length?L.map(x=>`<div style="font-size:13px;padding:3px 0"><span aria-hidden="true">${x.ic}</span> <b>${esc(x.txt)}</b><div class="muted" style="font-size:12px">${esc(x.quem)} · ${esc(x.obs)}</div></div>`).join(""):`<p class="muted" style="font-size:12.5px;margin:4px 0">Nenhum selo.</p>`;
@@ -2338,11 +2336,11 @@ function shCmpDup(){
   ${prob}
   <div class="grp" style="color:var(--gd)">RETROSPECTO DOS CONFRONTOS</div>
   ${H.J?`<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;margin:6px 0 8px"><div><b style="font:800 30px Montserrat,sans-serif;color:var(--gd)">${H.Va}</b><div class="muted" data-patch="1">vitórias</div></div><div class="muted">${H.J} mesa(s)<br>peças ${H.pa}×${H.pb}</div><div><b style="font:800 30px Montserrat,sans-serif;color:var(--tc)">${H.Vb}</b><div class="muted" data-patch="1">vitórias</div></div></div>${ult}`:`<p class="muted">${X.share?"Têm um jogador em comum: nunca se enfrentam.":"Ainda não se enfrentaram neste período."}</p>`}
-  <div class="grp" style="color:var(--gd);margin-top:10px">NÚMEROS</div><div style="margin-bottom:12px">${X.rows.map(linha).join("")}</div>
+  <div class="grp" style="color:var(--gd);margin-top:10px">NÚMEROS NOS CONFRONTOS ENTRE ELAS</div>${H.J?`<div style="margin-bottom:12px">${X.rows.map(linha).join("")}</div>`:`<p class="muted">Sem confrontos no período.</p>`}
   <div class="grp" style="color:var(--gd)">SELOS E TÍTULOS DOS JOGADORES</div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px"><div style="border-top:3px solid #0E3B2E;padding-top:4px">${chips(X.sa)}</div><div style="border-top:3px solid #A84B2A;padding-top:4px">${chips(X.sb)}</div></div>
-  <p class="muted" style="font-size:12px">◆ melhor no critério. Mesas não são critério. Conta as mesas da dupla completa e também os lançamentos avulsos dos dois jogadores. Pontos da dupla = soma do que os dois fizeram.</p>
-  <button class="btn gold" style="width:100%;margin-top:6px" data-act="imgCmpDup">📷 Compartilhar em imagem Full HD</button>
+  <p class="muted" style="font-size:12px">◆ melhor no critério. Os números contam só as mesas de uma dupla contra a outra; lançamentos avulsos não entram porque não pertencem a uma mesa. Pontos da dupla = soma do que os dois fizeram nessas mesas.</p>
+  <button class="btn gold" style="width:100%;margin-top:6px" data-act="imgCmpDup">📷 Compartilhar imagem</button>
   <div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act="fecharSheet">Fechar</button></div>`;
 }
 async function imgCmpDup(){
@@ -2370,8 +2368,8 @@ async function imgCmpDup(){
   titulo("PROBABILIDADE NA PRÓXIMA MESA",PT);
   if(X.pr){g.font="800 44px Montserrat, sans-serif";g.fillStyle=GD;g.fillText(X.pr.a+"%",44,y+40);g.textAlign="right";g.fillStyle=TC;g.fillText(X.pr.b+"%",W-44,y+40);g.textAlign="left";
     const bx=200,bw=W-400;rr(g,bx,y+14,bw,30,15);g.save();g.clip();g.fillStyle=TC;g.fillRect(bx,y+14,bw,30);g.fillStyle=GD;g.fillRect(bx,y+14,bw*X.pr.a/100,30);g.restore();
-    g.fillStyle=MU;g.font="400 19px 'Source Sans 3', sans-serif";g.textAlign="center";g.fillText(H.J?`Aproveitamento de cada dupla + confronto direto (peso ${Math.round(100*X.pr.w)}%). Estimativa, não garantia.`:"Pelo aproveitamento de cada dupla no período. Estimativa, não garantia.",W/2,y+76);g.textAlign="left";y+=90;}
-  else{g.fillStyle=MU;g.font="600 23px 'Source Sans 3', sans-serif";g.fillText(X.share?"Têm um jogador em comum: não se enfrentam.":"Sem mesas suficientes para calcular.",44,y+32);y+=48;}
+    g.fillStyle=MU;g.font="400 19px 'Source Sans 3', sans-serif";g.textAlign="center";g.fillText(`Pelos ${H.J} confronto(s) entre elas, com ajuste para poucas mesas. Estimativa, não garantia.`,W/2,y+76);g.textAlign="left";y+=90;}
+  else{g.fillStyle=MU;g.font="600 23px 'Source Sans 3', sans-serif";g.fillText(X.share?"Têm um jogador em comum: não se enfrentam.":"Ainda não se enfrentaram neste período.",44,y+32);y+=48;}
   // retrospecto
   titulo("RETROSPECTO DOS CONFRONTOS",GD);
   const ult=H.ult.slice(0,4);const hb=H.J?126+ult.length*40+6:80;const pn=x=>x.ids.map(i=>nomeJog(i).split(" ")[0]).join(" & ");rr(g,44,y,W-88,hb,14);g.fillStyle=IV;g.fill();g.textAlign="center";
@@ -2383,7 +2381,7 @@ async function imgCmpDup(){
   else{g.fillStyle=MU;g.font="600 24px 'Source Sans 3', sans-serif";g.fillText(X.share?"Têm um jogador em comum: nunca se enfrentam.":"Ainda não se enfrentaram neste período.",W/2,y+48);}
   g.textAlign="left";y+=hb+6;
   // números
-  titulo("NÚMEROS",GD);
+  titulo("NÚMEROS NOS CONFRONTOS ENTRE ELAS",GD);
   const RH=46;rr(g,44,y,W-88,X.rows.length*RH+12,14);g.fillStyle=IV;g.fill();let yr=y+38;
   X.rows.forEach(([lab,va,vb,dir,f],i)=>{f=f||(v=>String(v));const ok=va!=null&&vb!=null&&dir&&va!==vb;const wa=ok&&(dir>0?va>vb:va<vb),wb=ok&&!wa;
     if(i)g.fillStyle="#E4D8C2",g.fillRect(64,yr-32,W-128,1);
