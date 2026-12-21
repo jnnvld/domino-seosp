@@ -566,7 +566,7 @@ function _computeState(p){
 /* ===================== ARMAZENAMENTO ===================== */
 let db=null,live=false;
 const cache={jogadores:[],duplas:[],partidas:[],campeonatos:[],fila:[],avulsos:[],lustrados:[],recursos:[]};
-const lixo={};
+const lixo={};const bruto={}; // cópia fiel do banco, sem correções de leitura (para o backup)
 const mem={jogadores:{},duplas:{},partidas:{},campeonatos:{},fila:{},avulsos:{},lustrados:{},recursos:{}};
 const queues={};
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
@@ -589,7 +589,7 @@ async function del(col,id){
   if(db)return enqueue(col+"/"+id,()=>APAGA_DE_VERDADE.includes(col)?db.collection(col).doc(id).delete():db.collection(col).doc(id).update({excluido:true,excluidoEm:Date.now(),excluidoPor:"Presidente"+(autor()?" ("+autor()+")":""),excluidoMotivo:motivoAtual||""}));
   delete mem[col][id];refreshMem(col);
 }
-function refreshMem(col){cache[col]=Object.entries(mem[col]).map(([id,d])=>({id,...d}));sortCache(col);render();}
+function refreshMem(col){cache[col]=Object.entries(mem[col]).map(([id,d])=>({id,...d}));bruto[col]=JSON.parse(JSON.stringify(cache[col]));sortCache(col);render();}
 function sortCache(col){
   if(col==="avulsos")cache[col].sort((a,b)=>(b.t||0)-(a.t||0));
   else if(col==="fila")cache[col].sort((a,b)=>(a.t||0)-(b.t||0));
@@ -609,7 +609,7 @@ async function connect(){
   for(const [col,q] of Object.entries(subs)){
     q.onSnapshot({includeMetadataChanges:true},snap=>{
       const mudou=snap.docChanges().length>0||!carregado[col];carregado[col]=true;
-      if(mudou){const all=snap.docs.map(d=>({id:d.id,...d.data()}));cache[col]=all.filter(x=>!x.excluido);lixo[col]=all.filter(x=>x.excluido);sortCache(col);}
+      if(mudou){const all=snap.docs.map(d=>({id:d.id,...d.data()}));bruto[col]=JSON.parse(JSON.stringify(all));cache[col]=all.filter(x=>!x.excluido);lixo[col]=all.filter(x=>x.excluido);sortCache(col);}
       const era=live;if(!snap.metadata.fromCache){live=true;clearTimeout(timer);}
       statusRede();
       if(mudou||era!==live)render();
@@ -666,7 +666,7 @@ async function confirmarMotivo(){
 }
 function historicoExclusoes(){
   const it=[];const nomeEv=e=>e?((e.k==="batida"?BATIDAS[e.tipo]:e.k==="infr"?INFR[e.tipo]:null)||{nome:e.tipo||"lance"}).nome+(e.jog?" de "+nomeJog(e.jog):""):"lance";
-  for(const p of cache.partidas)for(const d of p.desfeitos||[])it.push({em:d.em,o:`${d.acao==="desfeito"?"↶ Desfeito":"🗑 Jogada excluída"}: ${nomeEv(d.ev)}`,ctx:`Mesa ${nomeDuplaLonga(p.duplaA)} × ${nomeDuplaLonga(p.duplaB)} (${fmtData(p.criadoEm)})`,por:d.por,mot:d.motivo,lancou:d.ev&&d.ev.por});
+  for(const p of cache.partidas)for(const d of p.desfeitos||[])it.push({em:d.em,o:`${d.acao==="desfeito"?"↶ Desfeito":"🗑 Jogada excluída"}: ${nomeEv(d.ev)}`,ctx:`Mesa ${nomeDuplaLonga(p.duplaA)} × ${nomeDuplaLonga(p.duplaB)} (${fmtData(p.criadoEm)})`,por:nomeAutor(d.por),mot:d.motivo,lancou:d.ev&&nomeAutor(d.ev.por)});
   const lb={partidas:"🗑 Mesa excluída",avulsos:"🗑 Lançamento avulso apagado",lustrados:"🗑 Lustrado excluído",campeonatos:"🗑 Torneio excluído",jogadores:"🔀 Jogador unificado/removido"};
   for(const [c,L] of Object.entries(lixo))for(const x of L){let ctx="";if(c==="partidas"&&x.duplaA)ctx=`${nomeDuplaLonga(x.duplaA)} × ${nomeDuplaLonga(x.duplaB)} (${fmtData(x.criadoEm)})`;else if(c==="avulsos")ctx=`${nomeEv(x)} (${fmtData(x.t)})`;else if(x.nome)ctx=x.nome;else if(x.nomes)ctx=x.nomes.join(" · ");
     it.push({em:x.excluidoEm||0,o:lb[c]||"🗑 Excluído",ctx,por:nomeAutor(x.excluidoPor),mot:x.excluidoMotivo,lancou:nomeAutor(x.por)});}
@@ -704,12 +704,10 @@ const CORRECOES=[
   {partida:"mxdftjb1wx7sab",ev:{k:"infr",tipo:"gato",lado:"B",jog:"mwnsq39paphyu5",t:1796658910400,por:"Presidente · correção oficial 07/12/2026",oficial:true},
    nota:"07/12: Mateus Soneca colou gato; a partida continuou e Yago do feche bateu de buchada. Contam as duas peças."}
 ];
-// Autores digitados à mão antes da lista (21/12/2026): exibidos com o nome oficial do site
+// Autores digitados à mão antes da lista (21/12/2026): só na EXIBIÇÃO; o banco não é alterado
 const AUTOR_ALIAS={"jonni mata bucha":"Jonni Canetada","allan lucas":"Allan o Vidente"};
 const nomeAutor=x=>{if(!x)return x;const k=String(x).trim().toLowerCase();if(AUTOR_ALIAS[k])return AUTOR_ALIAS[k];return String(x).replace(/\(([^)]+)\)/g,(m,n)=>AUTOR_ALIAS[n.trim().toLowerCase()]?"("+AUTOR_ALIAS[n.trim().toLowerCase()]+")":m);};
 function aplicaCorrecoes(){
-  cache.partidas=cache.partidas.map(p=>(p.eventos||[]).some(e=>e.por&&nomeAutor(e.por)!==e.por)||(p.excluidoPor&&nomeAutor(p.excluidoPor)!==p.excluidoPor)?{...p,excluidoPor:nomeAutor(p.excluidoPor),eventos:(p.eventos||[]).map(e=>e.por?{...e,por:nomeAutor(e.por)}:e)}:p);
-  for(const c of ["avulsos","recursos","lustrados","campeonatos"])cache[c]=(cache[c]||[]).map(x=>(x.por&&nomeAutor(x.por)!==x.por)||(x.excluidoPor&&nomeAutor(x.excluidoPor)!==x.excluidoPor)?{...x,por:nomeAutor(x.por),excluidoPor:nomeAutor(x.excluidoPor)}:x);
   for(const c of ESCALACOES){cache.partidas=cache.partidas.map(p=>{if(p.id!==c.partida||![p.duplaA,p.duplaB].some(d=>d&&(d.j1===c.de||d.j2===c.de)))return p;const tr=x=>x===c.de?c.para:x;
     const fx=d=>d&&(d.j1===c.de||d.j2===c.de)?{...d,j1:tr(d.j1),j2:tr(d.j2),nome:""}:d;
     return {...p,duplaA:fx(p.duplaA),duplaB:fx(p.duplaB),eventos:(p.eventos||[]).map(e=>e.jog===c.de?{...e,jog:c.para}:e),correcao:[p.correcao,c.nota].filter(Boolean).join(" ")};});}
@@ -970,14 +968,14 @@ function vPartida(p){
   if(p.uniao)h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">🔗 Mesas unidas: ${esc(p.uniao)}</p>`;
   if(p.correcao)h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">📌 Correção oficial: ${esc(p.correcao)}</p>`;
   for(const x of p.anulados||[])h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">⚖️ Anulado por recurso deferido: ${esc(nomeEvR(x.ev))} (${fmtH(x.ev.t)}) · votação ${esc(x.rec.placar||"")}</p>`;
-  if((p.trocasModo||[]).length){const t=p.trocasModo[p.trocasModo.length-1];h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">🔁 Modo corrigido de ${t.de==="semfila"?"sem fila":"com fila"} para ${t.para==="semfila"?"sem fila":"com fila"} em ${fmtData(t.em)} · ${esc(t.por||"Presidente")}</p>`;}
+  if((p.trocasModo||[]).length){const t=p.trocasModo[p.trocasModo.length-1];h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">🔁 Modo corrigido de ${t.de==="semfila"?"sem fila":"com fila"} para ${t.para==="semfila"?"sem fila":"com fila"} em ${fmtData(t.em)} · ${esc(nomeAutor(t.por)||"Presidente")}</p>`;}
   const evs=(p.eventos||[]);
   h+=`<h2>RODADAS</h2><div class="card">`;
   h+=evs.length?`<ul class="log lgc">${evs.map((e,i)=>{const d=e.k==="batida"?BATIDAS[e.tipo]:INFR[e.tipo];const tr=st.trace[i];const cor=e.k==="infr"?"var(--tc)":e.lado==="A"?"var(--gd)":"var(--tc)";
     const tags=[e.k==="infr"?'<span class="tg ti">infração</span>':"",d&&d.adv&&e.k==="batida"?'<span class="tg ti">peça p/ adversário</span>':"",e.k==="batida"&&d&&d.cat==="direta"&&!d.adv?'<span class="tg te">especial</span>':"",tr&&tr.decisiva?'<span class="tg">decisiva</span>':"",tr&&tr.nota==="zera"?'<span class="tg">zerou</span>':""].join("");
     const hr=new Date(e.t).toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"});
     return `<li><span class="n">${i+1}</span><span class="dot" style="background:${cor}"></span><details class="grow"><summary><span class="l1"><b>${esc(d?d.nome:e.tipo)}</b> <span class="muted">· ${esc(e.jog?nomeJog(e.jog):p["dupla"+e.lado].nome)}</span></span>${tr?`<span class="pl">${PTS[tr.A.s]}×${PTS[tr.B.s]} · ${tr.A.pecas}×${tr.B.pecas}</span>`:""}<span class="l2">${tags}<span class="muted">${hr}</span></span></summary>
-      <div class="muted lgx">${esc(p["dupla"+e.lado].nome)}${e.por?` · ✍ lançado por <b>${esc(e.por)}</b> às ${hr}`:" · sem registro de quem lançou"}${tr?` · placar ${PTS[tr.A.s]}×${PTS[tr.B.s]} pts, ${tr.A.pecas}×${tr.B.pecas} peças`:""}</div></details>${admin?`<button class="btn ghost sm" data-delev="${i}" aria-label="Excluir jogada ${i+1}">🗑</button>`:""}</li>`;}).reverse().join("")}</ul><p class="muted" style="font-size:11.5px;margin:6px 0 0">Placar: pontos · peças. Toque numa rodada para ver quem lançou.</p>`:`<div class="empty">Nenhuma rodada registrada.</div>`;
+      <div class="muted lgx">${esc(p["dupla"+e.lado].nome)}${e.por?` · ✍ lançado por <b>${esc(nomeAutor(e.por))}</b> às ${hr}`:" · sem registro de quem lançou"}${tr?` · placar ${PTS[tr.A.s]}×${PTS[tr.B.s]} pts, ${tr.A.pecas}×${tr.B.pecas} peças`:""}</div></details>${admin?`<button class="btn ghost sm" data-delev="${i}" aria-label="Excluir jogada ${i+1}">🗑</button>`:""}</li>`;}).reverse().join("")}</ul><p class="muted" style="font-size:11.5px;margin:6px 0 0">Placar: pontos · peças. Toque numa rodada para ver quem lançou.</p>`:`<div class="empty">Nenhuma rodada registrada.</div>`;
   h+=`</div>`;
   return h;
 }
@@ -2164,12 +2162,12 @@ async function baixarImg(){
 
 /* ===================== BACKUP ===================== */
 function baixarBackup(){
-  const cols=Object.keys(cache);const dados={app:"Placar Oficial Dominó SEOSP",exportadoEm:new Date().toISOString()};
-  for(const c of cols)dados[c]=cache[c];
+  const cols=Object.keys(cache);const dados={app:"Placar Oficial Dominó SEOSP",exportadoEm:new Date().toISOString(),formato:"bruto: exatamente como está no banco, inclusive registros marcados como excluídos"};
+  for(const c of cols)dados[c]=bruto[c]||cache[c];
   const blob=new Blob([JSON.stringify(dados,null,1)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`backup-domino-seosp-${isoBA()}.json`;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
-  toast(`Backup gerado: ${cols.map(c=>cache[c].length).reduce((x,y)=>x+y,0)} registros.`);
+  toast(`Backup gerado: ${cols.map(c=>(bruto[c]||cache[c]).length).reduce((x,y)=>x+y,0)} registros (dados brutos).`);
 }
 /* ===================== TEXTO DO MÊS P/ WHATSAPP ===================== */
 function textoMes(off){
@@ -3293,7 +3291,7 @@ function vRegras(){
   <p style="margin:0 0 8px">Cada lance fica registrado com <b>quem lançou e o horário</b>. Desfazer e excluir também ficam registrados, com o motivo.</p>
   <div class="row" style="align-items:center"><span class="grow">Este celular lança como: <b>${esc(autor()||"não identificado")}</b></span><button class="btn ghost sm" data-act="trocarAutor">${autor()?"Trocar":"Identificar"}</button></div>
   <details style="margin-top:10px"><summary style="font-weight:700;color:var(--gd);cursor:pointer">🗂 Histórico de exclusões e desfeitos (${historicoExclusoes().length})</summary>
-  <div style="margin-top:8px">${(()=>{const H=historicoExclusoes().slice(0,60);return H.length?H.map(x=>`<div class="hx"><div><b>${esc(x.o)}</b></div>${x.ctx?`<div class="muted">${esc(x.ctx)}</div>`:""}<div class="muted" style="font-size:12px">${x.em?fmtData(x.em):""}${x.por?" · por "+esc(x.por):""}${x.lancou?" · lançado por "+esc(x.lancou):""}</div>${x.mot?`<div style="font-size:13px">Motivo: ${esc(x.mot)}</div>`:""}</div>`).join(""):`<p class="muted">Nada foi excluído ou desfeito.</p>`;})()}</div></details></div>
+  <div style="margin-top:8px">${(()=>{const H=historicoExclusoes().slice(0,60);return H.length?H.map(x=>`<div class="hx"><div><b>${esc(x.o)}</b></div>${x.ctx?`<div class="muted">${esc(x.ctx)}</div>`:""}<div class="muted" style="font-size:12px">${x.em?fmtData(x.em):""}${x.por?" · por "+esc(nomeAutor(x.por)):""}${x.lancou?" · lançado por "+esc(x.lancou):""}</div>${x.mot?`<div style="font-size:13px">Motivo: ${esc(x.mot)}</div>`:""}</div>`).join(""):`<p class="muted">Nada foi excluído ou desfeito.</p>`;})()}</div></details></div>
   <h2>INSTALAR NO CELULAR</h2><div class="card"><p style="margin:0 0 8px">${instalado()?"✔ O placar já está instalado neste celular.":"Instale o placar na tela inicial: abre como aplicativo e <b>funciona sem internet</b> (os lances ficam salvos e sobem quando a conexão voltar)."}</p>${instalado()?"":`<button class="btn gold sm" data-act="instalar">📲 Instalar app</button>`}</div>
   <h2>MODO PRESIDENTE</h2><div class="card">${admin?`<p style="margin:0 0 10px"><b>🔓 Ativo neste aparelho.</b> Aparecem os botões de excluir mesas, jogadas, lustrados, avulsos e torneios, e de juntar jogadores.</p><button class="btn ghost" data-act="adminSair">Sair do modo presidente</button><button class="btn gold sm" style="width:100%;margin-top:10px" data-act="backup">💾 Baixar backup completo (faça todo dia 1º)</button>
   <div class="gprot"><div class="ex-t">🔁 CORRIGIR MODO DAS MESAS DE UM DIA</div><p class="muted" style="margin:4px 0 8px">Para mesas lançadas no modo errado. Os lances não mudam; placar, peças e pontos são recalculados. Fica registrado em cada mesa. Mesas de torneio não mudam.</p>
