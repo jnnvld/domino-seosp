@@ -216,6 +216,17 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .tb td{padding:12px 2px;border-bottom:1px solid var(--ln);text-align:center;font-variant-numeric:tabular-nums}
 .tb td.n{text-align:left;font-weight:700;line-height:1.2}
 .cmp-esc .cr img{height:72px;width:auto}.cmp-esc .cr{display:inline-flex}
+.opt{transition:transform .12s ease,box-shadow .2s ease}.opt:active{transform:scale(.97)}
+.opt.esp{background:linear-gradient(180deg,#FFFDF5 0%,#F7ECC9 100%);border-color:#E3C874;box-shadow:inset 0 -3px 0 rgba(201,162,39,.30)}
+.opt.inf{background:linear-gradient(180deg,#FFFBF8 0%,#F8E3D8 100%);border-color:#E7B9A6;box-shadow:inset 0 -3px 0 rgba(168,75,42,.25)}
+@media (prefers-color-scheme:dark){.opt.esp{background:linear-gradient(180deg,#14372B 0%,#33391C 100%);border-color:#8C7426}.opt.inf{background:linear-gradient(180deg,#14372B 0%,#3D2A20 100%);border-color:#8A4A33}}
+@keyframes vira{0%{transform:perspective(300px) rotateX(90deg);opacity:.15}60%{transform:perspective(300px) rotateX(-14deg);opacity:1}100%{transform:none}}
+.anPts,.anPec{display:inline-block}.vira{display:inline-block;animation:vira .6s cubic-bezier(.2,.8,.3,1.15);transform-origin:50% 60%}
+@keyframes marca{0%{box-shadow:0 0 0 0 rgba(201,162,39,.85)}100%{box-shadow:0 0 0 16px rgba(201,162,39,0)}}.side.marca{animation:marca .9s ease-out}
+@keyframes entra{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}#app.troca{animation:entra .32s ease-out}
+.log li.novo{animation:entra .5s ease-out;background:linear-gradient(90deg,rgba(201,162,39,.18),transparent 70%)}
+@keyframes sobe{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}.sheet.sobe{animation:sobe .3s cubic-bezier(.2,.8,.3,1)}
+@media (prefers-reduced-motion:reduce){.vira,.side.marca,#app.troca,.log li.novo,.sheet.sobe{animation:none!important}.opt:active{transform:none}}
 .lv{padding:12px 14px}.lvA{background:#0E3B2E;fill:#0E3B2E}.lvB{background:#A84B2A;fill:#A84B2A}.lvtA{color:#0E3B2E}.lvtB{color:#A84B2A}
 .lvh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}.lvh small{display:block;font-size:11.5px;color:var(--mu);line-height:1.2}
 .lvsg{font:800 24px Montserrat,sans-serif;letter-spacing:.5px}.lvc{text-align:center;font:700 10.5px Montserrat,sans-serif;letter-spacing:1px;color:var(--tc)}.lvc b{font:800 22px Montserrat,sans-serif;color:var(--tx);letter-spacing:0}.lvc small{display:block;color:var(--mu);font-size:10.5px;letter-spacing:0}
@@ -800,6 +811,7 @@ function render(){
   try{modoNoturno(app);}catch(e){console.error(e);}
   try{marcaCampeoes(app);}catch(e){console.error(e);}
   marcaPresidente(app);
+  try{animaTela(app);}catch(e){console.error(e);}
   if(foco){const i=document.getElementById(foco.id);if(i&&app.contains(i)){i.focus({preventScroll:true});try{if(foco.a!=null)i.setSelectionRange(foco.a,foco.b);}catch(e){}}}
   renderSheet();
 }
@@ -897,15 +909,33 @@ function cardPrev(p){const X=prevMesa(p);if(!X)return "";const st=computeState(p
     <div class="seg" style="margin:10px 0 4px"><button data-act="lvaba_dir" class="${ab?"":"on"}">Confronto direto${X.H.J?` (${X.H.J})`:""}</button><button data-act="lvaba_ger" class="${ab?"on":""}">Geral</button></div>
     ${!ab&&!X.H.J?`<p class="muted" style="font-size:12.5px;text-align:center;margin:8px 0">Primeiro confronto entre ${esc(sgA)} e ${esc(sgB)}.</p>`:rows.map(lin).join("")}
     <p class="muted" style="font-size:11px;margin:8px 0 0">Começa pelo histórico (confronto direto pesa ${Math.round(100*X.w)}%, o resto vem do geral) e se ajusta a cada lance pelo placar. Estimativa, não garantia.</p></div>`;}
+/* ===================== ANIMAÇÕES (lance, placar, troca de tela) ===================== */
+let _ultTela="",_ultMesa=null;
+const reanima=(el,c)=>{if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);};
+function animaTela(app){
+  const chave=[view,curPartida,typeof curCamp!=="undefined"?curCamp:"",typeof curLust!=="undefined"?curLust:""].join("|");
+  if(chave!==_ultTela){const prim=!_ultTela;_ultTela=chave;if(!prim)reanima(app,"troca");}
+  if(view!=="mesa"||!curPartida){_ultMesa=null;return;}const p=byId("partidas",curPartida);if(!p){_ultMesa=null;return;}const st=computeState(p);
+  const pb=app.querySelector(".lvp .lvtA");const cur={id:p.id,n:(p.eventos||[]).length,A:[st.A.s,st.A.pecas],B:[st.B.s,st.B.pecas],pA:pb?parseInt(pb.textContent):null};
+  const u=_ultMesa;_ultMesa=cur;if(!u||u.id!==cur.id||u.n===cur.n)return;
+  for(const S of ["A","B"]){const side=app.querySelector(".side."+S);if(!side)continue;let mudou=false;
+    if(u[S][0]!==cur[S][0]){reanima(side.querySelector(".anPts"),"vira");mudou=true;}
+    if(u[S][1]!==cur[S][1]){reanima(side.querySelector(".anPec"),"vira");mudou=true;}
+    if(mudou&&cur.n>u.n&&(cur[S][0]>u[S][0]||cur[S][1]>u[S][1]))reanima(side,"marca");}
+  const pl=app.querySelector(".lvc b");if(pl&&(u.A[1]!==cur.A[1]||u.B[1]!==cur.B[1]))reanima(pl,"vira");
+  if(cur.pA!=null&&u.pA!=null&&cur.pA!==u.pA){app.querySelectorAll(".lvp b").forEach(b=>reanima(b,"vira"));
+    const bar=app.querySelector(".lvp .lvA");if(bar&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const fim=bar.style.width;bar.style.transition="none";bar.style.width=u.pA+"%";void bar.offsetWidth;bar.style.transition="width .7s cubic-bezier(.2,.8,.3,1)";bar.style.width=fim;}}
+  if(cur.n>u.n){const li=[...app.querySelectorAll(".log li")].find(l=>{const x=l.querySelector(".n");return x&&x.textContent.trim()===String(cur.n);});reanima(li,"novo");}
+}
 function vPartida(p){
   const st=computeState(p);
   const ativa=p.status==="ativa";
   const lado=s=>{const d=p["dupla"+s];const x=st[s];
     return `<div class="side ${s} ${st.winner===s?"win":""}">
     <div class="nm">${esc(d.nome)}</div>${d.j1||d.j2?"":`<div class="pl">sem jogadores escolhidos</div>`}
-    <div class="pts">${PTS[Math.min(x.s,2)]}<small>PTS</small></div>
+    <div class="pts"><span class="anPts">${PTS[Math.min(x.s,2)]}</span><small>PTS</small></div>
     <div class="track"><i class="${x.s>=1?"on":""}"></i><i class="${x.s>=2?"on":""}"></i><i class="${x.pecas>0?"on":""}"></i></div>
-    <div class="pecas">${x.pecas?Array.from({length:Math.min(x.pecas,8)},()=>'<span class="tile"></span>').join(""):""} ${x.pecas} ${x.pecas===1?"PEÇA":"PEÇAS"}</div></div>`;};
+    <div class="pecas">${x.pecas?Array.from({length:Math.min(x.pecas,8)},()=>'<span class="tile"></span>').join(""):""} <span class="anPec">${x.pecas} ${x.pecas===1?"PEÇA":"PEÇAS"}</span></div></div>`;};
   let h=`<div class="row" style="margin-bottom:10px"><button class="btn ghost sm" data-act="voltar">‹ Mesas</button><div class="grow muted" style="text-align:right">${p.modo==="semfila"?"Sem fila · contagem em peças (Art. 9)":"Com fila · 1 peça vence a mesa"}</div></div>`;
   if(st.winner)h+=`<div class="banner gold">🏆 Vitória de ${esc(p["dupla"+st.winner].nome)}${p.modo==="semfila"?` por ${st[st.winner].pecas} × ${st[other(st.winner)].pecas} peças`:""}!${p.modo==="semfila"?"":" A dupla fica na mesa."}</div>`;
   else if(!ativa)h+=`<div class="banner gd">Mesa encerrada.</div>`;
@@ -940,7 +970,7 @@ function vPartida(p){
 }
 
 /* ===================== SHEETS (bottom) ===================== */
-function openSheet(s){sheet=s;renderSheet();}
+function openSheet(s){const novo=!sheet;sheet=s;renderSheet();const el=document.querySelector("#ov .sheet");if(el&&novo){el.classList.add("sobe");}}
 function closeSheet(){sheet=null;renderSheet();}
 function renderSheet(){
   const ov=document.getElementById("ov");
@@ -1072,10 +1102,10 @@ function shEvento(){
 function shLance(){
   const p=byId("partidas",curPartida);if(!p)return "";const o=opcoesEvento(p)[sheet.ji];if(!o)return "";
   const [l,j]=o;const quem=j?nomeJog(j):p["dupla"+l].nome;const cor=l==="A"?"var(--gd)":"var(--tc)";
-  const b=(cat,tit,c)=>`<div class="grp" style="color:${c}">${tit}</div><div class="opts">${Object.entries(BATIDAS).filter(([,d])=>d.cat===cat).map(([k,d])=>`<button class="opt" data-lt="batida:${k}"><b>${d.nome}</b><span>${d.adv?(cat==="simples"?"vit. simples p/ adversário":"peça p/ adversário"):cat==="direta"?(p.modo==="semfila"?(d.pecasSF||1)+" peça(s)":"1 peça"):d.forcado?"3 pts + decisiva":"3 pontos"}</span></button>`).join("")}</div>`;
+  const b=(cat,tit,c)=>`<div class="grp" style="color:${c}">${tit}</div><div class="opts">${Object.entries(BATIDAS).filter(([,d])=>d.cat===cat).map(([k,d])=>`<button class="opt${cat==="direta"&&!d.adv?" esp":""}" data-lt="batida:${k}"><b>${d.nome}</b><span>${d.adv?(cat==="simples"?"vit. simples p/ adversário":"peça p/ adversário"):cat==="direta"?(p.modo==="semfila"?(d.pecasSF||1)+" peça(s)":"1 peça"):d.forcado?"3 pts + decisiva":"3 pontos"}</span></button>`).join("")}</div>`;
   return `<div style="border-left:6px solid ${cor};padding-left:10px;margin-bottom:6px"><h3 style="margin:0">${esc(quem)}</h3><span class="muted">${esc(p["dupla"+l].nome)} · toque no que aconteceu (salva na hora)</span></div>
   ${b("simples","VITÓRIA SIMPLES","var(--gd)")}${b("direta","VITÓRIA DIRETA","#9C7D14")}
-  <details style="margin-top:8px"><summary class="grp" style="color:var(--tc);cursor:pointer;list-style:none">⚠ INFRAÇÃO ▸</summary><div class="opts">${Object.entries(INFR).map(([k,d])=>`<button class="opt" data-lt="infr:${k}" style="border-color:#E7B9A6"><b>${d.nome}</b><span>${d.ef==="derrota"?(p.modo==="semfila"&&k==="passar"?"2 peças ao adversário":"1 peça ao adversário"):d.ef==="simples"?"3 pts ao adversário":"sem efeito no placar"} · Art. ${d.art}</span></button>`).join("")}</div></details>
+  <details style="margin-top:8px"><summary class="grp" style="color:var(--tc);cursor:pointer;list-style:none">⚠ INFRAÇÃO ▸</summary><div class="opts">${Object.entries(INFR).map(([k,d])=>`<button class="opt inf" data-lt="infr:${k}"><b>${d.nome}</b><span>${d.ef==="derrota"?(p.modo==="semfila"&&k==="passar"?"2 peças ao adversário":"1 peça ao adversário"):d.ef==="simples"?"3 pts ao adversário":"sem efeito no placar"} · Art. ${d.art}</span></button>`).join("")}</div></details>
   <button class="btn ghost" style="width:100%;margin-top:12px" data-act="fecharSheet">Cancelar</button>`;
 }
 async function salvarLance(k,tipo){
