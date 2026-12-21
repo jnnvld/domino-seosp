@@ -2286,6 +2286,9 @@ function dadosDuplas(ini,fim){const D={};
       const x=D[k]||(D[k]={k,ids,nome:ids.map(nomeJog).join(" & "),mesas:0,vitorias:0,derrotas:0,pts:0,pecas:0,bat:0,bs:0,be:0,inf:0});
       x.mesas+=PZ.length;const v=PZ.filter(z=>z.w===L).length;x.vitorias+=v;x.derrotas+=PZ.length-v;x.pts+=v*PONTO_VIT;x.pecas+=st[L].pecas||0;
       (p.eventos||[]).forEach((e,i)=>{if(!ids.includes(e.jog))return;if(e.k==="batida"){x.pts+=valorBatida(e.tipo,fechouIdx.has(i));x.bat++;if(isSec(e.tipo))x.bs++;if(isEsp(e.tipo))x.be++;}else if(e.k==="infr"){x.pts+=PONTOS_INF[e.tipo]||0;x.inf++;}});}}
+  // lançamentos avulsos dos dois jogadores também contam (decisão do Presidente, 21/12/2026)
+  for(const a of cache.avulsos){if(!a.jog||a.t<ini||a.t>=fim)continue;for(const x of Object.values(D)){if(!x.ids.includes(a.jog))continue;
+    if(a.k==="vitoria"){x.vitorias++;x.pts+=PONTO_VIT;}else if(a.k==="batida"){x.pts+=valorBatida(a.tipo,false);x.bat++;if(isSec(a.tipo))x.bs++;if(isEsp(a.tipo))x.be++;}else if(a.k==="infr"){x.pts+=PONTOS_INF[a.tipo]||0;x.inf++;}}}
   return D;}
 function h2hDup(ka,kb,ini,fim){const r={J:0,Va:0,Vb:0,pa:0,pb:0,ult:[]};
   for(const p of [...cache.partidas].sort((a,b)=>b.criadoEm-a.criadoEm)){if(p.criadoEm<ini||p.criadoEm>=fim||!(p.eventos||[]).length)continue;const kA=kDup(p.duplaA),kB=kDup(p.duplaB);
@@ -2338,7 +2341,7 @@ function shCmpDup(){
   <div class="grp" style="color:var(--gd);margin-top:10px">NÚMEROS</div><div style="margin-bottom:12px">${X.rows.map(linha).join("")}</div>
   <div class="grp" style="color:var(--gd)">SELOS E TÍTULOS DOS JOGADORES</div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px"><div style="border-top:3px solid #0E3B2E;padding-top:4px">${chips(X.sa)}</div><div style="border-top:3px solid #A84B2A;padding-top:4px">${chips(X.sb)}</div></div>
-  <p class="muted" style="font-size:12px">◆ melhor no critério. Mesas não são critério. Conta só as mesas em que a dupla jogou completa; avulsos individuais não entram. Pontos da dupla = soma do que os dois fizeram nessas mesas.</p>
+  <p class="muted" style="font-size:12px">◆ melhor no critério. Mesas não são critério. Conta as mesas da dupla completa e também os lançamentos avulsos dos dois jogadores. Pontos da dupla = soma do que os dois fizeram.</p>
   <button class="btn gold" style="width:100%;margin-top:6px" data-act="imgCmpDup">📷 Compartilhar em imagem Full HD</button>
   <div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act="fecharSheet">Fechar</button></div>`;
 }
