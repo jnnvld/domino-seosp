@@ -772,23 +772,77 @@ async function entrarGoogle(){
   render();toast(gUser&&gUser.email===PRES_EMAIL?"Presidente conectado.":"Conta sem permissão de Presidente: "+(gUser&&gUser.email));
 }
 function regrasProtegidas(email){return `rules_version = '2';
+// Placar Oficial Dominó SEOSP — regras de segurança
+// Jogadores continuam SEM login. Só o Presidente (login Google) exclui, mexe em mesa encerrada,
+// une jogadores, altera o nome do Presidente e decide recursos.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function presidente() {
+      return request.auth != null
+             && request.auth.token.email == '${email}'
+             && request.auth.token.email_verified == true;
+    }
     function colOk(col) {
       return col in ['jogadores','duplas','partidas','campeonatos','fila','avulsos','lustrados'];
     }
-    function presidente() {
-      return request.auth != null && request.auth.token.email == '${email}'
-             && request.auth.token.email_verified == true;
+    function semExcluido() {
+      return !('excluido' in request.resource.data);
     }
+
     match /{col}/{id} {
       allow read: if colOk(col);
-      allow create: if colOk(col) && request.resource.data.size() < 40
-                    && !('excluido' in request.resource.data);
-      allow update: if colOk(col) && request.resource.data.size() < 40
-                    && (presidente()
-                        || (!('excluido' in request.resource.data) && !('excluido' in resource.data)));
+
+      allow create: if colOk(col)
+                    && request.resource.data.size() < 40
+                    && semExcluido();
+
+      allow update: if colOk(col)
+                    && request.resource.data.size() < 40
+                    && ( presidente()
+                         || ( semExcluido()
+                              && !('excluido' in resource.data)
+                              // mesa encerrada: só o Presidente mexe
+                              && (col != 'partidas' || resource.data.get('status', 'ativa') == 'ativa')
+                              // nome do Presidente: só ele altera
+                              && !(col == 'jogadores' && id == 'mwl0h3q836bq76') ) );
+
       allow delete: if col in ['fila','duplas'];
+    }
+
+    match /recursos/{id} {
+      function votosAntes() { return resource.data.get('votos', {}); }
+      function votosDepois() { return request.resource.data.get('votos', {}); }
+      function mudouVotos() { return votosDepois().diff(votosAntes()); }
+
+      allow read: if true;
+
+      allow create: if request.resource.data.status == 'analise'
+                    && votosDepois().size() == 0
+                    && request.resource.data.size() < 40
+                    && semExcluido();
+
+      allow update: if request.resource.data.size() < 40 && (
+        // 1) novo voto: só acrescenta 1 nome; o voto 'PRES' só com login do Presidente
+        ( resource.data.status == 'analise'
+          && request.resource.data.status == 'analise'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votos'])
+          && mudouVotos().affectedKeys() == mudouVotos().addedKeys()
+          && mudouVotos().addedKeys().size() == 1
+          && votosDepois().values().hasOnly(['def','ind'])
+          && (!('PRES' in mudouVotos().addedKeys()) || presidente()) )
+        // 2) encerramento da votação: só o Presidente, votos não podem mudar
+        || ( presidente()
+          && resource.data.status == 'analise'
+          && request.resource.data.status in ['deferido','indeferido']
+          && votosDepois() == votosAntes() )
+        // 3) exclusão: só o Presidente, votos não podem mudar
+        || ( presidente()
+          && request.resource.data.get('excluido', false) == true
+          && votosDepois() == votosAntes() )
+      );
+
+      allow delete: if false;
     }
   }
 }`;}
@@ -3293,7 +3347,7 @@ function vRegras(){
   <details style="margin-top:10px"><summary style="font-weight:700;color:var(--gd);cursor:pointer">🗂 Histórico de exclusões e desfeitos (${historicoExclusoes().length})</summary>
   <div style="margin-top:8px">${(()=>{const H=historicoExclusoes().slice(0,60);return H.length?H.map(x=>`<div class="hx"><div><b>${esc(x.o)}</b></div>${x.ctx?`<div class="muted">${esc(x.ctx)}</div>`:""}<div class="muted" style="font-size:12px">${x.em?fmtData(x.em):""}${x.por?" · por "+esc(nomeAutor(x.por)):""}${x.lancou?" · lançado por "+esc(x.lancou):""}</div>${x.mot?`<div style="font-size:13px">Motivo: ${esc(x.mot)}</div>`:""}</div>`).join(""):`<p class="muted">Nada foi excluído ou desfeito.</p>`;})()}</div></details></div>
   <h2>INSTALAR NO CELULAR</h2><div class="card"><p style="margin:0 0 8px">${instalado()?"✔ O placar já está instalado neste celular.":"Instale o placar na tela inicial: abre como aplicativo e <b>funciona sem internet</b> (os lances ficam salvos e sobem quando a conexão voltar)."}</p>${instalado()?"":`<button class="btn gold sm" data-act="instalar">📲 Instalar app</button>`}</div>
-  <h2>MODO PRESIDENTE</h2><div class="card">${admin?`<p style="margin:0 0 10px"><b>🔓 Ativo neste aparelho.</b> Aparecem os botões de excluir mesas, jogadas, lustrados, avulsos e torneios, e de juntar jogadores.</p><button class="btn ghost" data-act="adminSair">Sair do modo presidente</button><button class="btn gold sm" style="width:100%;margin-top:10px" data-act="backup">💾 Baixar backup completo (faça todo dia 1º)</button>
+  <h2>MODO PRESIDENTE</h2><div class="card">${admin?`<p style="margin:0 0 10px"><b>🔓 Ativo neste aparelho.</b> Aparecem os botões de excluir mesas, jogadas, lustrados, avulsos e torneios, e de juntar jogadores.${gUser&&gUser.email===presEmail()?"":` <span style="color:var(--tc)"><b>⚠️ Entre com o Google abaixo</b>: com a proteção ligada, o banco só aceita exclusões e decisões do Presidente conectado.</span>`}</p><button class="btn ghost" data-act="adminSair">Sair do modo presidente</button><button class="btn gold sm" style="width:100%;margin-top:10px" data-act="backup">💾 Baixar backup completo (faça todo dia 1º)</button>
   <div class="gprot"><div class="ex-t">🔁 CORRIGIR MODO DAS MESAS DE UM DIA</div><p class="muted" style="margin:4px 0 8px">Para mesas lançadas no modo errado. Os lances não mudam; placar, peças e pontos são recalculados. Fica registrado em cada mesa. Mesas de torneio não mudam.</p>
   <label class="f" for="tmDia">Dia</label><input type="date" id="tmDia" value="${isoBA()}" style="width:100%;padding:11px 12px;border:1.5px solid var(--ln);border-radius:10px;min-height:46px">
   <div class="row" style="margin-top:8px"><button class="btn sm grow" data-act="trocaDia">Todas → Sem fila</button><button class="btn ghost sm grow" data-act="trocaDiaVolta">Todas → Com fila</button></div></div>
@@ -3302,8 +3356,8 @@ function vRegras(){
   <p><b>1.</b> No Firebase (console.firebase.google.com) › projeto <b>domino-seosp</b> › <b>Authentication</b> › <b>Sign-in method</b> › ative <b>Google</b>.</p>
   <p><b>2.</b> Em <b>Authentication › Settings › Authorized domains</b>, adicione <b>jnnvld.github.io</b>.</p>
   <p><b>3.</b> Em <b>Firestore Database › Rules</b>, apague tudo, cole as regras abaixo e toque em <b>Publish</b>.</p>
-  <button class="btn gold sm" data-act="copiarRegras">📋 Copiar regras com ${esc(gUser.email)}</button>
-  <p class="muted" style="margin-top:8px">Depois disso, só quem entrar com este Google consegue excluir mesas, lançamentos, torneios e juntar jogadores. Lançar jogadas continua livre para todos.</p></div></details>`:`<p class="muted" style="margin:4px 0 8px">Entre com o seu Google para que as exclusões fiquem protegidas de verdade no banco de dados.</p><button class="btn sm" data-act="entrarGoogle">Entrar com Google</button>`}</div>`:`<p class="muted" style="margin:0 0 8px">Exclusão de resultados, só para a Presidência.</p><div class="row"><input type="password" inputmode="numeric" id="pin" aria-label="Senha do Presidente" placeholder="Senha" maxlength="12" class="grow" autocomplete="off"><button class="btn" data-act="adminEntrar">Entrar</button></div>`}</div>
+  ${presEmail()===gUser.email?`<button class="btn gold sm" data-act="copiarRegras">📋 Copiar regras com ${esc(gUser.email)}</button>`:`<p class="muted">Entre com o Google do Presidente para copiar as regras.</p>`}
+  <p class="muted" style="margin-top:8px">Depois disso, só quem entrar com este Google consegue excluir, mexer em mesa encerrada, juntar jogadores, alterar o nome do Presidente e votar/decidir/excluir recursos como Presidente. Lançar jogadas, abrir mesas, fila, duplas, torneios e votar continuam livres para todos, sem login.</p></div></details>`:`<p class="muted" style="margin:4px 0 8px">Entre com o seu Google para que as exclusões fiquem protegidas de verdade no banco de dados.</p><button class="btn sm" data-act="entrarGoogle">Entrar com Google</button>`}</div>`:`<p class="muted" style="margin:0 0 8px">Exclusão de resultados, só para a Presidência.</p><div class="row"><input type="password" inputmode="numeric" id="pin" aria-label="Senha do Presidente" placeholder="Senha" maxlength="12" class="grow" autocomplete="off"><button class="btn" data-act="adminEntrar">Entrar</button></div>`}</div>
   ${admin?`<h2>JOGADORES (CADASTRO)</h2><div class="card"><button class="btn sm" style="width:100%;margin-bottom:8px" data-act="novoJog">+ Novo jogador</button>${cache.jogadores.length?cache.jogadores.map(j=>`<div class="match"><div class="grow"><b>${esc(j.nome)}</b>${(j.apelidos||[]).length?`<div class="muted" style="font-size:12px">também: ${esc(j.apelidos.join(", "))}</div>`:""}</div><button class="btn ghost sm" data-ren="jogadores:${j.id}">Renomear</button><button class="btn ghost sm" data-merge="${j.id}">Juntar</button></div>`).join(""):`<div class="empty">Nenhum jogador.</div>`}<p class="muted" style="font-size:12.5px;margin:8px 0 0">Jogador novo também pode ser cadastrado por qualquer um na hora de montar a mesa.</p></div>`:""}`;
 }
 

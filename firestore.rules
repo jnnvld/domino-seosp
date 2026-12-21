@@ -1,11 +1,75 @@
 rules_version = '2';
+// Placar Oficial Dominó SEOSP — regras de segurança
+// Jogadores continuam SEM login. Só o Presidente (login Google) exclui, mexe em mesa encerrada,
+// une jogadores, altera o nome do Presidente e decide recursos.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function presidente() {
+      return request.auth != null
+             && request.auth.token.email == 'jonnivaldosilva@gmail.com'
+             && request.auth.token.email_verified == true;
+    }
+    function colOk(col) {
+      return col in ['jogadores','duplas','partidas','campeonatos','fila','avulsos','lustrados'];
+    }
+    function semExcluido() {
+      return !('excluido' in request.resource.data);
+    }
+
     match /{col}/{id} {
-      allow read: if col in ['jogadores','duplas','partidas','campeonatos','fila','avulsos','lustrados','recursos'];
-      allow create, update: if col in ['jogadores','duplas','partidas','campeonatos','fila','avulsos','lustrados','recursos']
-                            && request.resource.data.size() < 40;
+      allow read: if colOk(col);
+
+      allow create: if colOk(col)
+                    && request.resource.data.size() < 40
+                    && semExcluido();
+
+      allow update: if colOk(col)
+                    && request.resource.data.size() < 40
+                    && ( presidente()
+                         || ( semExcluido()
+                              && !('excluido' in resource.data)
+                              // mesa encerrada: só o Presidente mexe
+                              && (col != 'partidas' || resource.data.get('status', 'ativa') == 'ativa')
+                              // nome do Presidente: só ele altera
+                              && !(col == 'jogadores' && id == 'mwl0h3q836bq76') ) );
+
       allow delete: if col in ['fila','duplas'];
+    }
+
+    match /recursos/{id} {
+      function votosAntes() { return resource.data.get('votos', {}); }
+      function votosDepois() { return request.resource.data.get('votos', {}); }
+      function mudouVotos() { return votosDepois().diff(votosAntes()); }
+
+      allow read: if true;
+
+      allow create: if request.resource.data.status == 'analise'
+                    && votosDepois().size() == 0
+                    && request.resource.data.size() < 40
+                    && semExcluido();
+
+      allow update: if request.resource.data.size() < 40 && (
+        // 1) novo voto: só acrescenta 1 nome; o voto 'PRES' só com login do Presidente
+        ( resource.data.status == 'analise'
+          && request.resource.data.status == 'analise'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votos'])
+          && mudouVotos().affectedKeys() == mudouVotos().addedKeys()
+          && mudouVotos().addedKeys().size() == 1
+          && votosDepois().values().hasOnly(['def','ind'])
+          && (!('PRES' in mudouVotos().addedKeys()) || presidente()) )
+        // 2) encerramento da votação: só o Presidente, votos não podem mudar
+        || ( presidente()
+          && resource.data.status == 'analise'
+          && request.resource.data.status in ['deferido','indeferido']
+          && votosDepois() == votosAntes() )
+        // 3) exclusão: só o Presidente, votos não podem mudar
+        || ( presidente()
+          && request.resource.data.get('excluido', false) == true
+          && votosDepois() == votosAntes() )
+      );
+
+      allow delete: if false;
     }
   }
 }
