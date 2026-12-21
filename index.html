@@ -216,6 +216,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .tb td{padding:12px 2px;border-bottom:1px solid var(--ln);text-align:center;font-variant-numeric:tabular-nums}
 .tb td.n{text-align:left;font-weight:700;line-height:1.2}
 .cmp-esc .cr img{height:72px;width:auto}.cmp-esc .cr{display:inline-flex}
+.pbA{background:#0E3B2E}@media (prefers-color-scheme:dark){.pbA{background:#6FB394}}
 .cmp-dup{display:flex;justify-content:center;gap:2px;min-width:0}.cmp-dup .cr{min-width:0;flex:0 1 auto}.cmp-dup .cr img{height:auto;max-height:64px;max-width:100%}
 @media (max-width:420px){.tb{font-size:12.5px}.tb th{font-size:11.5px;letter-spacing:0;padding:6px 1px}.tb td{padding:11px 1px}.tb td.n{word-break:break-word}}
 .tb td.p{font-family:Montserrat,sans-serif;font-weight:800;font-size:15px;color:var(--gd)}
@@ -831,6 +832,25 @@ function linhaPartida(p){
   <div class="mc-top"><span>${fmtData(p.criadoEm).replace(",", " ·")}</span><span class="tag">${p.modo==="semfila"?"sem fila":"com fila"}${p.campId?" · torneio":""}</span>${pill}<span class="un">${emPts?"pontos":"peças"}</span></div>
   ${row("A")}${row("B")}</div>`;
 }
+// Previsão da mesa aberta: histórico completo, sem contar a própria mesa. Confronto direto pesa mais quanto mais vezes as duplas se enfrentaram;
+// com poucos confrontos, vale mais o desempenho geral de cada dupla contra todas as outras (log5).
+function prevMesa(p){const ka=kDup(p.duplaA),kb=kDup(p.duplaB);if(!ka||!kb||ka===kb||ka.split("+").some(j=>kb.includes(j)))return null;
+  const ck="prev|"+p.id+"|"+cache.partidas.length;if(_lm.has(ck))return _lm.get(ck);
+  const D=dadosDuplas(0,Infinity,null,p.id);const z={mesas:0,vitorias:0,derrotas:0};const A=D[ka]||z,B=D[kb]||z;const H=h2hDup(ka,kb,0,Infinity,p.id);
+  const pa=(A.vitorias+2)/(A.mesas+4),pb=(B.vitorias+2)/(B.mesas+4);const base=pa*(1-pb)/(pa*(1-pb)+pb*(1-pa));
+  const w=H.J/(H.J+4),h=(H.Va+1)/(H.J+2);const P=w*h+(1-w)*base;const r={A,B,H,w,pA:Math.round(100*P),pB:100-Math.round(100*P)};_lm.set(ck,r);return r;}
+function cardPrev(p){const X=prevMesa(p);if(!X)return "";const {A,B,H}=X;const ap=x=>x.mesas?Math.round(100*x.vitorias/x.mesas)+"%":"–";
+  const nA=esc(p.duplaA.nome),nB=esc(p.duplaB.nome);const sf=p.modo==="semfila";
+  return `<div class="card" style="padding:12px 14px;margin-bottom:12px"><div class="grp" style="color:var(--gd);margin:0 0 6px">📊 PROBABILIDADE ${sf?"DE VENCER CADA PEÇA":"DE VITÓRIA"}</div>
+  <div style="display:flex;justify-content:space-between;gap:8px;font:800 20px Montserrat,sans-serif"><span style="color:var(--gd)">${X.pA}%</span><span style="color:var(--tc)">${X.pB}%</span></div>
+  <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 2px" role="img" aria-label="${nA} ${X.pA}%, ${nB} ${X.pB}%"><i class="pbA" style="width:${X.pA}%"></i><i style="flex:1;background:var(--tc)"></i></div>
+  <div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700"><span data-patch="1">${nA}</span><span data-patch="1" style="text-align:right">${nB}</span></div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;margin-top:10px;font-size:13px;align-items:baseline">
+  <span class="muted" style="font-size:11.5px;font-weight:700">HISTÓRICO</span><b style="color:var(--gd);text-align:center">${esc(p.duplaA.nome.split(" ")[0])}</b><b style="color:var(--tc);text-align:center">${esc(p.duplaB.nome.split(" ")[0])}</b>
+  <span>Confronto direto</span><b style="text-align:center">${H.J?H.Va+" V":"–"}</b><b style="text-align:center">${H.J?H.Vb+" V":"–"}</b>
+  <span>Geral (contra todas)</span><span style="text-align:center">${A.vitorias}V ${A.derrotas}D</span><span style="text-align:center">${B.vitorias}V ${B.derrotas}D</span>
+  <span>Aproveitamento geral</span><span style="text-align:center">${ap(A)}</span><span style="text-align:center">${ap(B)}</span></div>
+  <p class="muted" style="font-size:12px;margin:6px 0 0">${H.J?`${H.J} confronto(s) direto(s): pesam ${Math.round(100*X.w)}% na conta; o resto vem do desempenho geral.`:"Nunca se enfrentaram: conta feita só pelo desempenho geral de cada dupla."} Estimativa antes do jogo, não muda com o placar. Não conta esta mesa.</p></div>`;}
 function vPartida(p){
   const st=computeState(p);
   const ativa=p.status==="ativa";
@@ -859,6 +879,7 @@ function vPartida(p){
   if(admin)h+=`<button class="btn tc sm" data-act="delMesa">🗑 Excluir mesa</button>`;
   if(admin&&!p.campId)h+=`<button class="btn ghost sm" data-act="trocaModo">🔁 Mudar para ${p.modo==="semfila"?"com fila":"sem fila"}</button>`;
   h+=`</div>`;
+  if(ativa&&!st.winner)h+=cardPrev(p);
   {const ue=(p.eventos||[]).slice(-1)[0];if(ativa&&p.modo==="semfila"&&ue&&ue.k==="infr"&&INFR[ue.tipo]&&INFR[ue.tipo].ef==="derrota")h+=`<p style="margin:-4px 2px 10px;font-size:13px;color:var(--tc);font-weight:700">🔒 Peça fechada por infração. Próxima mão sai com a bucha de 1:1.</p>`;}
   if(p.uniao)h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">🔗 Mesas unidas: ${esc(p.uniao)}</p>`;
   if(p.correcao)h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">📌 Correção oficial: ${esc(p.correcao)}</p>`;
@@ -2279,19 +2300,19 @@ function shComparar(){
 }
 /* ===================== COMPARAR DUPLAS ===================== */
 const kDup=d=>d&&d.j1&&d.j2?[d.j1,d.j2].sort().join("+"):"";
-function dadosDuplas(ini,fim,par){const D={};
-  for(const p of cache.partidas){if(p.criadoEm<ini||p.criadoEm>=fim||!(p.eventos||[]).length)continue;if(par){const kA=kDup(p.duplaA),kB=kDup(p.duplaB);if(!((kA===par[0]&&kB===par[1])||(kA===par[1]&&kB===par[0])))continue;}const PZ=pecasDe(p);if(!PZ.length)continue;const st=computeState(p);
+function dadosDuplas(ini,fim,par,excl){const D={};
+  for(const p of cache.partidas){if(p.criadoEm<ini||p.criadoEm>=fim||!(p.eventos||[]).length||p.id===excl)continue;if(par){const kA=kDup(p.duplaA),kB=kDup(p.duplaB);if(!((kA===par[0]&&kB===par[1])||(kA===par[1]&&kB===par[0])))continue;}const PZ=pecasDe(p);if(!PZ.length)continue;const st=computeState(p);
     const fechouIdx=new Set();let pv={A:0,B:0};(p.eventos||[]).forEach((e,i)=>{const tr=st.trace[i];if(!tr)return;if(tr.A.pecas>pv.A||tr.B.pecas>pv.B)fechouIdx.add(i);pv={A:tr.A.pecas,B:tr.B.pecas};});
     for(const L of ["A","B"]){const d=p["dupla"+L];const k=kDup(d);if(!k)continue;const ids=k.split("+");
       const x=D[k]||(D[k]={k,ids,nome:ids.map(nomeJog).join(" & "),mesas:0,vitorias:0,derrotas:0,pts:0,pecas:0,bat:0,bs:0,be:0,inf:0});
       x.mesas+=PZ.length;const v=PZ.filter(z=>z.w===L).length;x.vitorias+=v;x.derrotas+=PZ.length-v;x.pts+=v*PONTO_VIT;x.pecas+=st[L].pecas||0;
       (p.eventos||[]).forEach((e,i)=>{if(!ids.includes(e.jog))return;if(e.k==="batida"){x.pts+=valorBatida(e.tipo,fechouIdx.has(i));x.bat++;if(isSec(e.tipo))x.bs++;if(isEsp(e.tipo))x.be++;}else if(e.k==="infr"){x.pts+=PONTOS_INF[e.tipo]||0;x.inf++;}});}}
   // lançamentos avulsos dos dois jogadores também contam (decisão do Presidente, 21/12/2026)
-  if(!par)for(const a of cache.avulsos){if(!a.jog||a.t<ini||a.t>=fim)continue;for(const x of Object.values(D)){if(!x.ids.includes(a.jog))continue;
+  if(!par&&!excl)for(const a of cache.avulsos){if(!a.jog||a.t<ini||a.t>=fim)continue;for(const x of Object.values(D)){if(!x.ids.includes(a.jog))continue;
     if(a.k==="vitoria"){x.vitorias++;x.pts+=PONTO_VIT;}else if(a.k==="batida"){x.pts+=valorBatida(a.tipo,false);x.bat++;if(isSec(a.tipo))x.bs++;if(isEsp(a.tipo))x.be++;}else if(a.k==="infr"){x.pts+=PONTOS_INF[a.tipo]||0;x.inf++;}}}
   return D;}
-function h2hDup(ka,kb,ini,fim){const r={J:0,Va:0,Vb:0,pa:0,pb:0,ult:[]};
-  for(const p of [...cache.partidas].sort((a,b)=>b.criadoEm-a.criadoEm)){if(p.criadoEm<ini||p.criadoEm>=fim||!(p.eventos||[]).length)continue;const kA=kDup(p.duplaA),kB=kDup(p.duplaB);
+function h2hDup(ka,kb,ini,fim,excl){const r={J:0,Va:0,Vb:0,pa:0,pb:0,ult:[]};
+  for(const p of [...cache.partidas].sort((a,b)=>b.criadoEm-a.criadoEm)){if(p.criadoEm<ini||p.criadoEm>=fim||!(p.eventos||[]).length||p.id===excl)continue;const kA=kDup(p.duplaA),kB=kDup(p.duplaB);
     if(!((kA===ka&&kB===kb)||(kA===kb&&kB===ka)))continue;const La=kA===ka?"A":"B",Lb=La==="A"?"B":"A";const PZ=pecasDe(p);if(!PZ.length)continue;const st=computeState(p);
     const va=PZ.filter(z=>z.w===La).length,vb=PZ.length-va;r.J+=PZ.length;r.Va+=va;r.Vb+=vb;r.pa+=st[La].pecas||0;r.pb+=st[Lb].pecas||0;r.ult.push({p,st,La,Lb,va,vb});}
   return r;}
@@ -2326,7 +2347,7 @@ function shCmpDup(){
   const ven=X.ga===X.gb?`Empate técnico: ${X.ga} × ${X.gb} nos critérios`:`<b data-patch="1">${esc(X.ga>X.gb?na:nb)}</b> leva ${Math.max(X.ga,X.gb)} de ${X.ga+X.gb} critérios`;
   const prob=X.pr?`<div class="grp" style="color:var(--gd)">PROBABILIDADE NA PRÓXIMA MESA</div>
     <div style="display:flex;justify-content:space-between;font:800 22px Montserrat,sans-serif;margin:4px 0"><span style="color:var(--gd)">${X.pr.a}%</span><span style="color:var(--tc)">${X.pr.b}%</span></div>
-    <div style="display:flex;height:12px;border-radius:6px;overflow:hidden" role="img" aria-label="${esc(na)} ${X.pr.a}%, ${esc(nb)} ${X.pr.b}%"><i style="width:${X.pr.a}%;background:#0E3B2E"></i><i style="flex:1;background:#A84B2A"></i></div>
+    <div style="display:flex;height:12px;border-radius:6px;overflow:hidden" role="img" aria-label="${esc(na)} ${X.pr.a}%, ${esc(nb)} ${X.pr.b}%"><i class="pbA" style="width:${X.pr.a}%"></i><i style="flex:1;background:var(--tc)"></i></div>
     <p class="muted" style="font-size:12px;margin:6px 0 12px">Estimativa, não garantia. Calculada só pelos ${H.J} confronto(s) entre elas, com ajuste para poucas mesas.</p>`
     :`<p class="muted">${X.share?"As duplas têm um jogador em comum: não se enfrentam, por isso não há probabilidade de confronto.":"Ainda não se enfrentaram neste período: sem base para a probabilidade."}</p>`;
   const ult=H.ult.slice(0,5).map(({p,st,La,Lb,va,vb})=>{const r=va>vb?`<span class="pill" style="background:#DCEBE2;color:var(--gd)">${esc(A.ids.map(i=>nomeJog(i).split(" ")[0]).join(" & "))}</span>`:vb>va?`<span class="pill" style="background:#F2D9C9;color:var(--tc)">${esc(B.ids.map(i=>nomeJog(i).split(" ")[0]).join(" & "))}</span>`:`<span class="pill" style="background:#EFE6D3">Empate</span>`;
