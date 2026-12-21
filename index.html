@@ -216,6 +216,11 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .tb td{padding:12px 2px;border-bottom:1px solid var(--ln);text-align:center;font-variant-numeric:tabular-nums}
 .tb td.n{text-align:left;font-weight:700;line-height:1.2}
 .cmp-esc .cr img{height:72px;width:auto}.cmp-esc .cr{display:inline-flex}
+.lgc li{padding:7px 0;align-items:center}.lgc details{min-width:0}.lgc summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center}.lgc summary::-webkit-details-marker{display:none}
+.lgc .l1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.lgc .pl{font:800 12px Montserrat,sans-serif;background:#EFE4CC;color:#15291F;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.lgc .l2{grid-column:1/-1;display:flex;gap:6px;align-items:center;font-size:11.5px;flex-wrap:wrap}.lgc .tg{font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 7px;background:#EFE6D3;color:#5F5646}.lgc .ti{background:#F5D9CC;color:#6E2A14}.lgc .te{background:#F4E6B8;color:#5E4A08}
+.lgc .lgx{font-size:12px;margin-top:4px;line-height:1.4}.lgc details[open] summary .l1{white-space:normal}
+@media (prefers-color-scheme:dark){.lgc .pl{background:#2B5042;color:#EFE4CF}.lgc .tg{background:#24463A;color:#D8CCB2}.lgc .ti{background:#4A2A1E;color:#F2C2AE}.lgc .te{background:#4A4018;color:#F3DB8A}}
 .opt{transition:transform .12s ease,box-shadow .2s ease}.opt:active{transform:scale(.97)}
 .opt.esp{background:linear-gradient(180deg,#FFFDF5 0%,#F7ECC9 100%);border-color:#E3C874;box-shadow:inset 0 -3px 0 rgba(201,162,39,.30)}
 .opt.inf{background:linear-gradient(180deg,#FFFBF8 0%,#F8E3D8 100%);border-color:#E7B9A6;box-shadow:inset 0 -3px 0 rgba(168,75,42,.25)}
@@ -628,13 +633,13 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=
 if("serviceWorker" in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(e=>console.warn(e)));
 const instalado=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 async function instalarApp(){if(!installEvt){openSheet({t:"info",titulo:"INSTALAR NO CELULAR",html:`<p><b>Android (Chrome):</b> toque no menu ⋮ e escolha <b>“Instalar app”</b> ou <b>“Adicionar à tela inicial”</b>.</p><p><b>iPhone (Safari):</b> toque no botão <b>Compartilhar</b> (quadrado com seta) e escolha <b>“Adicionar à Tela de Início”</b>.</p><p class="muted">Depois disso o placar abre como aplicativo e continua funcionando sem internet.</p>`});return;}installEvt.prompt();const r=await installEvt.userChoice;installEvt=null;if(r.outcome==="accepted")toast("App instalado na tela inicial.");render();}
-function autor(){try{return localStorage.getItem("seosp_autor")||"";}catch(e){return "";}}
+function autor(){let n="";try{n=localStorage.getItem("seosp_autor")||"";}catch(e){}if(!n)return "";const j=cache.jogadores.find(x=>low(x.nome)===low(n));return j?j.nome:(cache.jogadores.length?"":n);} // só vale nome da lista de jogadores (21/12/2026)
 function setAutor(n){try{localStorage.setItem("seosp_autor",n);}catch(e){}}
 function shAutor(){const nomes=rosterNomes?rosterNomes():cache.jogadores.map(j=>j.nome);
   return `<h3>QUEM ESTÁ LANÇANDO?</h3><p class="muted" style="margin:-4px 0 10px">Escolha uma vez neste celular. Cada lance fica registrado com o seu nome e o horário, para ninguém ter dúvida depois.</p>
-  <div class="chips" style="margin-bottom:10px">${nomes.map(n=>`<button class="chip" style="cursor:pointer;font-size:14px;padding:8px 12px" data-autor="${esc(n)}">${esc(n)}</button>`).join("")}</div>
-  <input type="text" id="autorOutro" placeholder="Outro nome" maxlength="30" value="${esc(autor())}">
-  <div class="row" style="margin-top:12px"><button class="btn ghost grow" data-act="fecharSheet">Cancelar</button><button class="btn gold grow" data-act="salvarAutor">CONFIRMAR</button></div>`;}
+  <div class="chips" style="margin-bottom:10px">${nomes.map(n=>`<button class="chip${low(n)===low(autor())?" on":""}" style="cursor:pointer;font-size:14px;padding:10px 12px;min-height:44px" data-autor="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+  <p class="muted" style="font-size:12.5px">Só nomes da lista de jogadores, para o registro ficar igual em todos os celulares. Não está na lista? Peça ao Presidente para cadastrar.</p>
+  <div class="row" style="margin-top:12px"><button class="btn ghost grow" data-act="fecharSheet">Cancelar</button></div>`;}
 const ACAO_TXT={jogada:"Excluir esta jogada",avulso:"Apagar este lançamento avulso",mesa:"Excluir esta mesa inteira",lustrado:"Excluir este lustrado",torneio:"Excluir este torneio"};
 function shMotivo(){return `<h3>${ACAO_TXT[sheet.acao]||"EXCLUIR"}</h3><p class="muted" style="margin:-4px 0 8px">A exclusão fica registrada no <b>Histórico de exclusões</b> (aba Regras), com data, quem excluiu e o motivo, visível para todos.</p>
   <label class="f" for="motivo">Motivo (obrigatório)</label><input type="text" id="motivo" maxlength="120" placeholder="Ex.: lançado na mesa errada">
@@ -825,7 +830,7 @@ function instMostrar(){try{if(instalado())return false;if(sessionStorage.getItem
 function vMesas(){
   const ativas=cache.partidas.filter(p=>p.status==="ativa");
   const paradas=ativas.filter(p=>horasParada(p)>=PARADA_H);
-  const fim=cache.partidas.filter(p=>p.status!=="ativa").slice(0,10);
+  const fim=cache.partidas.filter(p=>p.status!=="ativa"&&(p.eventos||[]).length&&["A","B"].every(L=>p["dupla"+L]&&p["dupla"+L].j1&&p["dupla"+L].j2)).slice(0,10); // mesas vazias ou com dupla incompleta ficam fora da lista (nada é apagado)
   let h="";
   if(instMostrar())h+=`<div class="inst"><span>📲 <b>Instale o placar</b> na tela inicial: abre como app e funciona sem internet.</span><button class="btn gold sm" data-act="instalar">Instalar</button><button class="btn ghost sm" data-act="noinst" aria-label="Dispensar">✕</button></div>`;
   const kp="parada_"+paradas.map(p=>p.id).join("_");
@@ -963,8 +968,11 @@ function vPartida(p){
   if((p.trocasModo||[]).length){const t=p.trocasModo[p.trocasModo.length-1];h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">🔁 Modo corrigido de ${t.de==="semfila"?"sem fila":"com fila"} para ${t.para==="semfila"?"sem fila":"com fila"} em ${fmtData(t.em)} · ${esc(t.por||"Presidente")}</p>`;}
   const evs=(p.eventos||[]);
   h+=`<h2>RODADAS</h2><div class="card">`;
-  h+=evs.length?`<ul class="log">${evs.map((e,i)=>{const d=e.k==="batida"?BATIDAS[e.tipo]:INFR[e.tipo];const tr=st.trace[i];const pl=tr?`<br><span class="pill" style="background:#EFE4CC;color:var(--tx);margin-top:4px">${PTS[tr.A.s]}×${PTS[tr.B.s]} pts · ${tr.A.pecas}×${tr.B.pecas} peças${tr.decisiva?" · decisiva":""}${tr.nota==="zera"?" · zerou":""}</span>`:"";const cor=e.k==="infr"?"var(--tc)":e.lado==="A"?"var(--gd)":"var(--tc)";
-    return `<li><span class="n">${i+1}</span><span class="dot" style="background:${cor}"></span><span class="grow"><b>${esc(d?d.nome:e.tipo)}</b>${e.k==="infr"?' <span class="pill" style="background:#F5D9CC;color:#6E2A14">infração</span>':""}<br><span class="muted">${e.jog?esc(nomeJog(e.jog))+" · ":""}${esc(p["dupla"+e.lado].nome)}${d&&d.adv&&e.k==="batida"?" · peça para o adversário":""}${e.por?`<br><span style="font-size:11.5px">✍ lançado por ${esc(e.por)} às ${new Date(e.t).toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})}</span>`:""}</span>${pl}</span>${admin?`<button class="btn ghost sm" data-delev="${i}" aria-label="Excluir jogada ${i+1}">🗑</button>`:""}</li>`;}).reverse().join("")}</ul>`:`<div class="empty">Nenhuma rodada registrada.</div>`;
+  h+=evs.length?`<ul class="log lgc">${evs.map((e,i)=>{const d=e.k==="batida"?BATIDAS[e.tipo]:INFR[e.tipo];const tr=st.trace[i];const cor=e.k==="infr"?"var(--tc)":e.lado==="A"?"var(--gd)":"var(--tc)";
+    const tags=[e.k==="infr"?'<span class="tg ti">infração</span>':"",d&&d.adv&&e.k==="batida"?'<span class="tg ti">peça p/ adversário</span>':"",e.k==="batida"&&d&&d.cat==="direta"&&!d.adv?'<span class="tg te">especial</span>':"",tr&&tr.decisiva?'<span class="tg">decisiva</span>':"",tr&&tr.nota==="zera"?'<span class="tg">zerou</span>':""].join("");
+    const hr=new Date(e.t).toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"});
+    return `<li><span class="n">${i+1}</span><span class="dot" style="background:${cor}"></span><details class="grow"><summary><span class="l1"><b>${esc(d?d.nome:e.tipo)}</b> <span class="muted">· ${esc(e.jog?nomeJog(e.jog):p["dupla"+e.lado].nome)}</span></span>${tr?`<span class="pl">${PTS[tr.A.s]}×${PTS[tr.B.s]} · ${tr.A.pecas}×${tr.B.pecas}</span>`:""}<span class="l2">${tags}<span class="muted">${hr}</span></span></summary>
+      <div class="muted lgx">${esc(p["dupla"+e.lado].nome)}${e.por?` · ✍ lançado por <b>${esc(e.por)}</b> às ${hr}`:" · sem registro de quem lançou"}${tr?` · placar ${PTS[tr.A.s]}×${PTS[tr.B.s]} pts, ${tr.A.pecas}×${tr.B.pecas} peças`:""}</div></details>${admin?`<button class="btn ghost sm" data-delev="${i}" aria-label="Excluir jogada ${i+1}">🗑</button>`:""}</li>`;}).reverse().join("")}</ul><p class="muted" style="font-size:11.5px;margin:6px 0 0">Placar: pontos · peças. Toque numa rodada para ver quem lançou.</p>`:`<div class="empty">Nenhuma rodada registrada.</div>`;
   h+=`</div>`;
   return h;
 }
@@ -1321,7 +1329,7 @@ document.addEventListener("click",async e=>{
   if(el.dataset.campaba){campAba=el.dataset.campaba;render();return;}
   if(el.dataset.mes){mesOff=Math.min(0,mesOff+(+el.dataset.mes));render();return;}
   if(el.dataset.lance!=null){if(!autor()){openSheet({t:"autor",depois:{t:"lance",ji:+el.dataset.lance}});return;}openSheet({t:"lance",ji:+el.dataset.lance});return;}
-  if(el.dataset.autor!=null&&sheet&&sheet.t==="autor"){const i=document.getElementById("autorOutro");if(i)i.value=el.dataset.autor;return;}
+  if(el.dataset.autor!=null&&sheet&&sheet.t==="autor"){const v=el.dataset.autor;setAutor(v);const nx=sheet.depois;toast("Lançamentos deste celular: "+v);if(nx)openSheet(nx);else{closeSheet();render();}return;}
   if(el.dataset.lt&&sheet){const [k,t]=el.dataset.lt.split(":");return salvarLance(k,t);}
   if(el.dataset.slot&&sheet){const k=el.dataset.slot;if(sheet[k]){sheet[k]="";sheet.foco=k;}else sheet.foco=k;keepScroll();return;}
   if(el.dataset.cj!=null&&sheet&&sheet.t==="nova"){escalar(el.dataset.cj);keepScroll();return;}
