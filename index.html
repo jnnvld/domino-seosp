@@ -633,7 +633,7 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=
 if("serviceWorker" in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(e=>console.warn(e)));
 const instalado=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 async function instalarApp(){if(!installEvt){openSheet({t:"info",titulo:"INSTALAR NO CELULAR",html:`<p><b>Android (Chrome):</b> toque no menu ⋮ e escolha <b>“Instalar app”</b> ou <b>“Adicionar à tela inicial”</b>.</p><p><b>iPhone (Safari):</b> toque no botão <b>Compartilhar</b> (quadrado com seta) e escolha <b>“Adicionar à Tela de Início”</b>.</p><p class="muted">Depois disso o placar abre como aplicativo e continua funcionando sem internet.</p>`});return;}installEvt.prompt();const r=await installEvt.userChoice;installEvt=null;if(r.outcome==="accepted")toast("App instalado na tela inicial.");render();}
-function autor(){let n="";try{n=localStorage.getItem("seosp_autor")||"";}catch(e){}if(!n)return "";const j=cache.jogadores.find(x=>low(x.nome)===low(n));return j?j.nome:(cache.jogadores.length?"":n);} // só vale nome da lista de jogadores (21/12/2026)
+function autor(){let n="";try{n=localStorage.getItem("seosp_autor")||"";}catch(e){}if(!n)return "";n=nomeAutor(n);const j=cache.jogadores.find(x=>low(x.nome)===low(n));return j?j.nome:(cache.jogadores.length?"":n);} // só vale nome da lista de jogadores (21/12/2026)
 function setAutor(n){try{localStorage.setItem("seosp_autor",n);}catch(e){}}
 function shAutor(){const nomes=rosterNomes?rosterNomes():cache.jogadores.map(j=>j.nome);
   return `<h3>QUEM ESTÁ LANÇANDO?</h3><p class="muted" style="margin:-4px 0 10px">Escolha uma vez neste celular. Cada lance fica registrado com o seu nome e o horário, para ninguém ter dúvida depois.</p>
@@ -669,7 +669,7 @@ function historicoExclusoes(){
   for(const p of cache.partidas)for(const d of p.desfeitos||[])it.push({em:d.em,o:`${d.acao==="desfeito"?"↶ Desfeito":"🗑 Jogada excluída"}: ${nomeEv(d.ev)}`,ctx:`Mesa ${nomeDuplaLonga(p.duplaA)} × ${nomeDuplaLonga(p.duplaB)} (${fmtData(p.criadoEm)})`,por:d.por,mot:d.motivo,lancou:d.ev&&d.ev.por});
   const lb={partidas:"🗑 Mesa excluída",avulsos:"🗑 Lançamento avulso apagado",lustrados:"🗑 Lustrado excluído",campeonatos:"🗑 Torneio excluído",jogadores:"🔀 Jogador unificado/removido"};
   for(const [c,L] of Object.entries(lixo))for(const x of L){let ctx="";if(c==="partidas"&&x.duplaA)ctx=`${nomeDuplaLonga(x.duplaA)} × ${nomeDuplaLonga(x.duplaB)} (${fmtData(x.criadoEm)})`;else if(c==="avulsos")ctx=`${nomeEv(x)} (${fmtData(x.t)})`;else if(x.nome)ctx=x.nome;else if(x.nomes)ctx=x.nomes.join(" · ");
-    it.push({em:x.excluidoEm||0,o:lb[c]||"🗑 Excluído",ctx,por:x.excluidoPor,mot:x.excluidoMotivo,lancou:x.por});}
+    it.push({em:x.excluidoEm||0,o:lb[c]||"🗑 Excluído",ctx,por:nomeAutor(x.excluidoPor),mot:x.excluidoMotivo,lancou:nomeAutor(x.por)});}
   it.sort((a,b)=>b.em-a.em);return it;
 }
 function toast(msg){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.setAttribute("aria-live","polite");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600);}
@@ -704,7 +704,12 @@ const CORRECOES=[
   {partida:"mxdftjb1wx7sab",ev:{k:"infr",tipo:"gato",lado:"B",jog:"mwnsq39paphyu5",t:1796658910400,por:"Presidente · correção oficial 07/12/2026",oficial:true},
    nota:"07/12: Mateus Soneca colou gato; a partida continuou e Yago do feche bateu de buchada. Contam as duas peças."}
 ];
+// Autores digitados à mão antes da lista (21/12/2026): exibidos com o nome oficial do site
+const AUTOR_ALIAS={"jonni mata bucha":"Jonni Canetada","allan lucas":"Allan o Vidente"};
+const nomeAutor=x=>{if(!x)return x;const k=String(x).trim().toLowerCase();if(AUTOR_ALIAS[k])return AUTOR_ALIAS[k];return String(x).replace(/\(([^)]+)\)/g,(m,n)=>AUTOR_ALIAS[n.trim().toLowerCase()]?"("+AUTOR_ALIAS[n.trim().toLowerCase()]+")":m);};
 function aplicaCorrecoes(){
+  cache.partidas=cache.partidas.map(p=>(p.eventos||[]).some(e=>e.por&&nomeAutor(e.por)!==e.por)||(p.excluidoPor&&nomeAutor(p.excluidoPor)!==p.excluidoPor)?{...p,excluidoPor:nomeAutor(p.excluidoPor),eventos:(p.eventos||[]).map(e=>e.por?{...e,por:nomeAutor(e.por)}:e)}:p);
+  for(const c of ["avulsos","recursos","lustrados","campeonatos"])cache[c]=(cache[c]||[]).map(x=>(x.por&&nomeAutor(x.por)!==x.por)||(x.excluidoPor&&nomeAutor(x.excluidoPor)!==x.excluidoPor)?{...x,por:nomeAutor(x.por),excluidoPor:nomeAutor(x.excluidoPor)}:x);
   for(const c of ESCALACOES){cache.partidas=cache.partidas.map(p=>{if(p.id!==c.partida||![p.duplaA,p.duplaB].some(d=>d&&(d.j1===c.de||d.j2===c.de)))return p;const tr=x=>x===c.de?c.para:x;
     const fx=d=>d&&(d.j1===c.de||d.j2===c.de)?{...d,j1:tr(d.j1),j2:tr(d.j2),nome:""}:d;
     return {...p,duplaA:fx(p.duplaA),duplaB:fx(p.duplaB),eventos:(p.eventos||[]).map(e=>e.jog===c.de?{...e,jog:c.para}:e),correcao:[p.correcao,c.nota].filter(Boolean).join(" ")};});}
