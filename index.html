@@ -894,7 +894,7 @@ function instMostrar(){try{if(instalado())return false;if(sessionStorage.getItem
 function vMesas(){
   const ativas=cache.partidas.filter(p=>p.status==="ativa");
   const paradas=ativas.filter(p=>horasParada(p)>=PARADA_H);
-  const fim=cache.partidas.filter(p=>p.status!=="ativa"&&(p.eventos||[]).length&&["A","B"].every(L=>p["dupla"+L]&&p["dupla"+L].j1&&p["dupla"+L].j2)).slice(0,10); // mesas vazias ou com dupla incompleta ficam fora da lista (nada é apagado)
+  const fim=cache.partidas.filter(p=>p.status!=="ativa"&&(p.eventos||[]).length&&["A","B"].every(L=>p["dupla"+L]&&p["dupla"+L].j1&&p["dupla"+L].j2)); // mesas vazias ou com dupla incompleta ficam fora da lista (nada é apagado)
   let h="";
   if(instMostrar())h+=`<div class="inst"><span>📲 <b>Instale o placar</b> na tela inicial: abre como app e funciona sem internet.</span><button class="btn gold sm" data-act="instalar">Instalar</button><button class="btn ghost sm" data-act="noinst" aria-label="Dispensar">✕</button></div>`;
   const kp="parada_"+paradas.map(p=>p.id).join("_");
@@ -909,13 +909,27 @@ function vMesas(){
   h+=vFila();
   const lf=cache.lustrados.filter(l=>l.status!=="ativa").slice(0,5);
   if(lf.length)h+=`<h2>ÚLTIMOS LUSTRADOS</h2><div class="card">${lf.map(linhaLust).join("")}</div>`;
-  if(fim.length){h+=`<h2>ÚLTIMAS MESAS</h2>`;const G=[];for(const p of fim){const d=isoBA(p.criadoEm);const g=G[G.length-1];if(g&&g.d===d)g.ps.push(p);else G.push({d,ps:[p]});}
-    for(const g of G)h+=`<div class="diaG"><span>${rotuloDia(g.d)}</span><small>${g.ps.length} ${g.ps.length===1?"mesa":"mesas"}</small></div><div>${g.ps.map(p=>linhaPartida(p,true)).join("")}</div>`;}
+  {const hj=fim.filter(p=>isoBA(p.criadoEm)===isoBA());
+    h+=`<h2>MESAS DE HOJE</h2>`+(hj.length?`<div class="diaG"><span>Hoje</span><small>${hj.length} ${hj.length===1?"mesa encerrada":"mesas encerradas"}</small></div><div>${hj.map(p=>linhaPartida(p,true)).join("")}</div>`:`<div class="card empty">Nenhuma mesa encerrada hoje.</div>`);
+    h+=`<button class="btn ghost" style="width:100%;margin-top:4px" data-act="histMesas">📅 Mesas dos dias anteriores</button>`;}
   return h;
 }
 // "Hoje", "Ontem" ou "Seg, 22/12" (horário da Bahia)
 function rotuloDia(iso){const hoje=isoBA(),ont=isoBA(Date.now()-864e5);if(iso===hoje)return "Hoje";if(iso===ont)return "Ontem";
   const [y,m,d]=iso.split("-").map(Number);const ds=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][new Date(Date.UTC(y,m-1,d)).getUTCDay()];return `${ds}, ${String(d).padStart(2,"0")}/${String(m).padStart(2,"0")}`;}
+// Mesas de um dia anterior (aba "Mesas dos dias anteriores"): escolhe o dia, anda entre os dias com mesa e gera o balanço daquele dia.
+const mesaValida=p=>p.status!=="ativa"&&(p.eventos||[]).length&&["A","B"].every(L=>p["dupla"+L]&&p["dupla"+L].j1&&p["dupla"+L].j2);
+function diasComMesa(){return [...new Set(cache.partidas.filter(mesaValida).map(p=>isoBA(p.criadoEm)))].sort();}
+function shHistMesas(){const D=diasComMesa(),dia=sheet.dia;
+  const ant=[...D].reverse().find(d=>d<dia),prox=D.find(d=>d>dia);
+  const ps=cache.partidas.filter(p=>mesaValida(p)&&isoBA(p.criadoEm)===dia).sort((a,b)=>b.criadoEm-a.criadoEm);
+  return `<h3>MESAS POR DIA</h3>
+  <div class="row" style="align-items:center;margin-bottom:8px"><button class="btn ghost sm" data-hd="${ant||""}" ${ant?"":"disabled"} aria-label="Dia anterior com mesas">‹</button>
+  <input type="date" id="histDia" value="${esc(dia)}" max="${isoBA()}" aria-label="Escolher o dia" style="flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--ln);border-radius:10px;min-height:46px;text-align:center;background:var(--iv);color:var(--tx);font:inherit;font-weight:700">
+  <button class="btn ghost sm" data-hd="${prox||""}" ${prox?"":"disabled"} aria-label="Próximo dia com mesas">›</button></div>
+  <div class="diaG"><span>${rotuloDia(dia)}</span><small>${ps.length?ps.length+" "+(ps.length===1?"mesa":"mesas"):"nenhuma mesa neste dia"}</small></div>
+  <div>${ps.map(p=>linhaPartida(p,true)).join("")}</div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost grow" data-act="fecharSheet">Fechar</button>${ps.length?`<button class="btn gold grow" data-act="balHist">📅 Balanço deste dia</button>`:""}</div>`;}
 function linhaPartida(p,soHora){
   const st=computeState(p);const ativa=p.status==="ativa";const parada=ativa&&horasParada(p)>=PARADA_H;
   const emPts=ativa&&p.modo!=="semfila"&&!st.winner;
@@ -1076,6 +1090,7 @@ function renderSheet(){
   else if(sheet.t==="art")h=shArt(sheet.i);
   else if(sheet.t==="img")h=`<h3>${esc(sheet.titulo||"RANKING EM IMAGEM")}</h3><p class="muted" style="margin:0 0 8px">${podeShare()?"Toque em <b>Enviar</b> e escolha o WhatsApp.":"Use <b>Copiar imagem</b> e cole no WhatsApp, ou abra em <b>tela cheia</b> e tire um print."}</p><img src="${sheet.url}" alt="${esc(sheet.titulo||"Ranking do Dominó SEOSP")}" style="width:100%;border-radius:10px;border:1px solid var(--ln)">${podeShare()?`<button class="btn gold" style="width:100%;margin-top:12px;min-height:52px;font-size:16px" data-act="enviarImg">📤 Enviar (WhatsApp)</button>`:""}<div class="row" style="margin-top:12px"><button class="btn ${podeShare()?"":"gold "}grow" data-act="copiarImg">📋 Copiar imagem</button><button class="btn grow" data-act="telaCheia">🖼 Tela cheia p/ print</button></div>${sheet.volta?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="voltaImg">‹ Voltar ao comparativo</button>`:""}<button class="btn ghost" style="width:100%;margin-top:8px" data-act="fecharSheet">Fechar</button>`;
   else if(sheet.t==="merge")h=shMerge();
+  else if(sheet.t==="histMesas")h=shHistMesas();
   else if(sheet.t==="balanco")h=`<h3>BALANÇO DO DIA</h3><p class="muted" style="margin:0 0 8px">Gera uma imagem com o ranking do dia, os destaques e todas as mesas jogadas na data escolhida, até agora.</p><label class="f" for="balDia">Dia</label><input type="date" id="balDia" value="${esc(sheet.dia)}" style="width:100%;padding:11px 12px;border:1.5px solid var(--ln);border-radius:10px;min-height:46px"><div class="row" style="margin-top:14px"><button class="btn ghost grow" data-act="fecharSheet">Cancelar</button><button class="btn gold grow" data-act="gerarBalanco">GERAR</button></div>`;
   else if(sheet.t==="novoLust")h=shNovoLust();
   else if(sheet.t==="lustMao")h=shLustMao();
@@ -1387,13 +1402,14 @@ document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.fill&&sheet){const d=byId("duplas",t.value);const k=t.dataset.fill;if(d){sheet["n"+k]=d.nome;sheet[k+"1"]=nomeJog(d.j1);sheet[k+"2"]=nomeJog(d.j2);}renderSheet();}
   if(t.id==="rankOrdem"){rankOrdem=t.value;render();}
+  if(t.id==="histDia"&&sheet&&sheet.t==="histMesas"&&t.value){sheet.dia=t.value;renderSheet();return;}
   if(sheet&&sheet.t==="recursos"&&/^rv_/.test(t.id)){sheet.rv=sheet.rv||{};sheet.rv[t.id.slice(3)]=t.value;}
   if(sheet&&sheet.t==="recurso"&&/^rc/.test(t.id)){sheet[t.id]=t.value;if(t.id==="rcAssunto"||t.id==="rcDia"){sheet.rcRef="";keepScroll();}}
   if(sheet&&sheet.t==="comp"&&(t.id==="cmpA"||t.id==="cmpB")){sheet[t.id==="cmpA"?"a":"b"]=t.value;keepScroll();}
   if(sheet&&sheet.t==="compDup"&&(t.id==="cdA"||t.id==="cdB")){sheet[t.id==="cdA"?"a":"b"]=t.value;keepScroll();}
 });
 document.addEventListener("click",async e=>{
-  const el=e.target.closest("[data-liga],[data-art],[data-selo],[data-fx],[data-comp-aba],[data-autor],[data-extrato],[data-ficha],[data-rkc],[data-campaba],[data-mes],[data-lance],[data-lt],[data-slot],[data-cj],[data-cdp],[data-rmdp],[data-ndp],[data-rk],[data-delev],[data-merge],[data-mto],[data-lsel],[data-lmeta],[data-lpts],[data-lopen],[data-lmaoi],[data-lout],[data-avn],[data-avc],[data-avj],[data-rmav],[data-esc],[data-rmfila],[data-act],[data-go],[data-open],[data-ji],[data-tipo],[data-modo],[data-filtro],[data-camp],[data-cdupla],[data-fmt],[data-jogar],[data-ren]");
+  const el=e.target.closest("[data-hd],[data-liga],[data-art],[data-selo],[data-fx],[data-comp-aba],[data-autor],[data-extrato],[data-ficha],[data-rkc],[data-campaba],[data-mes],[data-lance],[data-lt],[data-slot],[data-cj],[data-cdp],[data-rmdp],[data-ndp],[data-rk],[data-delev],[data-merge],[data-mto],[data-lsel],[data-lmeta],[data-lpts],[data-lopen],[data-lmaoi],[data-lout],[data-avn],[data-avc],[data-avj],[data-rmav],[data-esc],[data-rmfila],[data-act],[data-go],[data-open],[data-ji],[data-tipo],[data-modo],[data-filtro],[data-camp],[data-cdupla],[data-fmt],[data-jogar],[data-ren]");
   if(!el)return;
   if(el.dataset.selo!=null){const so=el.dataset.soff!=null?+el.dataset.soff:mesOff;const x=selosMes(so)[+el.dataset.selo];if(!x)return;const ids=new Set(x.quem.map(q=>q.id));const rk=(x.rk||[]).slice(0,Math.max(5,ids.size+3));
     openSheet({t:"info",titulo:x.ic+" "+x.nome.toUpperCase(),html:`<p><b>Recebeu:</b> ${listaNomes(x.quem.map(q=>esc(q.nome)))} — ${x.info}</p><p><b>Como funciona:</b> ${x.why||""}</p>${rk.length?`<p><b>Comparativo do mês:</b></p><ol style="padding-left:20px">${rk.map(r=>`<li style="margin:4px 0">${ids.has(r.id)?"🏆 <b>"+esc(r.nome)+"</b>":esc(r.nome)} — ${r.t}</li>`).join("")}</ol>`:""}`});return;}
@@ -1503,6 +1519,8 @@ document.addEventListener("click",async e=>{
   if(a&&a.startsWith("rcFim_")){decidirRecurso(a.slice(6));return;}
   if(a&&(a.startsWith("rvDef_")||a.startsWith("rvInd_"))){const id=a.slice(6);const k=(sheet.rv||{})[id]||(document.getElementById("rv_"+id)||{}).value;if(!k)return toast("Escolha seu nome para votar.");votarRecurso(id,k,a.startsWith("rvDef_")?"def":"ind");return;}
   if(a&&(a.startsWith("rpDef_")||a.startsWith("rpInd_"))){if(!admin)return;votarRecurso(a.slice(6),"PRES",a.startsWith("rpDef_")?"def":"ind");return;}
+  if(a==="histMesas"){const D=diasComMesa().filter(d=>d<isoBA());return openSheet({t:"histMesas",dia:D[D.length-1]||isoBA()});}
+  if(a==="balHist"){if(BAL_MANUT)return balManut();return imgBalanco(sheet.dia);}
   if(a==="balanco"){if(BAL_MANUT)return balManut();return openSheet({t:"balanco",dia:isoBA()});}
   if(a==="gerarBalanco"){const i=document.getElementById("balDia");return imgBalanco(i&&i.value||sheet.dia);}
   if(a==="copiarImg")return copiarImg();
@@ -1538,6 +1556,7 @@ document.addEventListener("click",async e=>{
   if(a==="proxima")return proxima();
   if(a==="addFila")return addFila();
   if(a==="copiarRank")return copiarRank();
+  if(el.dataset.hd!=null){if(el.dataset.hd&&sheet&&sheet.t==="histMesas"){sheet.dia=el.dataset.hd;renderSheet();}return;}
   if(el.dataset.rmfila){await del("fila",el.dataset.rmfila);return;}
   if(a==="novoCamp")return openSheet({t:"camp",fmt:"pontos",sel:[],nome:""});
   if(a==="criarCamp")return criarCamp();
