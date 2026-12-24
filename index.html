@@ -177,6 +177,12 @@ details.dt summary{min-height:44px;display:flex;align-items:center}
 .temMais{box-shadow:inset -16px 0 14px -12px rgba(46,34,24,.45)}
 a.lnk{color:#2F5A6B;font-weight:700}
 @media (prefers-color-scheme:dark){a.lnk{color:#E0C25A}.temMais{box-shadow:inset -16px 0 14px -12px rgba(0,0,0,.6)}}
+.rola>.tb tr>*:first-child,.rola>.tb tr>*:nth-child(2){position:sticky;z-index:1;background:var(--iv)}
+.rola>.tb tr>*:first-child{left:0}.rola>.tb tr>*:nth-child(2){left:var(--c1,26px)}
+.rola.rolou>.tb tr>*:nth-child(2){box-shadow:6px 0 6px -5px rgba(46,34,24,.35)}
+.rola>.tb tr.zlan>td{background:#F7E1D5}
+.ferias{background:#E8EFF1;border:1px solid #BFD2D8;border-left:4px solid #2F5A6B;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.5}
+@media (prefers-color-scheme:dark){.ferias{background:#173A44;border-color:#2F5A6B}}
 .rolaDica{font-size:12px;color:var(--mu);text-align:right;margin:4px 4px 0}
 .mc-row .nm{flex:1;min-width:0;font-size:15px;font-weight:600;color:var(--tx);line-height:1.25;overflow-wrap:anywhere}
 .mc-row.win .nm{font-weight:800;color:var(--gd)}
@@ -571,9 +577,9 @@ function _computeState(p){
 
 /* ===================== ARMAZENAMENTO ===================== */
 let db=null,live=false;
-const cache={jogadores:[],duplas:[],partidas:[],campeonatos:[],fila:[],avulsos:[],lustrados:[],recursos:[]};
+const cache={jogadores:[],duplas:[],partidas:[],campeonatos:[],fila:[],avulsos:[],lustrados:[],recursos:[],ausencias:[]};
 const lixo={};const bruto={}; // cópia fiel do banco, sem correções de leitura (para o backup)
-const mem={jogadores:{},duplas:{},partidas:{},campeonatos:{},fila:{},avulsos:{},lustrados:{},recursos:{}};
+const mem={jogadores:{},duplas:{},partidas:{},campeonatos:{},fila:{},avulsos:{},lustrados:{},recursos:{},ausencias:{}};
 const queues={};
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function enqueue(key,fn){queues[key]=(queues[key]||Promise.resolve()).then(fn).catch(e=>{toast(e&&e.code==="quota_exceeded"?"Limite de dados atingido.":e&&e.code==="permission-denied"?"O banco recusou essa gravação.":"Não foi possível salvar. Tente de novo.");console.error(e);});return queues[key];}
@@ -609,9 +615,9 @@ const carregado={};let recursosBloq=false;
 async function connect(){
   const sync=document.getElementById("sync");
   try{if(!window.firebase)throw new Error("sem firebase");firebase.initializeApp(firebaseConfig);db=firebase.firestore();try{await db.enablePersistence({synchronizeTabs:true});}catch(e){console.warn("persistência offline indisponível",e&&e.code);}
-    try{firebase.auth().onAuthStateChanged(u=>{gUser=u;if(u&&u.email&&u.email===presEmail()){admin=true;try{sessionStorage.setItem("seospAdmin","1");}catch(e){}}render();});firebase.auth().getRedirectResult().catch(e=>console.warn(e));}catch(e){console.warn("auth indisponível",e);}}catch(e){db=null;sync.textContent="sem conexão (não salva)";render();return;}
+    try{firebase.auth().onAuthStateChanged(u=>{gUser=u;admin=!!(u&&u.email&&u.email===presEmail());try{if(admin)sessionStorage.setItem("seospAdmin","1");else sessionStorage.removeItem("seospAdmin");}catch(e){}render();});firebase.auth().getRedirectResult().catch(e=>console.warn(e));}catch(e){console.warn("auth indisponível",e);}}catch(e){db=null;sync.textContent="sem conexão (não salva)";render();return;}
   const timer=setTimeout(()=>{if(!live)sync.innerHTML=offline()?"📴 sem internet<br><small>lances salvos no celular</small>":"conectando…";},10000);
-  const subs={jogadores:db.collection("jogadores"),duplas:db.collection("duplas"),partidas:db.collection("partidas").orderBy("criadoEm","desc"),campeonatos:db.collection("campeonatos").orderBy("criadoEm","desc"),fila:db.collection("fila"),avulsos:db.collection("avulsos").orderBy("t","desc"),lustrados:db.collection("lustrados").orderBy("criadoEm","desc"),recursos:db.collection("recursos").orderBy("criadoEm","desc")};
+  const subs={jogadores:db.collection("jogadores"),duplas:db.collection("duplas"),partidas:db.collection("partidas").orderBy("criadoEm","desc"),campeonatos:db.collection("campeonatos").orderBy("criadoEm","desc"),fila:db.collection("fila"),avulsos:db.collection("avulsos").orderBy("t","desc"),lustrados:db.collection("lustrados").orderBy("criadoEm","desc"),recursos:db.collection("recursos").orderBy("criadoEm","desc"),ausencias:db.collection("ausencias")};
   for(const [col,q] of Object.entries(subs)){
     q.onSnapshot({includeMetadataChanges:true},snap=>{
       const mudou=snap.docChanges().length>0||!carregado[col];carregado[col]=true;
@@ -619,7 +625,7 @@ async function connect(){
       const era=live;if(!snap.metadata.fromCache){live=true;clearTimeout(timer);}
       statusRede();
       if(mudou||era!==live)render();
-    },err=>{if(col==="recursos"){recursosBloq=true;console.warn("recursos sem permissão",err&&err.code);return;}clearTimeout(timer);sync.textContent=err&&err.code==="permission-denied"?"sem permissão no banco":"sem conexão";console.error(err);});
+    },err=>{if(col==="ausencias"){console.warn("férias: aguardando regra no banco",err&&err.code);return;}if(col==="recursos"){recursosBloq=true;console.warn("recursos sem permissão",err&&err.code);return;}clearTimeout(timer);sync.textContent=err&&err.code==="permission-denied"?"sem permissão no banco":"sem conexão";console.error(err);});
   }
 }
 
@@ -761,8 +767,7 @@ const svg=(n,c="currentColor")=>`<svg viewBox="0 0 24 24" fill="none" stroke="${
 /* ===================== ESTADO DE TELA ===================== */
 let curLust=null;
 let ligaCmp=null; // seleção de 2 jogadores na tabela do Brasileirão
-const ADMIN_HASH="a38f3bbd6c8cb33bb0c4641ec511d51f17ee744471a1d9e0a1a766b4385533f3";
-let admin=false;try{admin=sessionStorage.getItem("seospAdmin")==="1";}catch(e){}
+let admin=false; // liga só quando o Google do Presidente confirma (onAuthStateChanged)
 let gUser=null;
 const PRES_EMAIL="jonnivaldosilva@gmail.com";
 function presEmail(){return PRES_EMAIL;}
@@ -780,7 +785,7 @@ async function entrarGoogle(){
 function regrasProtegidas(email){return `rules_version = '2';
 // Placar Oficial Dominó SEOSP — regras de segurança
 // Jogadores continuam SEM login. Só o Presidente (login Google) exclui, mexe em mesa encerrada,
-// une jogadores, altera o nome do Presidente e decide recursos.
+// une jogadores, altera o nome do Presidente, decide recursos e registra férias.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -814,6 +819,14 @@ service cloud.firestore {
                               && !(col == 'jogadores' && id == 'mwl0h3q836bq76') ) );
 
       allow delete: if col in ['fila','duplas'];
+    }
+
+    // Férias: todos leem; só o Presidente registra e exclui (marca como excluído)
+    match /ausencias/{id} {
+      allow read: if true;
+      allow create: if presidente() && request.resource.data.size() < 20 && semExcluido();
+      allow update: if presidente() && request.resource.data.size() < 20;
+      allow delete: if false;
     }
 
     match /recursos/{id} {
@@ -852,12 +865,7 @@ service cloud.firestore {
     }
   }
 }`;}
-async function adminEntrar(){
-  const i=document.getElementById("pin");const pin=(i&&i.value||"").trim();if(!pin)return;
-  let hex="";try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("seosp:"+pin));hex=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}catch(e){toast("Este aparelho não conseguiu conferir a senha.");return;}
-  if(hex!==ADMIN_HASH){toast("Senha incorreta.");if(i)i.value="";return;}
-  admin=true;try{sessionStorage.setItem("seospAdmin","1");}catch(e){}render();toast("Modo presidente ativo.");
-}let view="mesa",curPartida=null,sheet=null,rankFiltro="decreto",rankOrdem="pts",rankCrit="pts",curCamp=null;
+let view="mesa",curPartida=null,sheet=null,rankFiltro="decreto",rankOrdem="pts",rankCrit="pts",curCamp=null;
 const VIEWS=[["mesa","MESA"],["mes","MÊS"],["rank","RANKING"],["camp","TORNEIOS"],["regras","REGRAS"]];const NAV=VIEWS.filter(v=>v[0]!=="camp");
 function go(v){view=v;sheet=null;if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);render();window.scrollTo(0,0);}
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(VIEWS.some(x=>x[0]===h)&&h!==view){view=h;render();}});
@@ -930,6 +938,15 @@ function shHistMesas(){const D=diasComMesa(),dia=sheet.dia;
   <div class="diaG"><span>${rotuloDia(dia)}</span><small>${ps.length?ps.length+" "+(ps.length===1?"mesa":"mesas"):"nenhuma mesa neste dia"}</small></div>
   <div>${ps.map(p=>linhaPartida(p,true)).join("")}</div>
   <div class="row" style="margin-top:12px"><button class="btn ghost grow" data-act="fecharSheet">Fechar</button>${ps.length?`<button class="btn gold grow" data-act="balHist">📅 Balanço deste dia</button>`:""}</div>`;}
+function blocoFerias(){const F=[...cache.ausencias].sort((a,b)=>String(b.ini).localeCompare(String(a.ini)));
+  const op=[...cache.jogadores].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")).map(j=>`<option value="${j.id}">${esc(j.nome)}</option>`).join("");
+  const inp='style="width:100%;padding:10px 12px;border:1.5px solid var(--ln);border-radius:10px;min-height:46px;background:var(--iv);color:var(--tx);font:inherit"';
+  return `<div class="gprot"><div class="ex-t">🏖️ FÉRIAS</div><p class="muted" style="margin:4px 0 8px">Registre antes de o jogador sair. No mês das férias, quem já tem o mínimo de dias conta normal; quem não tem fica fora da tabela (não sobe nem desce). Volta só no mês seguinte: recomeça na Série B.</p>
+  <label class="f" for="fjJog">Jogador</label><select id="fjJog" ${inp}><option value="">Escolha…</option>${op}</select>
+  <div class="row" style="margin-top:6px"><div class="grow"><label class="f" for="fjIni">Saída</label><input type="date" id="fjIni" value="${isoBA()}" ${inp}></div><div class="grow"><label class="f" for="fjVolta">Volta (opcional)</label><input type="date" id="fjVolta" ${inp}></div></div>
+  <button class="btn sm" style="width:100%;margin-top:8px" data-act="salvarFerias">Registrar férias</button>
+  ${F.length?`<div style="margin-top:10px">${F.map(a=>`<div class="match"><div class="grow"><b>${esc(nomeJog(a.jog))}</b><div class="muted">saída ${fmtDia(a.ini)} · ${a.volta?"volta "+fmtDia(a.volta):"volta a definir"}</div></div><button class="btn ghost sm" data-act="delFerias_${a.id}">Excluir</button></div>`).join("")}</div>`:""}</div>`;}
+const fmtDia=iso=>{const [y,m,d]=String(iso||"").split("-");return d?`${d}/${m}`:"";};
 function linhaPartida(p,soHora){
   const st=computeState(p);const ativa=p.status==="ativa";const parada=ativa&&horasParada(p)>=PARADA_H;
   const emPts=ativa&&p.modo!=="semfila"&&!st.winner;
@@ -1001,7 +1018,9 @@ let _ultTela="",_ultMesa=null;
 const reanima=(el,c)=>{if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);};
 // Tabelas mais largas que a tela: sombra na borda direita enquanto houver colunas escondidas, e um aviso "arraste".
 function dicaRolagem(app){app.querySelectorAll('.card:has(>.tb),.lg-sc,.scroll').forEach(el=>{
-  const upd=()=>el.classList.toggle("temMais",el.scrollWidth-el.clientWidth-el.scrollLeft>4);upd();
+  // tabela larga: # e nome ficam parados enquanto os números rolam
+  if(el.scrollWidth-el.clientWidth>4&&el.querySelector(':scope>.tb')){el.classList.add("rola");const c1=el.querySelector(':scope>.tb tr>*:first-child');if(c1)el.style.setProperty("--c1",c1.offsetWidth+"px");}
+  const upd=()=>{const m=el.scrollWidth-el.clientWidth-el.scrollLeft>4;el.classList.toggle("temMais",m);el.classList.toggle("rolou",el.scrollLeft>2);const dk=el.nextElementSibling;if(dk&&dk.classList.contains("rolaDica"))dk.style.visibility=m?"visible":"hidden";};upd();
   if(!el._rd){el._rd=1;el.addEventListener("scroll",upd,{passive:true});}
   if(el.scrollWidth-el.clientWidth>4&&!(el.nextElementSibling&&el.nextElementSibling.classList.contains("rolaDica")))el.insertAdjacentHTML("afterend",'<div class="rolaDica" aria-hidden="true">arraste para o lado para ver mais colunas →</div>');});}
 function animaTela(app){
@@ -1519,6 +1538,10 @@ document.addEventListener("click",async e=>{
   if(a&&a.startsWith("rcFim_")){decidirRecurso(a.slice(6));return;}
   if(a&&(a.startsWith("rvDef_")||a.startsWith("rvInd_"))){const id=a.slice(6);const k=(sheet.rv||{})[id]||(document.getElementById("rv_"+id)||{}).value;if(!k)return toast("Escolha seu nome para votar.");votarRecurso(id,k,a.startsWith("rvDef_")?"def":"ind");return;}
   if(a&&(a.startsWith("rpDef_")||a.startsWith("rpInd_"))){if(!admin)return;votarRecurso(a.slice(6),"PRES",a.startsWith("rpDef_")?"def":"ind");return;}
+  if(a==="salvarFerias"){if(!admin)return;const v=id=>(document.getElementById(id)||{}).value||"";const jog=v("fjJog"),ini=v("fjIni"),volta=v("fjVolta");
+    if(!jog)return toast("Escolha o jogador.");if(!ini)return toast("Informe a data de saída.");if(volta&&volta<=ini)return toast("A volta tem que ser depois da saída.");
+    await put("ausencias",uid(),{jog,ini,volta,criadoEm:Date.now(),por:"Presidente"});toast("Férias de "+nomeJog(jog)+" registradas.");return;}
+  if(a&&a.startsWith("delFerias_")){if(!admin)return;if(!confirm("Excluir este registro de férias?"))return;motivoAtual="Férias registradas por engano";await del("ausencias",a.slice(10));motivoAtual="";toast("Registro excluído.");return;}
   if(a==="histMesas"){const D=diasComMesa().filter(d=>d<isoBA());return openSheet({t:"histMesas",dia:D[D.length-1]||isoBA()});}
   if(a==="balHist"){if(BAL_MANUT)return balManut();return imgBalanco(sheet.dia);}
   if(a==="balanco"){if(BAL_MANUT)return balManut();return openSheet({t:"balanco",dia:isoBA()});}
@@ -1526,11 +1549,10 @@ document.addEventListener("click",async e=>{
   if(a==="copiarImg")return copiarImg();
   if(a==="enviarImg")return enviarImg();
   if(a==="telaCheia")return telaCheia();
-  if(a==="adminEntrar")return adminEntrar();
   if(a==="entrarGoogle")return entrarGoogle();
   if(a==="sairGoogle"){try{await firebase.auth().signOut();}catch(e){}gUser=null;render();return;}
   if(a==="copiarRegras"){if(!gUser)return;const t=regrasProtegidas(gUser.email);try{await navigator.clipboard.writeText(t);toast("Regras copiadas. Cole no Firebase › Firestore › Rules.");}catch(e){openSheet({t:"texto",txt:t});}return;}
-  if(a==="adminSair"){admin=false;try{localStorage.removeItem("seosp_pres_email");}catch(e){}try{sessionStorage.removeItem("seospAdmin");}catch(e){}render();toast("Modo presidente desligado.");return;}
+  if(a==="adminSair"){admin=false;try{firebase.auth().signOut();}catch(e){}try{localStorage.removeItem("seosp_pres_email");}catch(e){}try{sessionStorage.removeItem("seospAdmin");}catch(e){}render();toast("Modo presidente desligado.");return;}
   if(a==="delMesa"||a==="delLust"){if(!admin)return;openSheet({t:"motivo",acao:a==="delMesa"?"mesa":"lustrado",id:a==="delMesa"?curPartida:curLust});return;}
   if(a==="baixarImg")return baixarImg();
   if(a==="fazerMerge")return fazerMerge();
@@ -2661,18 +2683,29 @@ function compLiga(off){
   if(w.ini===LIGA_INI){ // temporada de abertura: todos na Série A
     const ids=new Set([...cache.jogadores.map(j=>j.id),...rankLiga(janelaMes(off-1)).rows.map(x=>x.id)]);comp={A:[...ids],B:[],C:[]};}
   else{const prev=compLiga(off-1);const r=rankLiga(janelaMes(off-1));const q=id=>!!(r.byId[id]&&r.byId[id].q);
+    const LP=cache.ausencias.length?ligaMes(off-1):null;const Z=LP?LP.ferias:[];const wP=janelaMes(off-1);
+    const guardaA=Z.filter(f=>f.serie==="A"&&!voltaDepois(f.a,wP)).map(f=>f.id); // voltou no mês: segue na A
+    const zIds=new Set(Z.map(f=>f.id));const vagas=LIGA_A-guardaA.length;
     const srt=ids=>ids.map(id=>r.byId[id]||vazioL(id,r.Gd)).sort(ordL).map(x=>x.id);
     const conhecidos=new Set([...prev.A,...prev.B]);
-    const A=srt(prev.A),B=srt([...prev.B,...r.rows.map(x=>x.id).filter(id=>!conhecidos.has(id))]);
+    const A=srt(prev.A.filter(id=>!zIds.has(id))),B=srt([...prev.B,...r.rows.map(x=>x.id).filter(id=>!conhecidos.has(id))].filter(id=>!zIds.has(id)));
     const Aq=A.filter(q),Bq=B.filter(q);const abertura=janelaMes(off-1).ini===LIGA_INI;
-    const nA=abertura?Aq.slice(0,LIGA_A):[...Aq.slice(0,2),...Bq.slice(0,2)];
+    let nA=abertura?Aq.slice(0,vagas):[...Aq.slice(0,2),...Bq.slice(0,2)];
+    if(!abertura&&nA.length>vagas)nA=[Aq[0],Bq[0],Aq[1],Bq[1]].filter(Boolean).slice(0,vagas); // vaga guardada: alterna quem fica e quem sobe
     const pool=abertura?[]:[...Aq.slice(2),...Bq.slice(2)];
-    while(nA.length<LIGA_A&&pool.length){const id=pool.shift();if(!nA.includes(id))nA.push(id);}
-    comp={A:nA,B:[...A,...B].filter(id=>!nA.includes(id)),C:[]};}
+    while(nA.length<vagas&&pool.length){const id=pool.shift();if(!nA.includes(id))nA.push(id);}
+    nA=[...nA,...guardaA];const resto=Z.map(f=>f.id).filter(id=>!guardaA.includes(id)); // férias até o mês seguinte: recomeça na B
+    comp={A:nA,B:[...A,...B,...resto].filter(id=>!nA.includes(id)),C:[]};}
   _lm.set(k,comp);return comp;
 }
 const ZL={camp:["#C9A227","🏆 Campeão do Brasileirão"],fica:["#1F6F54","permanece na Série A"],cai:["#A84B2A","🔻 cai para a Série B"],caiMin:["#A84B2A","🔻 abaixo do mínimo · cai para a B"],
   campB:["#C9A227","🥈 Campeão da Série B · sobe"],sobe:["#1F6F54","🔺 sobe para a Série A"],ficaB:["#CDBF9F","permanece na Série B"],ficaBmin:["#CDBF9F","abaixo do mínimo · fica na B"]};
+/* FÉRIAS (regra do Presidente, 24/12/2026). O Presidente registra saída e volta.
+   No mês das férias: quem já tem o mínimo de dias conta normal; quem não tem sai da tabela e não sobe nem desce (os outros andam no lugar dele).
+   Volta no mesmo mês: segue na série dele. Volta só no mês seguinte: começa na Série B e precisa subir de novo. */
+const diaT=iso=>{const [y,m,d]=String(iso).split("-").map(Number);return bT(y,m-1,d);};
+function feriasNoMes(id,w){return cache.ausencias.find(a=>a.jog===id&&a.ini&&diaT(a.ini)<w.fim&&(!a.volta||diaT(a.volta)>w.ini));}
+function voltaDepois(a,w){return !a.volta||diaT(a.volta)>=w.fim;}
 function ligaMes(off){
   const w=janelaMes(off);const comp=compLiga(off);if(!comp)return null;const k="l"+w.ini;if(_lm.has(k))return _lm.get(k);
   const r=rankLiga(w);const fechado=mesEncerrado(w);
@@ -2682,12 +2715,15 @@ function ligaMes(off){
   const mk=ids=>ids.map(id=>({...(r.byId[id]||vazioL(id,r.Gd))})).filter(x=>jogou.has(x.id)||(x.nd||0)>0).sort(ordL);
   const abertura=w.ini===LIGA_INI;
   const S={A:mk(abertura?[...comp.A,...novos]:comp.A),B:mk(abertura?comp.B:[...comp.B,...novos]),C:[]};let pos=0;
+  const ferias=[];for(const s of ["A","B"]){const sid=s==="A"?(abertura?[...comp.A,...novos]:comp.A):(abertura?comp.B:[...comp.B,...novos]);
+    for(const id of sid){const a=feriasNoMes(id,w);if(!a)continue;const x=r.byId[id];if(x&&x.q)continue;ferias.push({id,nome:nomeJog(id),serie:s,a});}
+    S[s]=S[s].filter(x=>!ferias.some(f=>f.id===x.id));}
   for(const s of ["A","B"]){let qi=0;for(const x of S[s]){x.serie=s;x.pos=++pos;
     if(s==="A")x.zona=!x.q?"caiMin":qi===0?"camp":qi<(abertura?LIGA_A:2)?"fica":"cai";
     else x.zona=!x.q?"ficaBmin":qi===0?"campB":qi===1?"sobe":"ficaB";
     if(x.q)qi++;}}
   const campA=fechado&&S.A[0]&&S.A[0].q?S.A[0]:null,campB=fechado&&S.B[0]&&S.B[0].q?S.B[0]:null;
-  const out={w,off,S,Gd:r.Gd,fechado,campA,campB,abertura,todos:[...S.A,...S.B]};_lm.set(k,out);return out;
+  const out={w,off,S,Gd:r.Gd,fechado,campA,campB,abertura,ferias,todos:[...S.A,...S.B]};_lm.set(k,out);return out;
 }
 const ligaAtiva=off=>janelaMes(off).ini>=LIGA_INI;
 /* Campeões desde o modelo atual (nov/2026) */
@@ -2769,6 +2805,7 @@ function vLiga(L){
   if(L.off===0)h+=ligaCmp?`<div class="howto" style="background:#2F5A6B;color:#F8F1E4;display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="grow">⚔️ Toque em <b>2 jogadores</b> da tabela para comparar (${ligaCmp.length}/2)${ligaCmp.length?": <b>"+esc(nomeJog(ligaCmp[0]))+"</b>":""}</span><button class="btn ghost sm" style="background:#F8F1E4" data-act="ligaCmp">Cancelar</button></div>`
     :`<button class="btn sm" style="width:100%;margin-bottom:8px;background:#2F5A6B" data-act="ligaCmp">⚔️ Comparar jogadores da tabela</button>`;
   h+=tabelaSerie(L,"A")+(L.S.B.length?tabelaSerie(L,"B"):"");
+  if(L.ferias&&L.ferias.length)h+=`<div class="ferias"><b>🏖️ De férias neste mês</b> · fora da tabela, não sobe nem desce${L.ferias.map(f=>`<div>${esc(f.nome)} <span class="muted">· Série ${f.serie} · saiu ${fmtDia(f.a.ini)}${f.a.volta?", volta "+fmtDia(f.a.volta):", volta a definir"}${voltaDepois(f.a,L.w)?" · se voltar só no mês seguinte, recomeça na Série B":""}</span></div>`).join("")}</div>`;
   h+=`<p class="lg-leg"><span class="nw"><i style="background:#2FA36B;border-radius:50%"></i>jogou hoje</span> <span class="nw">▲▼ desde ontem</span> ${(L.abertura?["camp","fica","cai"]:["camp","fica","cai","campB","sobe","ficaB"]).map(k=>`<span class="nw"><i style="background:${ZL[k][0]}"></i>${ZL[k][1].replace(/^[^A-Za-zÀ-ú]+/,"")}</span>`).join(" ")} <span class="nw"><i style="background:#D9B8A8"></i>abaixo do mínimo</span><br><b>MÉD</b> média · <b>M</b> mesas · <b>V/D</b> vitórias/derrotas · <b>BS/BE</b> batidas secas/especiais · <b>INF</b> infrações · 👆 toque no nome para ver a conta</p>`;
   h+=`<details class="como"><summary>ℹ️ Como funciona o Brasileirão</summary><div>🇧🇷 <b>Brasileirão em séries.</b> Cada <b>dia</b> que você joga vira uma <b>nota</b> (pontos do dia ÷ mesas do dia). Sua <b>média acumulada</b> junta essas notas e é atualizada a cada mesa; no último dia do mês, a média final define as posições. Precisa de <b>${LIGA_DIAS} dias</b> para ter posição.${L.abertura?` Em dezembro todos começam na <b>Série A</b>: do 5º em diante (e quem não completar ${LIGA_DIAS} dias) começa janeiro na <b>Série B</b>.`:""}<br><br><b>Conta da média:</b> (soma das notas diárias + ${LIGA_POND} × ${fmtMed(L.Gd)}) ÷ (dias + ${LIGA_POND}). ${fmtMed(L.Gd)} é a nota média de todo mundo no mês.</div></details>`;
   return h+acoes;}
@@ -3388,13 +3425,13 @@ function vRegras(){
   <div class="gprot"><div class="ex-t">🔁 CORRIGIR MODO DAS MESAS DE UM DIA</div><p class="muted" style="margin:4px 0 8px">Para mesas lançadas no modo errado. Os lances não mudam; placar, peças e pontos são recalculados. Fica registrado em cada mesa. Mesas de torneio não mudam.</p>
   <label class="f" for="tmDia">Dia</label><input type="date" id="tmDia" value="${isoBA()}" style="width:100%;padding:11px 12px;border:1.5px solid var(--ln);border-radius:10px;min-height:46px">
   <div class="row" style="margin-top:8px"><button class="btn sm grow" data-act="trocaDia">Todas → Sem fila</button><button class="btn ghost sm grow" data-act="trocaDiaVolta">Todas → Com fila</button></div></div>
-  <div class="gprot"><div class="ex-t">🔐 PROTEÇÃO COM GOOGLE</div>${gUser?`<p style="margin:4px 0">Conectado como <b>${esc(gUser.email)}</b>. ${presEmail()===gUser.email?"Este é o e-mail do Presidente.":""}</p><button class="btn ghost sm" data-act="sairGoogle">Desconectar Google</button>
+  ${blocoFerias()}<div class="gprot"><div class="ex-t">🔐 PROTEÇÃO COM GOOGLE</div>${gUser?`<p style="margin:4px 0">Conectado como <b>${esc(gUser.email)}</b>. ${presEmail()===gUser.email?"Este é o e-mail do Presidente.":""}</p><button class="btn ghost sm" data-act="sairGoogle">Desconectar Google</button>
   <details style="margin-top:8px"><summary style="font-weight:700;color:var(--gd);cursor:pointer">Passo a passo para ativar a proteção (uma vez)</summary><div class="rules" style="margin-top:6px">
   <p><b>1.</b> No Firebase (console.firebase.google.com) › projeto <b>domino-seosp</b> › <b>Authentication</b> › <b>Sign-in method</b> › ative <b>Google</b>.</p>
   <p><b>2.</b> Em <b>Authentication › Settings › Authorized domains</b>, adicione <b>jnnvld.github.io</b>.</p>
   <p><b>3.</b> Em <b>Firestore Database › Rules</b>, apague tudo, cole as regras abaixo e toque em <b>Publish</b>.</p>
   ${presEmail()===gUser.email?`<button class="btn gold sm" data-act="copiarRegras">📋 Copiar regras com ${esc(gUser.email)}</button>`:`<p class="muted">Entre com o Google do Presidente para copiar as regras.</p>`}
-  <p class="muted" style="margin-top:8px">Depois disso, só quem entrar com este Google consegue excluir, mexer em mesa encerrada, juntar jogadores, alterar o nome do Presidente e votar/decidir/excluir recursos como Presidente. Lançar jogadas, abrir mesas, fila, duplas, torneios e votar continuam livres para todos, sem login.</p></div></details>`:`<p class="muted" style="margin:4px 0 8px">Entre com o seu Google para que as exclusões fiquem protegidas de verdade no banco de dados.</p><button class="btn sm" data-act="entrarGoogle">Entrar com Google</button>`}</div>`:`<p class="muted" style="margin:0 0 8px">Exclusão de resultados, só para a Presidência.</p><div class="row"><input type="password" inputmode="numeric" id="pin" aria-label="Senha do Presidente" placeholder="Senha" maxlength="12" class="grow" autocomplete="off"><button class="btn" data-act="adminEntrar">Entrar</button></div>`}</div>
+  <p class="muted" style="margin-top:8px">Depois disso, só quem entrar com este Google consegue excluir, mexer em mesa encerrada, juntar jogadores, alterar o nome do Presidente e votar/decidir/excluir recursos como Presidente. Lançar jogadas, abrir mesas, fila, duplas, torneios e votar continuam livres para todos, sem login.</p></div></details>`:`<p class="muted" style="margin:4px 0 8px">Entre com o seu Google para que as exclusões fiquem protegidas de verdade no banco de dados.</p><button class="btn sm" data-act="entrarGoogle">Entrar com Google</button>`}</div>`:`<p class="muted" style="margin:0 0 8px">Exclusões, correções e decisões de recurso são só da Presidência. Entre com o Google do Presidente.</p><button class="btn gold" style="width:100%" data-act="entrarGoogle">🔐 Entrar com Google</button>`}</div>
   ${admin?`<h2>JOGADORES (CADASTRO)</h2><div class="card"><button class="btn sm" style="width:100%;margin-bottom:8px" data-act="novoJog">+ Novo jogador</button>${cache.jogadores.length?cache.jogadores.map(j=>`<div class="match"><div class="grow"><b>${esc(j.nome)}</b>${(j.apelidos||[]).length?`<div class="muted" style="font-size:12px">também: ${esc(j.apelidos.join(", "))}</div>`:""}</div><button class="btn ghost sm" data-ren="jogadores:${j.id}">Renomear</button><button class="btn ghost sm" data-merge="${j.id}">Juntar</button></div>`).join(""):`<div class="empty">Nenhum jogador.</div>`}<p class="muted" style="font-size:12.5px;margin:8px 0 0">Jogador novo também pode ser cadastrado por qualquer um na hora de montar a mesa.</p></div>`:""}`;
 }
 

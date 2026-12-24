@@ -1,7 +1,7 @@
 rules_version = '2';
 // Placar Oficial Dominó SEOSP — regras de segurança
 // Jogadores continuam SEM login. Só o Presidente (login Google) exclui, mexe em mesa encerrada,
-// une jogadores, altera o nome do Presidente e decide recursos.
+// une jogadores, altera o nome do Presidente, decide recursos e registra férias.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -35,6 +35,14 @@ service cloud.firestore {
                               && !(col == 'jogadores' && id == 'mwl0h3q836bq76') ) );
 
       allow delete: if col in ['fila','duplas'];
+    }
+
+    // Férias: todos leem; só o Presidente registra e exclui (marca como excluído)
+    match /ausencias/{id} {
+      allow read: if true;
+      allow create: if presidente() && request.resource.data.size() < 20 && semExcluido();
+      allow update: if presidente() && request.resource.data.size() < 20;
+      allow delete: if false;
     }
 
     match /recursos/{id} {
