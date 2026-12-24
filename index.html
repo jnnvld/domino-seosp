@@ -888,7 +888,7 @@ function render(){
   try{marcaCampeoes(app);}catch(e){console.error(e);}
   marcaPresidente(app);
   try{animaTela(app);}catch(e){console.error(e);}
-  try{dicaRolagem(app);}catch(e){console.error(e);}
+  requestAnimationFrame(()=>{try{dicaRolagem(app);}catch(e){console.error(e);}}); // depois de desenhar: não segura a tela
   if(foco){const i=document.getElementById(foco.id);if(i&&app.contains(i)){i.focus({preventScroll:true});try{if(foco.a!=null)i.setSelectionRange(foco.a,foco.b);}catch(e){}}}
   renderSheet();
 }
