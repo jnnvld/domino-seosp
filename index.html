@@ -187,6 +187,14 @@ a.lnk{color:#2F5A6B;font-weight:700}
 #fimBar{background:linear-gradient(90deg,#A84B2A,#8C3B1F);color:#F8F1E4;border-bottom:2px solid #C9A227;font:800 14px/1.25 Montserrat,sans-serif;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;padding:6px 14px}
 #fimBar span{animation:fimTx .5s ease-out}
 @keyframes fimTx{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.pfin{background:linear-gradient(160deg,#0E3B2E,#0A2E24);color:#F8F1E4;border:2px solid #C9A227;border-radius:14px;padding:10px 12px;margin:0 0 14px}
+.pf-h{display:flex;justify-content:space-between;align-items:center;font:800 13px Montserrat,sans-serif;letter-spacing:1px;color:#E0C25A}.pf-h span{font-size:12px;color:#F8F1E4}
+.pf-h i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#E8795A;margin-right:7px;animation:fimPisca 1.2s infinite}@keyframes fimPisca{50%{opacity:.25}}
+.pf-r{display:grid;grid-template-columns:26px 34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 6px;border-top:1px solid #2B5042}.pf-h+.pf-r{border-top:0;margin-top:6px}
+.pf-r.l{background:rgba(201,162,39,.2);border-radius:10px}.pf-r img{width:32px;height:32px;object-fit:contain}
+.pf-r .ps{font:800 15px Montserrat,sans-serif;color:#E0C25A}.pf-r b{font-size:15px;color:#F8F1E4}.pf-r small{display:block;font-size:12px;color:#D8CDB4}
+.pf-r .nt{text-align:right}.pf-r .nt b{font:800 18px Montserrat,sans-serif;color:#E0C25A}
+.pf-f{text-align:center;font-size:14px;padding-top:8px;border-top:1px solid #2B5042}.pf-f b{color:#E0C25A}
 #fimChuva{position:fixed;inset:0;z-index:4;opacity:.75;pointer-events:none;overflow:hidden}
 #fimChuva i{position:absolute;top:-70px;width:22px;height:42px;border-radius:5px;border:2px solid #C9A227;opacity:.5;background:radial-gradient(circle,#C9A227 0 3px,transparent 3.5px) 50% 8px/18px 14px no-repeat,radial-gradient(circle,#C9A227 0 3px,transparent 3.5px) 50% 23px/18px 14px no-repeat,linear-gradient(#C9A227,#C9A227) 50% 50%/70% 2px no-repeat;animation:fimCai linear infinite}
 @keyframes fimCai{to{transform:translateY(calc(100vh + 140px)) rotate(360deg)}}
@@ -199,7 +207,7 @@ body.final header img{animation:fimPulsa 2.4s ease-in-out infinite}
 #fimAb b{font:900 40px/1.1 Montserrat,sans-serif;color:#E0C25A;margin-top:26px;animation:fimTx .6s .7s both}
 #fimAb p{font:700 17px/1.4 Montserrat,sans-serif;margin:12px 0 0;animation:fimTx .6s 1.2s both}
 #fimAb small{font-size:13px;margin-top:28px;color:#E8DCC0;animation:fimTx .6s 1.7s both}
-@media (prefers-reduced-motion:reduce){#fimChuva,#fimAb{display:none!important}#fimBar span,body.final header img{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#fimChuva,#fimAb{display:none!important}#fimBar span,.pf-h i,body.final header img{animation:none!important}}
 .rolaDica{font-size:12px;color:var(--mu);text-align:right;margin:4px 4px 0}
 .mc-row .nm{flex:1;min-width:0;font-size:15px;font-weight:600;color:var(--tx);line-height:1.25;overflow-wrap:anywhere}
 .mc-row.win .nm{font-weight:800;color:var(--gd)}
@@ -925,6 +933,7 @@ function vMesas(){
   if(instMostrar())h+=`<div class="inst"><span>📲 <b>Instale o placar</b> na tela inicial: abre como app e funciona sem internet.</span><button class="btn gold sm" data-act="instalar">Instalar</button><button class="btn ghost sm" data-act="noinst" aria-label="Dispensar">✕</button></div>`;
   const kp="parada_"+paradas.map(p=>p.id).join("_");
   if(paradas.length&&!fechado1(kp))h+=`<div class="banner tc aviso" style="display:block;text-align:left;font-size:14px;line-height:1.4">${xBtn(kp)}⚠️ <b>${paradas.length===1?"1 mesa parada":paradas.length+" mesas paradas"} há mais de ${PARADA_H}h.</b> Abra e encerre se o jogo acabou; se foi aberta por engano, avise o Presidente para excluir.</div>`;
+  h+=painelFinal();
   h+=`<h2>MESAS EM ANDAMENTO</h2>`;
   h+=ativas.length?`<div>${ativas.map(linhaPartida).join("")}</div>`:`<div class="card empty">Nenhuma mesa em andamento.</div>`;
   h+=`<div class="row"><button class="btn gold grow" style="min-height:56px;font-size:15px" data-act="mesaRapida">⚡ MESA RÁPIDA</button><button class="btn grow" style="min-height:56px;font-size:15px" data-act="novaMesa">+ NOVA MESA</button></div><p class="muted" style="margin:6px 2px 0">Mesa rápida: começa na hora como Dupla A × Dupla B, sem escolher jogadores.</p>`;
@@ -1041,6 +1050,12 @@ function fimFrases(){const q=(ligaMes(0)||{todos:[]}).todos.filter(x=>x.q);const
   if(q[0])F.push(`🥇 Líder agora: ${esc(q[0].nome)} · ${fmtMed(q[0].nota)}`);
   for(const x of q.slice(1,3))F.push(`🔥 ${esc(x.nome)}, ${x.pos}º · ${fmtMed(x.nota)}`);
   F.push("⏳ O título ainda está em aberto!");return F;}
+// Painel ao vivo dos 3 primeiros: mesma conta da tabela do mês, refeita a cada lance.
+function painelFinal(){if(isoBA()!==FINAL_DIA)return "";const T=(ligaMes(0)||{todos:[]}).todos.filter(x=>x.q).slice(0,3);if(T.length<2)return "";
+  const h0=diaT(FINAL_DIA),L=T[0],f3=v=>v.toFixed(3).replace(".",",");
+  return `<section class="pfin" aria-label="Disputa do título ao vivo"><div class="pf-h"><b><i></i>DISPUTA DO TÍTULO</b><span>ao vivo</span></div>
+  ${T.map((x,i)=>{const d=x.dias.find(z=>z.d>=h0);return `<div class="pf-r${i?"":" l"}"><span class="ps">${i+1}º</span>${escudo(x.id,x.nome)}<span class="nm"><b>${esc(x.nome)}</b><small>${d?`hoje: ${fmtMed(d.n)} em ${d.m} mesas`:"hoje: ainda não pontuou"}</small></span><span class="nt"><b>${f3(x.nota)}</b><small>${i?"−"+f3(L.nota-x.nota):"líder"}</small></span></div>`;}).join("")}
+  <div class="pf-f">🏆 Vencendo agora: <b>${esc(L.nome)}</b></div></section>`;}
 function modoFinal(){const on=isoBA()===FINAL_DIA;document.body.classList.toggle("final",on);
   if(!on){for(const id of ["fimBar","fimChuva","fimAb"])document.getElementById(id)?.remove();clearInterval(fimT);fimT=null;return;}
   if(!document.getElementById("fimBar")){
@@ -1102,6 +1117,7 @@ function vPartida(p){
   if(admin)h+=`<button class="btn tc sm" data-act="delMesa">🗑 Excluir mesa</button>`;
   if(admin&&!p.campId)h+=`<button class="btn ghost sm" data-act="trocaModo">🔁 Mudar para ${p.modo==="semfila"?"com fila":"sem fila"}</button>`;
   h+=`</div>`;
+  h+=painelFinal();
   h+=cardPrev(p);
   {const ue=(p.eventos||[]).slice(-1)[0];if(ativa&&p.modo==="semfila"&&ue&&ue.k==="infr"&&INFR[ue.tipo]&&INFR[ue.tipo].ef==="derrota")h+=`<p style="margin:-4px 2px 10px;font-size:13px;color:var(--tc);font-weight:700">🔒 Peça fechada por infração. Próxima mão sai com a bucha de 1:1.</p>`;}
   if(p.uniao)h+=`<p class="muted" style="margin:-4px 2px 10px;font-size:12.5px">🔗 Mesas unidas: ${esc(p.uniao)}</p>`;
