@@ -181,6 +181,8 @@ a.lnk{color:#2F5A6B;font-weight:700}
 .rola>.tb tr>*:first-child{left:0}.rola>.tb tr>*:nth-child(2){left:var(--c1,26px)}
 .rola.rolou>.tb tr>*:nth-child(2){box-shadow:6px 0 6px -5px rgba(46,34,24,.35)}
 .rola>.tb tr.zlan>td{background:#F7E1D5}
+.sfin{background:#F6EBCB;border:1px solid #E0C25A;border-left:4px solid #C9A227;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.45}.sf-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sf-l span{background:#F8F1E4;border:1px solid #D8CBAA;border-radius:8px;padding:3px 8px;font-size:13px}.sf-l .ok{background:#DCEBE2;border-color:#1F6F54}.sf-l .no{background:#F2D9C9;border-color:#A84B2A}
+@media (prefers-color-scheme:dark){.sfin{background:#3A3215;border-color:#7A6111}.sf-l span{background:#16372B;border-color:#2B5042}.sf-l .ok{background:#1F6F54;border-color:#6FB394}.sf-l .no{background:#5A2A18;border-color:#A84B2A}}
 .ferias{background:#E8EFF1;border:1px solid #BFD2D8;border-left:4px solid #2F5A6B;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.5}
 @media (prefers-color-scheme:dark){.ferias{background:#173A44;border-color:#2F5A6B}}
 /* DIA DA FINAL (último dia útil de cada mês) */
@@ -1070,8 +1072,8 @@ function fimFrases(){const LC=campeaoMes();if(LC)return [`🏆 ${esc(LC.campA.no
 function painelFinal(lista){const LC=lista&&campeaoMes();if(LC)return painelCampeao(LC);if(!ehFinal())return "";const T=disputa().slice(0,3);if(T.length<2)return "";
   const h0=diaT(isoBA()),L=T[0],f3=v=>v.toFixed(3).replace(".",",");
   return `<section class="pfin" aria-label="Disputa do título ao vivo"><div class="pf-h"><b><i></i>DISPUTA DO TÍTULO</b><span>ao vivo</span></div>
-  ${T.map((x,i)=>{const d=x.dias.find(z=>z.d>=h0);return `<div class="pf-r${i?"":" l"}"><span class="ps">${i+1}º</span>${escudo(x.id,x.nome)}<span class="nm"><b>${esc(x.nome)}</b><small>${d?`hoje: ${fmtMed(d.n)} em ${d.m} mesas`:"hoje: ainda não pontuou"}${i?`<br>passa com dia de ${fmtMed(precisaHoje(x,L,h0))}`:""}</small></span><span class="nt"><b>${f3(x.nota)}</b><small>${i?"−"+f3(L.nota-x.nota):"líder"}</small></span></div>`;}).join("")}
-  ${ligaMes(0).S.A.filter(x=>!x.q&&x.nd===LIGA_DIAS-1&&!x.dias.some(z=>z.d>=h0)).map(x=>`<div class="pf-o">👀 <b>${esc(x.nome)}</b> passa o líder se jogar ${LIGA_MD}+ mesas hoje e fechar o dia com ${fmtMed(Math.max(0,precisaHoje(x,L,h0)))}</div>`).join("")}
+  ${T.map((x,i)=>{const d=x.dias.find(z=>z.d>=h0);return `<div class="pf-r${i?"":" l"}"><span class="ps">${i+1}º</span>${escudo(x.id,x.nome)}<span class="nm"><b>${esc(x.nome)}</b><small>${d?`hoje: ${fmtMed(d.n)} em ${d.m} mesas`:"hoje: ainda não pontuou"}${!x.sfCumpre?`<br>⚠️ precisa jogar ${LIGA_MD} mesas hoje para valer`:""}${i?`<br>passa com dia de ${fmtMed(precisaHoje(x,L,h0))}`:""}</small></span><span class="nt"><b>${f3(x.nota)}</b><small>${i?"−"+f3(L.nota-x.nota):"líder"}</small></span></div>`;}).join("")}
+  ${ligaMes(0).S.A.filter(x=>!x.q&&x.nd===x.min-1&&!x.dias.some(z=>z.d>=h0)).map(x=>`<div class="pf-o">👀 <b>${esc(x.nome)}</b> passa o líder se jogar ${LIGA_MD}+ mesas hoje e fechar o dia com ${fmtMed(Math.max(0,precisaHoje(x,L,h0)))}</div>`).join("")}
   <div class="pf-f">🏆 Vencendo agora: <b>${esc(L.nome)}</b></div></section>`;}
 let fimModo="";
 function modoFinal(){const LC=campeaoMes(),on=!!LC||ehFinal(),md=LC?"camp"+LC.w.ini+LC.campA.id:on?"final"+isoBA():"";document.body.classList.toggle("final",on);
@@ -2421,7 +2423,7 @@ function porqueDados(ia,ib){
   const [c,d]=xa.pos<xb.pos?[xa,xb]:[xb,xa];const nc=nomeJog(c.id),nd=nomeJog(d.id);const G=L.Gd;const f=v=>v==null?"–":fmtMed(v);
   let motivo="",prov=false,crit="";
   if(c.serie!==d.serie){crit="série";motivo=`${nc} está na Série ${c.serie} e ${nd} na Série ${d.serie}. A Série A vem sempre antes, qualquer que seja a média.`;}
-  else if(c.q!==d.q){crit="mínimo de dias";motivo=`${nc} já tem os ${LIGA_DIAS} dias mínimos e ${nd} ainda não (${d.nd} de ${LIGA_DIAS}). Quem tem o mínimo fica à frente.`;}
+  else if(c.q!==d.q){crit="mínimo de dias";motivo=d.nd>=L.min?`${nd} não cumpriu a semana final: não jogou o último dia e fez só ${d.sf} de ${d.sfMin} dias. Quem cumpriu fica à frente.`:`${nc} já tem os ${L.min} dias mínimos e ${nd} ainda não (${d.nd} de ${L.min}). Quem tem o mínimo fica à frente.`;}
   else{const CR=[["média",x=>x.nota??-99,f],["vitórias no mês",x=>x.vitorias||0,String],["batidas especiais",x=>x.espN||0,String],["batidas simples",x=>x.secN||0,String],["menos infrações",x=>-(x.infTot||0),v=>String(-v)],["dias jogados",x=>x.nd||0,String]];
     const k=CR.findIndex(([,g])=>g(c)!==g(d));
     if(k===0){crit="média";motivo=`${nc} tem média maior: ${f(c.nota)} contra ${f(d.nota)} (diferença de ${f(c.nota-d.nota)}).`;}
@@ -2431,7 +2433,7 @@ function porqueDados(ia,ib){
   let passa="";
   if(c.serie===d.serie&&c.q===d.q&&c.nota!=null){const nt=notaPara(d,G,c.nota+0.005);const r=receita(nt,mediaMesasDia(d));
     passa=`Para ${nd} passar: se ${nc} não jogar, precisa de nota ${nt<=0?"qualquer":f(nt)} no próximo dia. ${r.ok?"Exemplo: "+r.txt+".":"Em 1 dia não dá: "+r.txt+"."}`;}
-  else if(c.q&&!d.q&&c.serie===d.serie)passa=`Para ${nd} passar: completar ${LIGA_DIAS} dias (faltam ${LIGA_DIAS-d.nd}) e ter média maior que ${f(c.nota)}.`;
+  else if(c.q&&!d.q&&c.serie===d.serie)passa=d.nd>=L.min?`${nd} não pode mais passar neste mês: não cumpriu a semana final.`:`Para ${nd} passar: completar ${L.min} dias (faltam ${L.min-d.nd}) e ter média maior que ${f(c.nota)}.`;
   // de onde vêm os pontos (por mesa no mês) — mostra o que mais pesa na diferença
   const parte=x=>{const m=x.mesas||0;const bp=x.bp||{};let esp=0,sim=0,pen=0;for(const[k,v]of Object.entries(bp)){if(BATIDAS[k]&&BATIDAS[k].adv)pen+=v;else if(SIMPLES.has(k))sim+=v;else esp+=v;}
     for(const[k,n]of Object.entries(x.inf||{}))pen+=(PONTOS_INF[k]||0)*n;const vit=(x.vitorias||0)*PONTO_VIT;
@@ -2459,13 +2461,13 @@ function porqueLiga(ia,ib){
   const tab=`<table class="tb" style="margin:6px 0"><thead><tr><th style="text-align:left">Pontos por mesa</th><th>${esc(nc.split(" ")[0])}</th><th>${esc(nd.split(" ")[0])}</th></tr></thead><tbody>${D.comps.map(x=>`<tr><td class="n" style="font-weight:600">${esc(x.lab)}</td><td style="${x.dif>0.005?"color:var(--gd);font-weight:800":""}">${f(x.c)}</td><td style="${x.dif<-0.005?"color:var(--tc);font-weight:800":""}">${f(x.d)}</td></tr>`).join("")}<tr><td class="n">Total (pts ÷ mesas no mês)</td><td><b>${f(D.pc.m?D.pc.tot/D.pc.m:0)}</b></td><td><b>${f(D.pd.m?D.pd.tot/D.pd.m:0)}</b></td></tr></tbody></table>`;
   return `<div class="card" style="padding:10px 12px;margin-bottom:10px;border-left:5px solid #2F5A6B">
     <div class="grp" style="color:#2F5A6B;margin-top:0">🇧🇷 POR QUE ${esc(nc.split(" ")[0].toUpperCase())} ESTÁ ACIMA NO BRASILEIRÃO</div>
-    <p style="margin:6px 0"><span data-patch="1">${esc(D.motivo)}</span>${D.prov?` <span class="muted">Nenhum dos dois tem ${LIGA_DIAS} dias ainda: a posição é provisória.</span>`:""}</p>
+    <p style="margin:6px 0"><span data-patch="1">${esc(D.motivo)}</span>${D.prov?` <span class="muted">Nenhum dos dois tem ${ligaMes(0).min} dias ainda: a posição é provisória.</span>`:""}</p>
     ${D.passa?`<p style="margin:6px 0">📈 <span data-patch="1">${esc(D.passa)}</span></p>`:""}
     <div class="grp" style="color:#2F5A6B">O QUE MAIS PESA</div><p style="margin:4px 0" data-patch="1">📅 ${esc(D.pesaDia)}</p>${D.pesa?`<p style="margin:4px 0" data-patch="1">🎯 ${esc(D.pesa)}</p>`:""}${tab}
     <p class="muted" style="font-size:12px;margin:0 0 6px">A média oficial é feita dia a dia (nota de cada dia) e soma o bônus do grupo; a tabela acima mostra de onde vêm os pontos.</p>
     <details><summary style="cursor:pointer;color:#2F5A6B;font-weight:700">Ver a conta dia a dia</summary>${conta(c)}${conta(d)}</details>
     <button class="btn sm" style="width:100%;margin-top:10px;background:#2F5A6B" data-act="imgComp">📷 Compartilhar em imagem (9:16)</button>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">Ordem oficial: série → mínimo de ${LIGA_DIAS} dias → média → vitórias → especiais → simples → menos infrações → dias. ${f(G)} é a nota média do grupo.</p></div>`;
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Ordem oficial: série → mínimo de ${ligaMes(0).min} dias → média → vitórias → especiais → simples → menos infrações → dias. ${f(G)} é a nota média do grupo.</p></div>`;
 }
 function wrapTxt(g,t,max){const out=[];let ln="";for(const w of String(t).split(/\s+/)){const tt=ln?ln+" "+w:w;if(g.measureText(tt).width>max&&ln){out.push(ln);ln=w;}else ln=tt;}if(ln)out.push(ln);return out;}
 async function imgComparativo(ia,ib){
@@ -2491,7 +2493,7 @@ async function imgComparativo(ia,ib){
   y+=352;
   // por quê
   titulo(`POR QUE ${nc.split(" ")[0].toUpperCase()} ESTÁ ACIMA`,PT);
-  g.font="600 28px 'Source Sans 3', sans-serif";const l1=wrapTxt(g,D.motivo+(D.prov?" Posição provisória: ninguém tem "+LIGA_DIAS+" dias ainda.":""),W-140);
+  g.font="600 28px 'Source Sans 3', sans-serif";const l1=wrapTxt(g,D.motivo+(D.prov?" Posição provisória: ninguém tem "+ligaMes(0).min+" dias ainda.":""),W-140);
   g.font="400 24px 'Source Sans 3', sans-serif";const l2=D.passa?wrapTxt(g,D.passa,W-140):[];
   const hb=24+l1.length*36+(l2.length?14+l2.length*31:0)+18;rr(g,44,y,W-88,hb,14);g.fillStyle=IV;g.fill();g.fillStyle=PT;g.fillRect(44,y,8,hb);
   let yy=y+44;g.fillStyle=TX;g.font="600 28px 'Source Sans 3', sans-serif";l1.forEach(t=>{g.fillText(t,74,yy);yy+=36;});
@@ -2729,7 +2731,22 @@ function selosMes(off){
   return out;
 }
 /* ===================== BRASILEIRÃO EM SÉRIES (a partir de dez/2026) ===================== */
-const LIGA_INI=bT(2026,11,1),LIGA_DIAS=5,LIGA_MD=2,LIGA_POND=2,LIGA_A=4,LIGA_B=4; // 08/12/2026: Série A com 4 (2 duplas), B com o restante; 2 sobem e 2 caem
+const LIGA_INI=bT(2026,11,1),LIGA_MD=2,LIGA_POND=2,LIGA_A=4,LIGA_B=4; // 08/12/2026: Série A com 4 (2 duplas), B com o restante; 2 sobem e 2 caem
+// Mínimo de dias para ter posição: 5 em dezembro/2026; 10 a partir de janeiro/2027 (decisão da Presidência, 30/12/2026).
+const LIGA_DIAS=10,minDias=ini=>ini<bT(2027,0,1)?5:LIGA_DIAS;
+/* SEMANA FINAL (a partir de janeiro/2027): para ninguém estacionar na média, é preciso jogar o último dia de jogo do mês OU SF_MIN dos últimos SF_DIAS dias úteis (decisão da Presidência).
+   Dia da semana final sem nenhum jogo não prejudica ninguém. Férias registradas na semana final dispensam a exigência. */
+const SF_DIAS=5,SF_MIN=3;
+function semanaFinal(ini){if(ini<bT(2027,0,1))return [];const k="sf"+ini;if(_lm.has(k))return _lm.get(k);const z=bD(ini),y=z.getUTCFullYear(),m=z.getUTCMonth();const out=[];
+  for(let d=new Date(Date.UTC(y,m+1,0)).getUTCDate();d>0&&out.length<SF_DIAS;d--){const t=bT(y,m,d);if(diaUtil(t))out.unshift(t);}_lm.set(k,out);return out;}
+function situacaoSF(id,dias,w){const S=semanaFinal(w.ini);if(!S.length)return {sf:0,sfMin:0,sfOk:true,sfCumpre:true};
+  const fech=mesEncerrado({ini:w.ini,fim:janelaFim(w.ini)}),t=Math.min(Date.now(),w.fim);const resta=d=>!fech&&d+864e5>t;const feitos=new Set(dias.map(z=>z.d));
+  const sf=S.filter(d=>feitos.has(d)).length;const CJ=S.filter(d=>resta(d)||cache.partidas.some(p=>p.criadoEm>=d&&p.criadoEm<Math.min(d+864e5,w.fim)&&(p.eventos||[]).length));
+  const sfMin=Math.min(SF_MIN,CJ.length),ult=CJ[CJ.length-1];const ferias=cache.ausencias.some(a=>a.jog===id&&a.ini&&diaT(a.ini)<=S[S.length-1]&&(!a.volta||diaT(a.volta)>S[0]));
+  const sfCumpre=ferias||sf>=sfMin||feitos.has(ult);
+  return {sf,sfMin,sfCumpre,sfOk:sfCumpre||(ult!=null&&resta(ult)),sfFerias:ferias};}
+const janelaFim=ini=>{const z=bD(ini);return Math.min(bT(z.getUTCFullYear(),z.getUTCMonth()+1,1),ENCERRAMENTO[ini]||Infinity);};
+const faltaTxt=x=>x.nd<x.min?`faltam ${x.min-x.nd} dia(s)`:"não cumpriu a semana final";
 const _lm=new Map();
 function ligaLimpa(){_lm.clear();}
 function diasDoMes(w){const out=[];let a=w.ini;while(a<w.fim){const z=bD(a);const b=bT(z.getUTCFullYear(),z.getUTCMonth(),z.getUTCDate()+1);out.push([a,Math.min(b,w.fim)]);a=b;}return out;}
@@ -2745,10 +2762,10 @@ function rankLiga(w){
   const Gd=notas.length?notas.reduce((s,v)=>s+v,0)/notas.length:0;
   const F=formaMes(w);
   const rows=stats(w.ini,w.fim,"liga").filter(x=>D[x.id]).map(x=>{const dias=D[x.id];const soma=dias.reduce((s,d)=>s+d.n,0);const nd=dias.length;
-    return {...x,dias,nd,soma,simples:soma/nd,nota:(soma+LIGA_POND*Gd)/(nd+LIGA_POND),Gd,q:nd>=LIGA_DIAS,bat:Object.values(x.b||{}).reduce((s,v)=>s+v,0),forma:(F[x.id]||[]).slice(-5)};});
-  const r={Gd,rows,byId:Object.fromEntries(rows.map(x=>[x.id,x]))};_lm.set(k,r);return r;
+    return {...x,dias,nd,soma,simples:soma/nd,nota:(soma+LIGA_POND*Gd)/(nd+LIGA_POND),Gd,...(()=>{const f=situacaoSF(x.id,dias,w);return {...f,q:nd>=minDias(w.ini)&&f.sfOk};})(),min:minDias(w.ini),bat:Object.values(x.b||{}).reduce((s,v)=>s+v,0),forma:(F[x.id]||[]).slice(-5)};});
+  const r={Gd,min:minDias(w.ini),rows,byId:Object.fromEntries(rows.map(x=>[x.id,x]))};_lm.set(k,r);return r;
 }
-function vazioL(id,Gd){return {id,nome:nomeJog(id),dias:[],nd:0,soma:0,simples:0,nota:null,Gd,q:false,mesas:0,vitorias:0,derrotas:0,bat:0,forma:[],b:{},bp:{},inf:{},espN:0,secN:0,infTot:0,pts:0};}
+function vazioL(id,Gd,min){return {min,id,nome:nomeJog(id),dias:[],nd:0,soma:0,simples:0,nota:null,Gd,q:false,mesas:0,vitorias:0,derrotas:0,bat:0,forma:[],b:{},bp:{},inf:{},espN:0,secN:0,infTot:0,pts:0};}
 function compLiga(off){
   const w=janelaMes(off);if(w.ini<LIGA_INI)return null;const k="c"+w.ini;if(_lm.has(k))return _lm.get(k);
   let comp;
@@ -2758,7 +2775,7 @@ function compLiga(off){
     const LP=cache.ausencias.length?ligaMes(off-1):null;const Z=LP?LP.ferias:[];const wP=janelaMes(off-1);
     const guardaA=Z.filter(f=>f.serie==="A"&&!voltaDepois(f.a,wP)).map(f=>f.id); // voltou no mês: segue na A
     const zIds=new Set(Z.map(f=>f.id));const vagas=LIGA_A-guardaA.length;
-    const srt=ids=>ids.map(id=>r.byId[id]||vazioL(id,r.Gd)).sort(ordL).map(x=>x.id);
+    const srt=ids=>ids.map(id=>r.byId[id]||vazioL(id,r.Gd,r.min)).sort(ordL).map(x=>x.id);
     const conhecidos=new Set([...prev.A,...prev.B]);
     const A=srt(prev.A.filter(id=>!zIds.has(id))),B=srt([...prev.B,...r.rows.map(x=>x.id).filter(id=>!conhecidos.has(id))].filter(id=>!zIds.has(id)));
     const Aq=A.filter(q),Bq=B.filter(q);const abertura=janelaMes(off-1).ini===LIGA_INI;
@@ -2771,7 +2788,7 @@ function compLiga(off){
   _lm.set(k,comp);return comp;
 }
 const ZL={camp:["#C9A227","🏆 Campeão do Brasileirão"],fica:["#1F6F54","permanece na Série A"],cai:["#A84B2A","🔻 cai para a Série B"],caiMin:["#A84B2A","🔻 abaixo do mínimo · cai para a B"],
-  campB:["#C9A227","🥈 Campeão da Série B · sobe"],sobe:["#1F6F54","🔺 sobe para a Série A"],ficaB:["#CDBF9F","permanece na Série B"],ficaBmin:["#CDBF9F","abaixo do mínimo · fica na B"]};
+  campB:["#C9A227","🥈 Campeão da Série B · sobe"],sobe:["#1F6F54","🔺 sobe para a Série A"],ficaB:["#CDBF9F","permanece na Série B"],ficaBmin:["#CDBF9F","abaixo do mínimo · fica na B"],aguarda:["#CDBF9F","⏳ ainda sem o mínimo de dias"]};
 /* FÉRIAS (regra do Presidente, 24/12/2026). O Presidente registra saída e volta.
    No mês das férias: quem já tem o mínimo de dias conta normal; quem não tem sai da tabela e não sobe nem desce (os outros andam no lugar dele).
    Volta no mesmo mês: segue na série dele. Volta só no mês seguinte: começa na Série B e precisa subir de novo. */
@@ -2784,18 +2801,19 @@ function ligaMes(off){
   const conhecidos=new Set([...comp.A,...comp.B,...comp.C]);const novos=r.rows.filter(x=>!conhecidos.has(x.id)).map(x=>x.id);
   const jogou=new Set(stats(w.ini,w.fim,"peca").filter(x=>x.mesas>0).map(x=>x.id));
   // Participam da série, mas ficam ocultos na tabela enquanto não jogarem mesa no mês (08/12/2026)
-  const mk=ids=>ids.map(id=>({...(r.byId[id]||vazioL(id,r.Gd))})).filter(x=>jogou.has(x.id)||(x.nd||0)>0).sort(ordL);
+  const mk=ids=>ids.map(id=>({...(r.byId[id]||vazioL(id,r.Gd,r.min))})).filter(x=>jogou.has(x.id)||(x.nd||0)>0).sort(ordL);
   const abertura=w.ini===LIGA_INI;
   const S={A:mk(abertura?[...comp.A,...novos]:comp.A),B:mk(abertura?comp.B:[...comp.B,...novos]),C:[]};let pos=0;
   const ferias=[];for(const s of ["A","B"]){const sid=s==="A"?(abertura?[...comp.A,...novos]:comp.A):(abertura?comp.B:[...comp.B,...novos]);
     for(const id of sid){const a=feriasNoMes(id,w);if(!a)continue;const x=r.byId[id];if(x&&x.q)continue;ferias.push({id,nome:nomeJog(id),serie:s,a});}
     S[s]=S[s].filter(x=>!ferias.some(f=>f.id===x.id));}
   for(const s of ["A","B"]){let qi=0;for(const x of S[s]){x.serie=s;x.pos=++pos;
-    if(s==="A")x.zona=!x.q?"caiMin":qi===0?"camp":qi<(abertura?LIGA_A:2)?"fica":"cai";
-    else x.zona=!x.q?"ficaBmin":qi===0?"campB":qi===1?"sobe":"ficaB";
+    const pode=!x.q&&!fechado&&x.sfOk!==false&&(x.nd||0)+diasUteisRest(w)>=r.min;
+    if(s==="A")x.zona=!x.q?(pode?"aguarda":"caiMin"):qi===0?"camp":qi<(abertura?LIGA_A:2)?"fica":"cai";
+    else x.zona=!x.q?(pode?"aguarda":"ficaBmin"):qi===0?"campB":qi===1?"sobe":"ficaB";
     if(x.q)qi++;}}
   const campA=fechado&&S.A[0]&&S.A[0].q?S.A[0]:null,campB=fechado&&S.B[0]&&S.B[0].q?S.B[0]:null;
-  const out={w,off,S,Gd:r.Gd,fechado,campA,campB,abertura,ferias,todos:[...S.A,...S.B]};_lm.set(k,out);return out;
+  const out={w,off,S,min:r.min,Gd:r.Gd,fechado,campA,campB,abertura,ferias,todos:[...S.A,...S.B]};_lm.set(k,out);return out;
 }
 const ligaAtiva=off=>janelaMes(off).ini>=LIGA_INI;
 /* Campeões desde o modelo atual (nov/2026) */
@@ -2854,7 +2872,7 @@ function diasUteisRest(w){let n=0;const z=bD(Math.max(Date.now(),w.ini));let a=b
 function posOntem(L){const k="po"+L.w.ini;if(_lm.has(k))return _lm.get(k);const h0=hoje0();const out={};
   if(h0<=L.w.ini||h0>=L.w.fim){_lm.set(k,out);return out;}
   const r=rankLiga({ini:L.w.ini,fim:h0});if(!r.rows.length){_lm.set(k,out);return out;}let pos=0;
-  for(const s of ["A","B"]){const ord=L.S[s].map(x=>r.byId[x.id]||vazioL(x.id,r.Gd)).sort(ordL);for(const y of ord)out[y.id]=++pos;}
+  for(const s of ["A","B"]){const ord=L.S[s].map(x=>r.byId[x.id]||vazioL(x.id,r.Gd,r.min)).sort(ordL);for(const y of ord)out[y.id]=++pos;}
   _lm.set(k,out);return out;}
 const jogouHoje=x=>(x.dias||[]).some(d=>d.d===hoje0());
 // linha de corte: depois de qual posição (índice entre os qualificados)
@@ -2872,15 +2890,19 @@ function tabelaSerie(L,s){const lista=L.S[s];const cfg=L.abertura&&s==="A"?{nome
     h+=`<button class="lg2${selC?" lg-sel":""}" style="box-shadow:inset 4px 0 ${zc}" data-liga="${x.id}" aria-label="${esc(x.nome)}, ${x.pos}º, ${z[1]}, média ${x.nota==null?"sem nota":fmtMed(x.nota)}. Ver a conta"><span class="ps">${x.zona==="camp"&&L.fechado?"🏆":x.pos}${mvh}</span>${escudo(x.id,x.nome)}<span class="nm"><b>${esc(x.nome)}</b>${!L.fechado&&jogouHoje(x)?'<i class="hj" title="Jogou hoje: o dia já vale" aria-label="jogou hoje"></i>':""}</span><span class="md">${x.nota==null?"–":fmtMed(x.nota)}</span><span>${x.mesas||0}</span><span>${x.vitorias||0}</span><span>${x.derrotas||0}</span><span>${x.secN||0}</span><span>${x.espN||0}</span><span class="${x.infTot?"inf":""}">${x.infTot||0}</span><span class="${x.q?"":"low"}">${x.nd}</span></button>`;
     if(x.q&&qi===ct.i&&lista.indexOf(x)<lista.length-1)h+=`<div class="lg-cut"><span>${ct.t}</span><i></i><span>${ct.b}</span></div>`;}
   return h+`</div></section>`;}
+function avisoSemanaFinal(L){const S=semanaFinal(L.w.ini);if(!S.length||L.fechado||Date.now()<S[0]-3*864e5)return "";
+  const dd=S.map(t=>String(bD(t).getUTCDate()).padStart(2,"0")).join(", ");const J=L.todos.filter(x=>x.nd>0);
+  return `<div class="sfin"><b>🏁 SEMANA FINAL</b> · dias ${dd}<div>Para valer a posição: jogue <b>o último dia (${dd.slice(-2)})</b> ou <b>${SF_MIN} desses ${S.length} dias</b>.</div><div class="sf-l">${J.map(x=>`<span class="${x.sfCumpre?"ok":x.sfOk?"":"no"}">${esc(x.nome)} ${x.sfFerias?"🏖️":x.sfCumpre?"✔":`<b>${x.sf}/${x.sfMin}</b>`}</span>`).join("")}</div></div>`;}
 function vLiga(L){
   const acoes=`<div class="acoes"><button class="btn sm" data-act="imgMensal">📸 Imagem</button><button class="btn sm" data-act="imgFinal" style="background:var(--go);color:#2a1e05">🏁 Fechamento</button><button class="btn ghost sm" data-act="txtMes" data-off="${mesOff}">📋 Texto</button></div>`;
   let h="";
   if(L.off===0)h+=ligaCmp?`<div class="howto" style="background:#2F5A6B;color:#F8F1E4;display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="grow">⚔️ Toque em <b>2 jogadores</b> da tabela para comparar (${ligaCmp.length}/2)${ligaCmp.length?": <b>"+esc(nomeJog(ligaCmp[0]))+"</b>":""}</span><button class="btn ghost sm" style="background:#F8F1E4" data-act="ligaCmp">Cancelar</button></div>`
     :`<button class="btn sm" style="width:100%;margin-bottom:8px;background:#2F5A6B" data-act="ligaCmp">⚔️ Comparar jogadores da tabela</button>`;
+  h+=avisoSemanaFinal(L);
   h+=tabelaSerie(L,"A")+(L.S.B.length?tabelaSerie(L,"B"):"");
   if(L.ferias&&L.ferias.length)h+=`<div class="ferias"><b>🏖️ De férias neste mês</b> · fora da tabela, não sobe nem desce${L.ferias.map(f=>`<div>${esc(f.nome)} <span class="muted">· Série ${f.serie} · saiu ${fmtDia(f.a.ini)}${f.a.volta?", volta "+fmtDia(f.a.volta):", volta a definir"}${voltaDepois(f.a,L.w)?" · se voltar só no mês seguinte, recomeça na Série B":""}</span></div>`).join("")}</div>`;
   h+=`<p class="lg-leg"><span class="nw"><i style="background:#2FA36B;border-radius:50%"></i>jogou hoje</span> <span class="nw">▲▼ desde ontem</span> ${(L.abertura?["camp","fica","cai"]:["camp","fica","cai","campB","sobe","ficaB"]).map(k=>`<span class="nw"><i style="background:${ZL[k][0]}"></i>${ZL[k][1].replace(/^[^A-Za-zÀ-ú]+/,"")}</span>`).join(" ")} <span class="nw"><i style="background:#D9B8A8"></i>abaixo do mínimo</span><br><b>MÉD</b> média · <b>M</b> mesas · <b>V/D</b> vitórias/derrotas · <b>BS/BE</b> batidas secas/especiais · <b>INF</b> infrações · 👆 toque no nome para ver a conta</p>`;
-  h+=`<details class="como"><summary>ℹ️ Como funciona o Brasileirão</summary><div>🇧🇷 <b>Brasileirão em séries.</b> Cada <b>dia</b> que você joga vira uma <b>nota</b> (pontos do dia ÷ mesas do dia). Sua <b>média acumulada</b> junta essas notas e é atualizada a cada mesa; no último dia do mês, a média final define as posições. Precisa de <b>${LIGA_DIAS} dias</b> para ter posição.${L.abertura?` Em dezembro todos começam na <b>Série A</b>: do 5º em diante (e quem não completar ${LIGA_DIAS} dias) começa janeiro na <b>Série B</b>.`:""}<br><br><b>Conta da média:</b> (soma das notas diárias + ${LIGA_POND} × ${fmtMed(L.Gd)}) ÷ (dias + ${LIGA_POND}). ${fmtMed(L.Gd)} é a nota média de todo mundo no mês.</div></details>`;
+  h+=`<details class="como"><summary>ℹ️ Como funciona o Brasileirão</summary><div>🇧🇷 <b>Brasileirão em séries.</b> Cada <b>dia</b> que você joga vira uma <b>nota</b> (pontos do dia ÷ mesas do dia). Sua <b>média acumulada</b> junta essas notas e é atualizada a cada mesa; no último dia do mês, a média final define as posições. Precisa de <b>${L.min} dias</b> para ter posição${semanaFinal(L.w.ini).length?` e jogar <b>o último dia</b> do campeonato <b>ou ${SF_MIN} dias</b> na semana final`:""}.${L.abertura?` Em dezembro todos começam na <b>Série A</b>: do 5º em diante (e quem não completar ${L.min} dias) começa janeiro na <b>Série B</b>.`:""}<br><br><b>Conta da média:</b> (soma das notas diárias + ${LIGA_POND} × ${fmtMed(L.Gd)}) ÷ (dias + ${LIGA_POND}). ${fmtMed(L.Gd)} é a nota média de todo mundo no mês.</div></details>`;
   return h+acoes;}
 /* Conta do jogador (transparência total) */
 
@@ -2906,7 +2928,8 @@ function objetivoLiga(L,x){
 }
 function blocoCenarios(L,x){
   if(L.fechado)return "";
-  if(!x.q){const f=LIGA_DIAS-x.nd;return `<div class="ex"><div class="ex-t">🎯 O QUE VOCÊ PRECISA</div><div class="cen">Primeiro passo: <b>completar ${LIGA_DIAS} dias</b> no mês. Faltam <b>${f} dia${f===1?"":"s"}</b> com pelo menos ${LIGA_MD} mesas cada. Até lá, você fica abaixo de quem já completou.</div></div>`;}
+  if(!x.q&&x.nd>=x.min)return `<div class="ex"><div class="ex-t">🏁 SEMANA FINAL</div><div class="cen">Você não jogou o último dia e fez só <b>${x.sf} de ${x.sfMin} dias</b> na semana final. Neste mês, fica abaixo de quem cumpriu.</div></div>`;
+  if(!x.q){const f=L.min-x.nd;return `<div class="ex"><div class="ex-t">🎯 O QUE VOCÊ PRECISA</div><div class="cen">Primeiro passo: <b>completar ${L.min} dias</b> no mês. Faltam <b>${f} dia${f===1?"":"s"}</b> com pelo menos ${LIGA_MD} mesas cada. Até lá, você fica abaixo de quem já completou.</div></div>`;}
   const o=objetivoLiga(L,x);if(!o)return "";const G=L.Gd;const m=mediaMesasDia(x);
   let h=`<div class="ex"><div class="ex-t">🎯 PARA ${o.rot.toUpperCase()}</div>`;
   if(o.tipo==="pass"){const a=o.alvo;const n1=notaPara(x,G,a.nota)+0.005;const r1=receita(n1,m);
@@ -2928,7 +2951,7 @@ function shLiga(){
   const ln=(l,v,cls="")=>`<div class="ex-l ${cls}"><span>${l}</span><b>${v>0?"+":""}${v}</b></div>`;
   let h=`${cabJog(x.id,x.nome,`🇧🇷 Brasileirão · ${L.w.nome} · ${SERIE[x.serie].nome} · ${x.pos}º lugar`)}
   <div class="ex" style="border-left:5px solid ${z[0]}"><div class="ex-t">${L.fechado?"RESULTADO DO MÊS":"SE O MÊS ACABASSE HOJE"}</div><div style="font-size:15px"><b>${z[1]}</b></div>
-  <div class="muted" style="font-size:13px;margin-top:4px">Dias jogados: <b>${x.nd}</b> de ${LIGA_DIAS} necessários${x.q?" ✔":` · faltam <b>${LIGA_DIAS-x.nd}</b> dia(s)`}.</div></div>
+  <div class="muted" style="font-size:13px;margin-top:4px">Dias jogados: <b>${x.nd}</b> de ${x.min} necessários${x.nd>=x.min?" ✔":` · faltam <b>${x.min-x.nd}</b> dia(s)`}.${x.sfMin?` Semana final: <b>${x.sf}</b> de ${x.sfMin}${x.sfFerias?" (férias: dispensado)":x.sfCumpre?" ✔":" (ou o último dia)"}.`:""}</div></div>
   ${blocoCenarios(L,x)}
   <div class="ex"><div class="ex-t">1. A NOTA DE CADA DIA</div><table class="tb ex-c"><thead><tr><th>Dia</th><th>Mesas</th><th>Pontos</th><th>Nota do dia</th></tr></thead><tbody>
   ${x.dias.map(dd=>`<tr><td class="n">${fd(dd.d)}</td><td>${dd.m}</td><td>${dd.pts}</td><td><b>${dd.pts} ÷ ${dd.m} = ${fmtMed(dd.n)}</b></td></tr>`).join("")||`<tr><td colspan="4">Nenhum dia ainda.</td></tr>`}</tbody></table>
@@ -2946,7 +2969,7 @@ function shLiga(){
   const S=L.S[x.serie];const i=S.findIndex(y=>y.id===x.id);const viz=[S[i-1],x,S[i+1]].filter(Boolean);
   if(viz.length>1){h+=`<div class="ex-t" style="margin-top:12px">COMPARAÇÃO NA ${SERIE[x.serie].nome}</div><table class="tb ex-c"><thead><tr><th></th>${viz.map(c=>`<th class="${c.id===x.id?"me":""}">${c.pos}º ${esc(c.nome.split(" ")[0])}</th>`).join("")}</tr></thead><tbody>
     ${[["Dias",c=>c.nd],["Mesas",c=>c.mesas],["Vitórias",c=>c.vitorias],["Derrotas",c=>c.derrotas||0],["Batidas",c=>c.bat],["Pontos",c=>c.pts],["<b>Média</b>",c=>`<b>${c.nota==null?"–":fmtMed(c.nota)}</b>`]].map(([l,f])=>`<tr><td class="n">${l}</td>${viz.map(c=>`<td class="${c.id===x.id?"me":""}">${f(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>
-    <p class="muted" style="font-size:12.5px">Ordem: primeiro quem tem ${LIGA_DIAS}+ dias; depois maior média. Empate: mais vitórias → mais especiais → mais simples → menos infrações → mais dias.</p>`;}
+    <p class="muted" style="font-size:12.5px">Ordem: primeiro quem tem ${x.min}+ dias; depois maior média. Empate: mais vitórias → mais especiais → mais simples → menos infrações → mais dias.</p>`;}
   h+=`<details class="ex" style="margin-top:12px"><summary class="ex-t" style="cursor:pointer;margin:0">📜 REGULAMENTO COMPLETO</summary><div class="rules" style="font-size:13.5px;margin-top:6px">${regLiga()}</div></details>
   <div class="row" style="margin-top:12px"><button class="btn ghost grow" data-act="fecharSheet">Fechar</button><button class="btn grow" data-ficha="${x.id}">Ficha completa</button></div>`;
   return h;
@@ -2959,15 +2982,16 @@ function quadroCampeoes(){const T=titulosTodos();
 /* Regulamento — linguagem simples */
 function regLiga(){return `
 <p><b>Art. 1. O que é.</b> Todo mês tem um campeonato: o <b>Brasileirão</b>. Ele começa no dia 1º e termina no último dia do mês. No mês seguinte, começa outro, do zero.</p>
-<p><b>Art. 2. As séries.</b> Os jogadores ficam em dois grupos:<br>• <b>Série A</b> — os 5 melhores. Quem ganha a Série A é o <b>Campeão do Brasileirão</b> 🏆.<br>• <b>Série B</b> — todos os demais. Quem ganha a Série B é o <b>Campeão da Série B</b> 🥈.<br><i>Todo mundo continua jogando com todo mundo, em qualquer dupla.</i> A série só diz em qual tabela o seu nome aparece.</p>
+<p><b>Art. 2. As séries.</b> Os jogadores ficam em dois grupos:<br>• <b>Série A</b> — os 4 melhores. Quem ganha a Série A é o <b>Campeão do Brasileirão</b> 🏆.<br>• <b>Série B</b> — todos os demais. Quem ganha a Série B é o <b>Campeão da Série B</b> 🥈.<br><i>Todo mundo continua jogando com todo mundo, em qualquer dupla.</i> A série só diz em qual tabela o seu nome aparece.</p>
 <p><b>Art. 3. Os pontos de cada mesa</b> (iguais aos de sempre):<br>• Ganhou a mesa: <b>+3</b> para os dois da dupla.<br>• Batida simples (seca, forçado, folgando) que <b>não</b> fecha a mesa: <b>+1</b> para quem bateu. Se fechou a mesa, vale só a vitória.<br>• Batida especial (lasquinez, buchada, fechou com menor ponto): <b>+3</b>. Lasquinez preso e buchada dobrada: <b>+4</b>.<br>• Fechou–chorou: <b>−2</b>.<br>• Infrações: fraude −5; passar, gato e fingir −3; colagem, esqueceu e sinais −2; sorteio e indução ao erro −1.<br>• Sem fila: cada peça conta como uma mesa.</p>
 <p><b>Art. 4. A nota do dia.</b> Em cada dia que você joga, o site faz uma conta: <b>seus pontos do dia ÷ suas mesas do dia</b>. Isso é a sua <b>nota do dia</b>.<br><i>Exemplo:</i> hoje você jogou 4 mesas e fez 10 pontos → nota do dia = 10 ÷ 4 = <b>2,50</b>.<br>O dia só conta se você jogar pelo menos <b>${LIGA_MD} mesas com peça</b> nele. Dia com 1 mesa só não entra na conta: nem ajuda, nem atrapalha. <b>Infração lançada como avulso</b> desconta nos pontos do dia em que foi lançada (decisão de 03/12/2026). <b>Tanto faz o turno</b> (almoço ou depois das 16h): o dia vale igual, com 2 ou com 10 mesas.</p>
 <p><b>Art. 5. A média acumulada</b> (atualizada a cada mesa lançada; no último dia do mês vira a <b>média final</b>, que define campeão, quem sobe e quem cai), em 4 passos:<br><b>1)</b> Cada dia vira uma nota: pontos do dia ÷ mesas do dia.<br><b>2)</b> Some as notas de todos os dias que você jogou.<br><b>3)</b> Some mais ${LIGA_POND} dias “de bônus”, cada um com a nota média do grupo no mês.<br><b>4)</b> Divida pelo total de dias (dias jogados + ${LIGA_POND}). O resultado é a sua média acumulada.<br><i>Exemplo:</i> 5 dias com notas 3,00 · 2,50 · 2,00 · 3,50 · 2,00 → soma <b>13,00</b>. Média do grupo 2,20 → 13,00 + 2,20 + 2,20 = <b>17,40</b>. Total de dias 5 + 2 = 7 → 17,40 ÷ 7 = <b>2,49</b>.<br><i>Por que os dias de bônus?</i> Para ninguém ficar em 1º com poucos dias de sorte. Eles puxam todos um pouco para o meio; quem joga mais dias quase não sente.</p>
-<p><b>Art. 6. Mínimo para ter posição.</b> Precisa jogar pelo menos <b>${LIGA_DIAS} dias no mês</b>. Quem não chegar aparece com “faltam X dias” e fica abaixo de quem chegou.</p>
-<p><b>Art. 7. Ordem da tabela.</b> Dentro de cada série: primeiro quem completou ${LIGA_DIAS} dias; depois, a <b>maior média</b>. Empate: mais vitórias → mais batidas especiais → mais batidas simples → menos infrações → mais dias jogados.</p>
-<p><b>Art. 8. Fim do mês — Série A.</b> 1º lugar: <b>Campeão do Brasileirão</b> 🏆. A Série A tem <b>4 jogadores</b> (2 duplas). 2º: continua na A. 3º e 4º: <b>caem</b> para a B. Quem estiver na A e não completar ${LIGA_DIAS} dias também cai para a B.</p>
-<p><b>Art. 9. Fim do mês — Série B.</b> 1º da B: <b>Campeão da Série B</b> 🥈 e <b>sobe</b>. 2º da B: também sobe. Os demais continuam na B. Quem estiver na B e não completar ${LIGA_DIAS} dias continua na B e não sobe. Se menos de 2 da B completarem os dias, cai menos gente da A (o 3º fica antes do 4º). Jogador novo ou que joga raramente entra pelo fim da B e só aparece na tabela quando jogar mesa no mês. (Formato 4 + 4 de 08/12/2026.)</p>
-<p><b>Art. 10. Temporada de abertura (dezembro/2026).</b> Em dezembro, <b>todos começam na Série A</b>, numa tabela única. No fim do mês: o 1º é o <b>Campeão do Brasileirão</b>; do 1º ao 4º começam janeiro na <b>Série A</b>; do 5º em diante, e quem não completar ${LIGA_DIAS} dias, começam janeiro na <b>Série B</b>. A partir de janeiro/2027 valem os Arts. 8 e 9.</p>
+<p><b>Art. 6. Mínimo para ter posição.</b> Precisa jogar pelo menos <b>${LIGA_DIAS} dias no mês</b> (regra a partir de janeiro/2027; em dezembro/2026 foram 5). O dia conta com ${LIGA_MD} mesas ou mais. Quem avisar férias antes de sair segue a regra de férias. Quem não chegar aparece com “faltam X dias” e fica abaixo de quem chegou.</p>
+<p><b>Art. 6-A. Semana final (a partir de janeiro/2027).</b> Para ninguém parar de jogar e proteger a média, é preciso jogar <b>o último dia de jogo do mês</b> ou <b>pelo menos ${SF_MIN} dias na semana final</b> (os últimos ${SF_DIAS} dias úteis), com ${LIGA_MD} mesas ou mais em cada dia. Quem não cumprir fica abaixo de quem cumpriu: não pode ser campeão nem subir e, se estiver na Série A, cai para a B. Se não houver jogo no último dia útil, vale o último dia que teve jogo. Férias avisadas antes dispensam a exigência.</p>
+<p><b>Art. 7. Ordem da tabela.</b> Dentro de cada série: primeiro quem cumpriu os Arts. 6 e 6-A; depois, a <b>maior média</b>. Empate: mais vitórias → mais batidas especiais → mais batidas simples → menos infrações → mais dias jogados.</p>
+<p><b>Art. 8. Fim do mês — Série A.</b> 1º lugar: <b>Campeão do Brasileirão</b> 🏆. A Série A tem <b>4 jogadores</b> (2 duplas). 2º: continua na A. 3º e 4º: <b>caem</b> para a B. Quem estiver na A e não cumprir os Arts. 6 e 6-A também cai para a B.</p>
+<p><b>Art. 9. Fim do mês — Série B.</b> 1º da B: <b>Campeão da Série B</b> 🥈 e <b>sobe</b>. 2º da B: também sobe. Os demais continuam na B. Quem estiver na B e não cumprir os Arts. 6 e 6-A continua na B e não sobe. Se menos de 2 da B completarem os dias, cai menos gente da A (o 3º fica antes do 4º). Jogador novo ou que joga raramente entra pelo fim da B e só aparece na tabela quando jogar mesa no mês. (Formato 4 + 4 de 08/12/2026.)</p>
+<p><b>Art. 10. Temporada de abertura (dezembro/2026).</b> Em dezembro, <b>todos começam na Série A</b>, numa tabela única. No fim do mês: o 1º é o <b>Campeão do Brasileirão</b>; do 1º ao 4º começam janeiro na <b>Série A</b>; do 5º em diante, e quem não completar 5 dias, começam janeiro na <b>Série B</b>. A partir de janeiro/2027 valem os Arts. 8 e 9.</p>
 <p><b>Art. 11. Campeões e selo no nome.</b> Os campeões ficam no <b>Quadro de Campeões</b>. Cada título vira uma <b>estrela acima do nome</b>, em todo o site: <b style="color:#C9A227">★ dourada</b> = Campeão do Brasileirão (Série A); <b style="color:#2E6FB0">★ azul</b> = Campeão da Série B; <b style="color:#B8322A">★ vermelha</b> = títulos de novembro/2026 (Brasileirão e Libertadores, modelo extinto). O <b>atual campeão</b> do Brasileirão usa ainda o patch <b>BR · mês·ano</b> ao lado do nome, até sair o próximo campeão.</p>
 <p><b>Art. 12. Artilharia do mês</b> (só honraria, não muda a tabela): Artilheiro (mais batidas), Matador (batida que fechou a mesa), Garçom (parceiro bateu e a dupla venceu), Rei da Buchada, Lasquinez, Rei da Seca, Estrategista (fechou com menor ponto) e Especialista (mais especiais).</p>
 <p><b>Art. 13. Selos do mês</b> continuam: Mão Limpa, Maior Sequência, Rendimento de Ouro, Carrasco, Freguesia e Gato do Mês.</p>
@@ -2977,10 +3001,10 @@ function regLiga(){return `
 function textoLiga(off){
   const L=ligaMes(off);const s0=`*DOMINÓ SEOSP · BRASILEIRÃO*\n*${L.w.nome}*${L.fechado?" · encerrado":" · parcial"}\n`;let s=s0;
   if(L.fechado)s+=`\n🏆 *Campeão do Brasileirão:* ${L.campA?L.campA.nome:"—"}\n🥈 *Campeão da Série B:* ${L.campB?L.campB.nome:"—"}\n`;
-  for(const k of ["A","B"]){const S=L.S[k];if(!S.length)continue;s+=`\n*${k==="A"&&L.abertura?"SÉRIE A · TEMPORADA DE ABERTURA":SERIE[k].nome}*\n`+S.map(x=>`${x.pos}. ${x.nome}: *${x.nota==null?"–":fmtMed(x.nota)}* (${x.nd} dias · ${x.mesas} mesas · V ${x.vitorias} D ${x.derrotas||0})${x.q?"":` · faltam ${LIGA_DIAS-x.nd} dia(s)`} — ${ZL[x.zona][1]}`).join("\n")+"\n";}
+  for(const k of ["A","B"]){const S=L.S[k];if(!S.length)continue;s+=`\n*${k==="A"&&L.abertura?"SÉRIE A · TEMPORADA DE ABERTURA":SERIE[k].nome}*\n`+S.map(x=>`${x.pos}. ${x.nome}: *${x.nota==null?"–":fmtMed(x.nota)}* (${x.nd} dias · ${x.mesas} mesas · V ${x.vitorias} D ${x.derrotas||0})${x.q?"":` · ${faltaTxt(x)}`} — ${ZL[x.zona][1]}`).join("\n")+"\n";}
   const A=artilharia(off).filter(c=>c.top.length);if(A.length)s+=`\n*ARTILHARIA*\n${A.map(c=>`${c.ic} ${c.nome}: ${c.top.map(x=>x.nome).join(", ")} (${c.top[0].v})`).join("\n")}\n`;
   const SL=selosMes(off);if(SL.length)s+=`\n*SELOS DO MÊS*\n${SL.map(x=>`${x.ic} ${x.nome}: ${listaNomes(x.quem.map(q=>q.nome))}`).join("\n")}\n`;
-  s+=`\nNota do dia = pontos ÷ mesas do dia. Média = (soma das notas + ${LIGA_POND} × média do grupo) ÷ (dias + ${LIGA_POND}). Mínimo ${LIGA_DIAS} dias.\n${location.origin+location.pathname}#mes`;return s;}
+  s+=`\nNota do dia = pontos ÷ mesas do dia. Média = (soma das notas + ${LIGA_POND} × média do grupo) ÷ (dias + ${LIGA_POND}). Mínimo ${L.min} dias${semanaFinal(L.w.ini).length?` e jogar o último dia ou ${SF_MIN} na semana final`:""}.\n${location.origin+location.pathname}#mes`;return s;}
 async function imgLiga(final){await carregaEscudos();
   const L=ligaMes(mesOff);const GR="#0E3B2E",GO="#C9A227",GL="#E0C25A",IV="#F8F1E4",CR="#F2E8D8",TX="#15291F",MU="#5F5646";
   const W=1080,RH=96;const SER=["A","B"].filter(k=>L.S[k].length);const A=artilharia(mesOff).filter(c=>c.top.length);const SL=selosMes(mesOff);
@@ -3003,7 +3027,7 @@ async function imgLiga(final){await carregaEscudos();
     for(const x of L.S[k]){const z=ZL[x.zona];g.fillStyle=x.zona==="camp"||x.zona==="campB"?"#F4E6BC":IV;rr(g,50,y,W-100,RH-10,14);g.fill();g.fillStyle=z[0];g.fillRect(50,y+6,8,RH-22);
       g.fillStyle=GR;g.font="800 30px Montserrat, sans-serif";g.textAlign="center";g.fillText(String(x.pos),104,y+54);g.textAlign="left";
       drawEsc(g,x.id,184,y+(RH-10)/2,RH-30);g.fillStyle=TX;g.font="700 32px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,x.nome,470),230,y+40);
-      g.fillStyle=MU;g.font="400 21px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,`${x.nd} dias${x.q?"":" (faltam "+(LIGA_DIAS-x.nd)+")"} · ${x.mesas} mesas · V ${x.vitorias} D ${x.derrotas||0} · ${x.bat} bat. · ${z[1].replace(/^[^A-Za-zÀ-ú]+/,"")}`,620),230,y+72);
+      g.fillStyle=MU;g.font="400 21px 'Source Sans 3', sans-serif";g.fillText(txtFit(g,`${x.nd} dias${x.q?"":" ("+faltaTxt(x)+")"} · ${x.mesas} mesas · V ${x.vitorias} D ${x.derrotas||0} · ${x.bat} bat. · ${z[1].replace(/^[^A-Za-zÀ-ú]+/,"")}`,620),230,y+72);
       g.textAlign="right";g.fillStyle=GR;g.font="800 44px Montserrat, sans-serif";g.fillText(x.nota==null?"–":fmtMed(x.nota),W-80,y+56);g.textAlign="left";y+=RH;}
     y+=20;}
   const grade=(tit,itens)=>{g.fillStyle=GR;g.font="700 24px Montserrat, sans-serif";g.fillText(tit,60,y+36);y+=50;
@@ -3014,7 +3038,7 @@ async function imgLiga(final){await carregaEscudos();
   if(A.length)grade("ARTILHARIA DO MÊS",A.map(c=>({ic:c.ic,t:c.nome,q:c.top.map(x=>x.nome).join(", ")+" · "+c.top[0].v})));
   if(SL.length)grade("SELOS DO MÊS",SL.map(x=>({ic:x.ic,t:x.nome,q:listaNomes(x.quem.map(q=>q.nome)),neg:x.neg})));
   y+=10;g.fillStyle=GO;g.fillRect(50,y,W-100,2);g.fillStyle=MU;g.font="400 20px 'Source Sans 3', sans-serif";
-  g.fillText(`Nota do dia = pontos ÷ mesas do dia · Média = (soma + ${LIGA_POND} × ${fmtMed(L.Gd)}) ÷ (dias + ${LIGA_POND}) · mínimo ${LIGA_DIAS} dias`,60,y+40);
+  g.fillText(`Nota do dia = pontos ÷ mesas do dia · Média = (soma + ${LIGA_POND} × ${fmtMed(L.Gd)}) ÷ (dias + ${LIGA_POND}) · mínimo ${L.min} dias`,60,y+40);
   g.fillText(L.abertura?"Dezembro: 1º campeão · 2º ao 4º ficam na A · 5º em diante e quem não fez 5 dias vão para a B":"A: 1º campeão · 3º e 4º caem   B: 1º e 2º sobem   menos de 5 dias na A: cai",60,y+72);
   g.textAlign="right";g.fillStyle=GO;g.font="700 26px Cinzel, Georgia, serif";g.fillText("Mão de ferro",W-60,y+110);g.textAlign="left";
   const HF=Math.min(H,y+150);const out=fecha916(c,HF,CR,22);
@@ -3360,7 +3384,7 @@ async function imgBalanco(dia){if(BAL_MANUT)return balManut();
    if(ligaAtiva(off)){const L=ligaMes(off);if(L){liga=true;TL=L.todos;tit=`BRASILEIRÃO ${L.abertura?"· ABERTURA ":""}· ${L.fechado?"FINAL":"PARCIAL"}`;}}
    else{const t=tabelaMes(off);if(t&&t.br&&t.br.length){TL=t.br;tit=`BRASILEIRÃO · ${mesEncerrado(t.w)?"FINAL":"PARCIAL"}`;}}
    const MV={};
-   if(liga&&hoje){const L=ligaMes(off);if(ini>L.w.ini){const r=rankLiga({ini:L.w.ini,fim:ini});if(r.rows.length){let pos=0;for(const s of ["A","B"])for(const z of L.S[s].map(x=>r.byId[x.id]||vazioL(x.id,r.Gd)).sort(ordL))MV[z.id]=++pos;}}}
+   if(liga&&hoje){const L=ligaMes(off);if(ini>L.w.ini){const r=rankLiga({ini:L.w.ini,fim:ini});if(r.rows.length){let pos=0;for(const s of ["A","B"])for(const z of L.S[s].map(x=>r.byId[x.id]||vazioL(x.id,r.Gd,r.min)).sort(ordL))MV[z.id]=++pos;}}}
    let semJ=[];if(TL){semJ=TL.filter(x=>liga?!x.nd:!x.mesas);TL=TL.filter(x=>liga?x.nd:x.mesas);}
    if(TL&&TL.length){titulo(tit,GD,liga?"média · dias":"pontos");
      const n=TL.length,nr=Math.ceil(n/2),TW=(W-88-12)/2,TH=36;
