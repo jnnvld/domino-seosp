@@ -183,6 +183,23 @@ a.lnk{color:#2F5A6B;font-weight:700}
 .rola>.tb tr.zlan>td{background:#F7E1D5}
 .ferias{background:#E8EFF1;border:1px solid #BFD2D8;border-left:4px solid #2F5A6B;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.5}
 @media (prefers-color-scheme:dark){.ferias{background:#173A44;border-color:#2F5A6B}}
+/* DIA DA FINAL (só em FINAL_DIA) */
+#fimBar{background:linear-gradient(90deg,#A84B2A,#8C3B1F);color:#F8F1E4;border-bottom:2px solid #C9A227;font:800 14px/1.25 Montserrat,sans-serif;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;padding:6px 14px}
+#fimBar span{animation:fimTx .5s ease-out}
+@keyframes fimTx{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#fimChuva{position:fixed;inset:0;z-index:4;opacity:.75;pointer-events:none;overflow:hidden}
+#fimChuva i{position:absolute;top:-70px;width:22px;height:42px;border-radius:5px;border:2px solid #C9A227;opacity:.5;background:radial-gradient(circle,#C9A227 0 3px,transparent 3.5px) 50% 8px/18px 14px no-repeat,radial-gradient(circle,#C9A227 0 3px,transparent 3.5px) 50% 23px/18px 14px no-repeat,linear-gradient(#C9A227,#C9A227) 50% 50%/70% 2px no-repeat;animation:fimCai linear infinite}
+@keyframes fimCai{to{transform:translateY(calc(100vh + 140px)) rotate(360deg)}}
+body.final header img{animation:fimPulsa 2.4s ease-in-out infinite}
+@keyframes fimPulsa{50%{box-shadow:0 0 0 3px #E0C25A,0 0 18px 5px rgba(224,194,90,.65)}}
+#fimAb{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 40%,#1F6F54,#0E3B2E 55%,#0A2E24);color:#F8F1E4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer;animation:fimSome .5s ease-in 3.6s forwards}
+@keyframes fimSome{to{opacity:0;visibility:hidden}}
+#fimAb img{width:150px;height:150px;border-radius:50%;box-shadow:0 0 0 4px #C9A227;animation:fimGira 1s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes fimGira{from{transform:scale(.2) rotate(-180deg);opacity:0}to{transform:none;opacity:1}}
+#fimAb b{font:900 40px/1.1 Montserrat,sans-serif;color:#E0C25A;margin-top:26px;animation:fimTx .6s .7s both}
+#fimAb p{font:700 17px/1.4 Montserrat,sans-serif;margin:12px 0 0;animation:fimTx .6s 1.2s both}
+#fimAb small{font-size:13px;margin-top:28px;color:#E8DCC0;animation:fimTx .6s 1.7s both}
+@media (prefers-reduced-motion:reduce){#fimChuva,#fimAb{display:none!important}#fimBar span,body.final header img{animation:none!important}}
 .rolaDica{font-size:12px;color:var(--mu);text-align:right;margin:4px 4px 0}
 .mc-row .nm{flex:1;min-width:0;font-size:15px;font-weight:600;color:var(--tx);line-height:1.25;overflow-wrap:anywhere}
 .mc-row.win .nm{font-weight:800;color:var(--gd)}
@@ -888,6 +905,7 @@ function render(){
   try{marcaCampeoes(app);}catch(e){console.error(e);}
   marcaPresidente(app);
   try{animaTela(app);}catch(e){console.error(e);}
+  try{modoFinal();}catch(e){console.error(e);}
   requestAnimationFrame(()=>{try{dicaRolagem(app);}catch(e){console.error(e);}}); // depois de desenhar: não segura a tela
   if(foco){const i=document.getElementById(foco.id);if(i&&app.contains(i)){i.focus({preventScroll:true});try{if(foco.a!=null)i.setSelectionRange(foco.a,foco.b);}catch(e){}}}
   renderSheet();
@@ -1017,6 +1035,24 @@ function cardPrev(p){const X=prevMesa(p);if(!X)return "";const st=computeState(p
 let _ultTela="",_ultMesa=null;
 const reanima=(el,c)=>{if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);};
 // Tabelas mais largas que a tela: sombra na borda direita enquanto houver colunas escondidas, e um aviso "arraste".
+// DIA DA FINAL: abertura (1 vez por aparelho), faixa com a disputa ao vivo e peças douradas ao fundo. Só no dia abaixo; à meia-noite some sozinho.
+const FINAL_DIA="2026-12-30";let fimI=0,fimT=null;
+function fimFrases(){const q=(ligaMes(0)||{todos:[]}).todos.filter(x=>x.q);const F=["🏆 É HOJE! ÚLTIMO DIA DO BRASILEIRÃO"];
+  if(q[0])F.push(`🥇 Líder agora: ${esc(q[0].nome)} · ${fmtMed(q[0].nota)}`);
+  for(const x of q.slice(1,3))F.push(`🔥 ${esc(x.nome)}, ${x.pos}º · ${fmtMed(x.nota)}`);
+  F.push("⏳ O título ainda está em aberto!");return F;}
+function modoFinal(){const on=isoBA()===FINAL_DIA;document.body.classList.toggle("final",on);
+  if(!on){for(const id of ["fimBar","fimChuva","fimAb"])document.getElementById(id)?.remove();clearInterval(fimT);fimT=null;return;}
+  if(!document.getElementById("fimBar")){
+    document.querySelector("header").insertAdjacentHTML("afterend",'<div id="fimBar"></div>');
+    document.body.insertAdjacentHTML("beforeend",`<div id="fimChuva" aria-hidden="true">${Array.from({length:12},(_,i)=>`<i style="left:${(i*8.3+2).toFixed(1)}%;animation-duration:${11+i*5%9}s;animation-delay:-${((i*5%12)/12*(11+i*5%9)).toFixed(1)}s"></i>`).join("")}</div>`);
+    let viu=true;try{viu=localStorage.getItem("seosp_final")===FINAL_DIA;localStorage.setItem("seosp_final",FINAL_DIA);}catch(e){}
+    if(!viu){document.body.insertAdjacentHTML("beforeend",`<div id="fimAb"><img alt="" src="${document.querySelector("header img").src}"><b>É HOJE!<br>A GRANDE FINAL</b><p>Brasileirão Dominó SEOSP<br>Dezembro 2026</p><small>toque para entrar</small></div>`);
+      const ab=document.getElementById("fimAb");ab.addEventListener("click",()=>ab.remove());setTimeout(()=>ab.remove(),4200);}
+  }
+  const troca=()=>{const b=document.getElementById("fimBar");if(isoBA()!==FINAL_DIA)return modoFinal();const F=fimFrases();if(b)b.innerHTML=`<span>${F[fimI++%F.length]}</span>`;};
+  if(!fimT){troca();fimT=setInterval(troca,4000);}
+}
 function dicaRolagem(app){app.querySelectorAll('.card:has(>.tb),.lg-sc,.scroll').forEach(el=>{
   // tabela larga: # e nome ficam parados enquanto os números rolam
   if(el.scrollWidth-el.clientWidth>4&&el.querySelector(':scope>.tb')){el.classList.add("rola");const c1=el.querySelector(':scope>.tb tr>*:first-child');if(c1)el.style.setProperty("--c1",c1.offsetWidth+"px");}
