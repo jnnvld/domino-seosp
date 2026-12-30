@@ -194,6 +194,8 @@ a.lnk{color:#2F5A6B;font-weight:700}
 .pf-r.l{background:rgba(201,162,39,.2);border-radius:10px}.pf-r img{width:32px;height:32px;object-fit:contain}
 .pf-r .ps{font:800 15px Montserrat,sans-serif;color:#E0C25A}.pf-r b{font-size:15px;color:#F8F1E4}.pf-r small{display:block;font-size:12px;color:#D8CDB4}
 .pf-r .nt{text-align:right}.pf-r .nt b{font:800 18px Montserrat,sans-serif;color:#E0C25A}
+.pcamp{text-align:center}.pcamp .pf-r{text-align:left}.pc-t{font:800 15px Montserrat,sans-serif;letter-spacing:2px;color:#E0C25A}.pc-e{width:128px;margin:10px auto 14px}.pc-e img{width:100%!important;height:auto!important;object-fit:contain;animation:fimGira 1s cubic-bezier(.2,.9,.3,1.2) both}
+.pc-n{font:900 27px/1.15 Montserrat,sans-serif;color:#F8F1E4}.pc-s{font-size:14px;color:#E8DCC0;margin:4px 0 8px}.pcamp .pf-f{line-height:1.45}#fimAb img.esc{border-radius:0;box-shadow:none;width:190px;height:190px;object-fit:contain}
 .pf-o{font-size:13px;line-height:1.35;padding:8px 6px;border-top:1px solid #2B5042;color:#E8DCC0}.pf-o b{color:#F8F1E4}
 body.final:has(.lv) #fimChuva{opacity:.3}
 .pf-f{text-align:center;font-size:14px;padding-top:8px;border-top:1px solid #2B5042}.pf-f b{color:#E0C25A}
@@ -209,7 +211,7 @@ body.final header img{animation:fimPulsa 2.4s ease-in-out infinite}
 #fimAb b{font:900 40px/1.1 Montserrat,sans-serif;color:#E0C25A;margin-top:26px;animation:fimTx .6s .7s both}
 #fimAb p{font:700 17px/1.4 Montserrat,sans-serif;margin:12px 0 0;animation:fimTx .6s 1.2s both}
 #fimAb small{font-size:13px;margin-top:28px;color:#E8DCC0;animation:fimTx .6s 1.7s both}
-@media (prefers-reduced-motion:reduce){#fimChuva,#fimAb{display:none!important}#fimBar span,.pf-h i,body.final header img{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#fimChuva,#fimAb{display:none!important}#fimBar span,.pf-h i,.pc-e img,body.final header img{animation:none!important}}
 .rolaDica{font-size:12px;color:var(--mu);text-align:right;margin:4px 4px 0}
 .mc-row .nm{flex:1;min-width:0;font-size:15px;font-weight:600;color:var(--tx);line-height:1.25;overflow-wrap:anywhere}
 .mc-row.win .nm{font-weight:800;color:var(--gd)}
@@ -935,7 +937,7 @@ function vMesas(){
   if(instMostrar())h+=`<div class="inst"><span>📲 <b>Instale o placar</b> na tela inicial: abre como app e funciona sem internet.</span><button class="btn gold sm" data-act="instalar">Instalar</button><button class="btn ghost sm" data-act="noinst" aria-label="Dispensar">✕</button></div>`;
   const kp="parada_"+paradas.map(p=>p.id).join("_");
   if(paradas.length&&!fechado1(kp))h+=`<div class="banner tc aviso" style="display:block;text-align:left;font-size:14px;line-height:1.4">${xBtn(kp)}⚠️ <b>${paradas.length===1?"1 mesa parada":paradas.length+" mesas paradas"} há mais de ${PARADA_H}h.</b> Abra e encerre se o jogo acabou; se foi aberta por engano, avise o Presidente para excluir.</div>`;
-  h+=painelFinal();
+  h+=painelFinal(true);
   h+=`<h2>MESAS EM ANDAMENTO</h2>`;
   h+=ativas.length?`<div>${ativas.map(linhaPartida).join("")}</div>`:`<div class="card empty">Nenhuma mesa em andamento.</div>`;
   h+=`<div class="row"><button class="btn gold grow" style="min-height:56px;font-size:15px" data-act="mesaRapida">⚡ MESA RÁPIDA</button><button class="btn grow" style="min-height:56px;font-size:15px" data-act="novaMesa">+ NOVA MESA</button></div><p class="muted" style="margin:6px 2px 0">Mesa rápida: começa na hora como Dupla A × Dupla B, sem escolher jogadores.</p>`;
@@ -1050,31 +1052,39 @@ const reanima=(el,c)=>{if(!el)return;el.classList.remove(c);void el.offsetWidth;
 let fimI=0,fimT=null,_fd={};
 function finalDoMes(t=Date.now()){const z=bD(t),y=z.getUTCFullYear(),m=z.getUTCMonth(),k=y+"-"+m;if(_fd[k])return _fd[k];
   let d=new Date(Date.UTC(y,m+1,0)).getUTCDate();while(d>1&&!diaUtil(bT(y,m,d)))d--;return _fd[k]=isoBA(bT(y,m,d));}
-const ehFinal=()=>Date.now()>=LIGA_INI&&isoBA()===finalDoMes();
+const ehFinal=()=>Date.now()>=LIGA_INI&&isoBA()===finalDoMes()&&!mesEncerrado(janelaMes(0));
+// Mês encerrado pela Presidência antes da virada: o modo final dá lugar ao anúncio do campeão até o fim do mês.
+function campeaoMes(){if(Date.now()<LIGA_INI||!mesEncerrado(janelaMes(0)))return null;const L=ligaMes(0);return L&&L.campA?L:null;}
+function painelCampeao(L){const c=L.campA,q=L.S.A.filter(x=>x.q),f3=v=>v.toFixed(3).replace(".",","),mes=L.w.nome.split(" ")[0];
+  return `<section class="pfin pcamp" aria-label="Campeão do mês"><div class="pc-t">🏆 CAMPEÃO DE ${esc(mes.toUpperCase())}</div><div class="pc-e">${escudo(c.id,c.nome)}</div><div class="pc-n">${esc(c.nome)}</div><div class="pc-s">média ${f3(c.nota)} · ${c.nd} dias · ${c.mesas} mesas</div>
+  ${q.slice(1,3).map((x,i)=>`<div class="pf-r"><span class="ps">${i?"🥉":"🥈"}</span>${escudo(x.id,x.nome)}<span class="nm"><b>${esc(x.nome)}</b></span><span class="nt"><b>${f3(x.nota)}</b></span></div>`).join("")}
+  ${L.abertura?`<div class="pf-f">🇧🇷 Série A em janeiro: ${q.slice(0,LIGA_A).map(x=>esc(x.nome)).join(" · ")}</div>`:""}</section>`;}
 const disputa=()=>((ligaMes(0)||{S:{A:[]}}).S.A).filter(x=>x.q); // título: só a Série A, com o mínimo de dias
 // média que o jogador precisa fechar hoje para passar a nota do líder, se o líder ficar como está
 function precisaHoje(x,L,h0){const d=x.dias.find(z=>z.d>=h0);const s0=x.soma-(d?d.n:0),n0=x.nd-(d?1:0);const v=L.nota*(n0+1+LIGA_POND)-s0-LIGA_POND*x.Gd;return Math.ceil(v*100+.01)/100;}
-function fimFrases(){const q=disputa();const F=["🏆 É HOJE! ÚLTIMO DIA DO BRASILEIRÃO"];
+function fimFrases(){const LC=campeaoMes();if(LC)return [`🏆 ${esc(LC.campA.nome)} é o campeão de ${esc(LC.w.nome.split(" ")[0].toLowerCase())}!`,"🇧🇷 Brasileirão Dominó SEOSP · "+esc(LC.w.nome),"👏 Parabéns, campeão!"];const q=disputa();const F=["🏆 É HOJE! ÚLTIMO DIA DO BRASILEIRÃO"];
   if(q[0])F.push(`🥇 Líder agora: ${esc(q[0].nome)} · ${fmtMed(q[0].nota)}`);
   for(const x of q.slice(1,3))F.push(`🔥 ${esc(x.nome)}, ${x.pos}º · ${fmtMed(x.nota)}`);
   F.push("🁫 Cada mesa pode mudar o campeão");return F;}
 // Painel ao vivo dos 3 primeiros: mesma conta da tabela do mês, refeita a cada lance.
-function painelFinal(){if(!ehFinal())return "";const T=disputa().slice(0,3);if(T.length<2)return "";
+function painelFinal(lista){const LC=lista&&campeaoMes();if(LC)return painelCampeao(LC);if(!ehFinal())return "";const T=disputa().slice(0,3);if(T.length<2)return "";
   const h0=diaT(isoBA()),L=T[0],f3=v=>v.toFixed(3).replace(".",",");
   return `<section class="pfin" aria-label="Disputa do título ao vivo"><div class="pf-h"><b><i></i>DISPUTA DO TÍTULO</b><span>ao vivo</span></div>
   ${T.map((x,i)=>{const d=x.dias.find(z=>z.d>=h0);return `<div class="pf-r${i?"":" l"}"><span class="ps">${i+1}º</span>${escudo(x.id,x.nome)}<span class="nm"><b>${esc(x.nome)}</b><small>${d?`hoje: ${fmtMed(d.n)} em ${d.m} mesas`:"hoje: ainda não pontuou"}${i?`<br>passa com dia de ${fmtMed(precisaHoje(x,L,h0))}`:""}</small></span><span class="nt"><b>${f3(x.nota)}</b><small>${i?"−"+f3(L.nota-x.nota):"líder"}</small></span></div>`;}).join("")}
   ${ligaMes(0).S.A.filter(x=>!x.q&&x.nd===LIGA_DIAS-1&&!x.dias.some(z=>z.d>=h0)).map(x=>`<div class="pf-o">👀 <b>${esc(x.nome)}</b> passa o líder se jogar ${LIGA_MD}+ mesas hoje e fechar o dia com ${fmtMed(Math.max(0,precisaHoje(x,L,h0)))}</div>`).join("")}
   <div class="pf-f">🏆 Vencendo agora: <b>${esc(L.nome)}</b></div></section>`;}
-function modoFinal(){const on=ehFinal();document.body.classList.toggle("final",on);
-  if(!on){for(const id of ["fimBar","fimChuva","fimAb"])document.getElementById(id)?.remove();clearInterval(fimT);fimT=null;return;}
+let fimModo="";
+function modoFinal(){const LC=campeaoMes(),on=!!LC||ehFinal(),md=LC?"camp"+LC.w.ini+LC.campA.id:on?"final"+isoBA():"";document.body.classList.toggle("final",on);
+  if(!on||(fimModo&&fimModo!==md)){fimModo="";for(const id of ["fimBar","fimChuva","fimAb"])document.getElementById(id)?.remove();clearInterval(fimT);fimT=null;if(!on)return;}
+  fimModo=md;
   if(!document.getElementById("fimBar")){
     document.querySelector("header").insertAdjacentHTML("afterend",'<div id="fimBar"></div>');
     document.body.insertAdjacentHTML("beforeend",`<div id="fimChuva" aria-hidden="true">${Array.from({length:12},(_,i)=>`<i style="left:${(i*8.3+2).toFixed(1)}%;animation-duration:${11+i*5%9}s;animation-delay:-${((i*5%12)/12*(11+i*5%9)).toFixed(1)}s"></i>`).join("")}</div>`);
-    let viu=true;try{viu=localStorage.getItem("seosp_final")===isoBA();localStorage.setItem("seosp_final",isoBA());}catch(e){}
-    if(!viu){document.body.insertAdjacentHTML("beforeend",`<div id="fimAb"><img alt="" src="${document.querySelector("header img").src}"><b>É HOJE!<br>A GRANDE FINAL</b><p>Brasileirão Dominó SEOSP<br>${esc(janelaMes(0).nome)}</p><small>toque para entrar</small></div>`);
+    let viu=true;try{viu=localStorage.getItem("seosp_final")===md;localStorage.setItem("seosp_final",md);}catch(e){}
+    if(!viu){document.body.insertAdjacentHTML("beforeend",`<div id="fimAb"><img alt="" src="${LC&&ESCUDOS[LC.campA.id]?`escudos/${ESCUDOS[LC.campA.id]}.webp`:document.querySelector("header img").src}" ${LC?'class="esc"':""}><b>${LC?"🏆 CAMPEÃO!<br>"+esc(LC.campA.nome):"É HOJE!<br>A GRANDE FINAL"}</b><p>Brasileirão Dominó SEOSP<br>${esc(janelaMes(0).nome)}</p><small>toque para entrar</small></div>`);
       const ab=document.getElementById("fimAb");ab.addEventListener("click",()=>ab.remove());setTimeout(()=>ab.remove(),4200);}
   }
-  const troca=()=>{const b=document.getElementById("fimBar");if(!ehFinal())return modoFinal();const F=fimFrases();if(b)b.innerHTML=`<span>${F[fimI++%F.length]}</span>`;};
+  const troca=()=>{const b=document.getElementById("fimBar");if(!ehFinal()&&!campeaoMes())return modoFinal();const F=fimFrases();if(b)b.innerHTML=`<span>${F[fimI++%F.length]}</span>`;};
   if(!fimT){troca();fimT=setInterval(troca,4000);}
 }
 function dicaRolagem(app){app.querySelectorAll('.card:has(>.tb),.lg-sc,.scroll').forEach(el=>{
@@ -1823,9 +1833,10 @@ const LIB_MIN=5,SUL_MIN=5,PESO_POND=5; // Libertadores única (desde 23/11/2026)
 let campAba="mensal",mesOff=0;
 const MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 // Encerramento antecipado decidido pelo Presidente (início do mês → hora de encerramento)
-const ENCERRAMENTO={[bT(2026,10,1)]:bT(2026,10,30,18,45)};
+// Dezembro/2026: encerrado pela Presidência em 30/12, após a 6ª mesa do dia (sem jogadores para nova mesa). Mesas posteriores não entram no Brasileirão do mês.
+const ENCERRAMENTO={[bT(2026,10,1)]:bT(2026,10,30,18,45),[bT(2026,11,1)]:bT(2026,11,30,10,20)};
 const mesEncerrado=w=>Date.now()>=w.fim||(ENCERRAMENTO[w.ini]!=null&&Date.now()>=ENCERRAMENTO[w.ini]);
-function janelaMes(off){const d=bD(Date.now());const ini=bT(d.getUTCFullYear(),d.getUTCMonth()+off,1);const a=bD(ini);const fim=bT(a.getUTCFullYear(),a.getUTCMonth()+1,1);return {ini,fim,nome:MESES[a.getUTCMonth()]+" "+a.getUTCFullYear(),mes:a.getUTCMonth(),ano:a.getUTCFullYear()};}
+function janelaMes(off){const d=bD(Date.now());const ini=bT(d.getUTCFullYear(),d.getUTCMonth()+off,1);const a=bD(ini);const fim=Math.min(bT(a.getUTCFullYear(),a.getUTCMonth()+1,1),ENCERRAMENTO[ini]||Infinity);return {ini,fim,nome:MESES[a.getUTCMonth()]+" "+a.getUTCFullYear(),mes:a.getUTCMonth(),ano:a.getUTCFullYear()};}
 const DUP_ATIVA=false; // Copa das Duplas: desligada até autorização do Presidente
 const DUP_MIN=5,DUP_PRAZO=7,DUP_INICIO=bT(2026,11,1);
 function copaDuplas(off){
@@ -2721,7 +2732,7 @@ function selosMes(off){
 const LIGA_INI=bT(2026,11,1),LIGA_DIAS=5,LIGA_MD=2,LIGA_POND=2,LIGA_A=4,LIGA_B=4; // 08/12/2026: Série A com 4 (2 duplas), B com o restante; 2 sobem e 2 caem
 const _lm=new Map();
 function ligaLimpa(){_lm.clear();}
-function diasDoMes(w){const out=[];let a=w.ini;while(a<w.fim){const z=bD(a);const b=bT(z.getUTCFullYear(),z.getUTCMonth(),z.getUTCDate()+1);out.push([a,b]);a=b;}return out;}
+function diasDoMes(w){const out=[];let a=w.ini;while(a<w.fim){const z=bD(a);const b=bT(z.getUTCFullYear(),z.getUTCMonth(),z.getUTCDate()+1);out.push([a,Math.min(b,w.fim)]);a=b;}return out;}
 function formaMes(w){const F={};for(const p of cache.partidas.filter(p=>p.criadoEm>=w.ini&&p.criadoEm<w.fim&&(p.eventos||[]).length).sort((a,b)=>a.criadoEm-b.criadoEm)){
   const st=computeState(p);const R=p.modo==="semfila"?pecasDe(p).map(z=>z.w):[st.winner];if(!R.length)R.push(null);
   for(const L of ["A","B"])for(const j of [p["dupla"+L].j1,p["dupla"+L].j2])if(j)for(const v of R)(F[j]||(F[j]=[])).push(!v?"-":v===L?"V":"D");}return F;}
